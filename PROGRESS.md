@@ -50,3 +50,9 @@
 
 - 03/12/2026. Bỏ dòng giới thiệu bên dưới tiêu đề đăng nhập và thu gọn bố cục. Màn quản lý tắt hai nút sửa và đặt lại mật khẩu khi chọn admin. API từ chối hai thao tác này với mọi tài khoản mang vai trò ADMIN.
 - Build Debug WinForms, ESLint và production build Next.js kèm kiểm tra TypeScript thành công. Đăng nhập WinForms bằng tài khoản tạm, xác nhận dòng hướng dẫn đã bỏ, các nút của admin bị tắt và các nút tương ứng của nhân viên dùng được. Kiểm tra API trên SQL Server xác nhận chặn sửa và đặt lại mật khẩu của admin đang dùng và một admin khác, đồng thời kiểm tra hồi quy thao tác với tài khoản nhân viên.
+
+## Nghiệm thu QR trên điện thoại thật
+
+- 03/12/2026. Chuẩn bị bàn riêng `QRTEST-94617D` và mở phiên QR trên bản sao SQL Server. Máy phát triển dùng địa chỉ LAN `192.168.0.101:3100`.
+- Xác minh URL QR trả HTTP 303 về thực đơn, cookie phiên nhận đúng bàn và Cà phê sữa hiển thị trong Chrome với kích thước iPhone 13. Đăng nhập WinForms và xác nhận màn Mã QR hiển thị phiên đang mở của đúng bàn kiểm thử.
+- Chờ quét QR bằng camera điện thoại thật, gửi đơn có ghi chú `KIEMTHUQR` và chọn trả tiền mặt. Sau khi nhận đơn sẽ kiểm tra luồng tới hóa đơn, phiếu thu và xuất kho trong SQL Server.
