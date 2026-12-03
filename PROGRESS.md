@@ -38,3 +38,10 @@
 - Bảng điều khiển đọc SQL Server qua API có xác thực. Doanh thu ghi nhận, tiền thực thu, đơn hàng, giá vốn và lợi nhuận gộp được hiển thị riêng. Biểu đồ dùng doanh thu sau giảm trừ trong 7 ngày theo giờ Việt Nam. Màn Đơn hàng có 5 cột trạng thái, lịch sử và bộ lọc. Màn hình quản lý mở sau khi đăng nhập, đã bỏ nút Xem thử bảng điều khiển khỏi form đăng nhập.
 - Visual Studio 2022 MSBuild build Debug thành công. Next.js lint, typecheck và production build đều thành công. Đã thử đăng nhập qua nút Đăng nhập bằng tài khoản kiểm tra, duyệt 23 mục, kiểm tra số liệu bảng điều khiển, lịch sử và lọc đơn, danh sách bàn cho QR, báo cáo lợi nhuận và kích thước 860 × 510.
 - Kiểm tra thẻ và chọn đơn ở 5 cột bằng dữ liệu kiểm tra trong bộ nhớ. Xác nhận API trả 401 khi chưa đăng nhập và ẩn số liệu tài chính, tồn kho với vai trò STAFF. Các tài khoản kiểm tra được khóa sau khi xác minh.
+
+## Quản lý tài khoản WinForms SQL Server
+
+- 03/12/2026. Thay mục danh sách nhân viên bằng Quản lý tài khoản dành cho admin. Thêm tìm kiếm, lọc trạng thái, email đăng nhập, ngày và nguồn tạo. Danh sách mặc định hiện tài khoản hoạt động. Kiểm tra dữ liệu cũ tìm được 19 tài khoản đã khóa khớp mẫu email xác minh, ghi nhãn theo mẫu email.
+- Cấp tài khoản, sửa tên, email và vai trò, đặt lại mật khẩu, khóa và mở khóa qua API. Dùng bảng audit hiện có để ghi nguồn tạo và lịch sử thay đổi. Giữ hồ sơ liên kết chứng từ, chặn admin tự khóa hoặc tự bỏ quyền và thu hồi phiên sau các thay đổi đăng nhập. Thêm nút Đăng xuất và dùng quyền đọc API hiện có để lọc thanh điều hướng theo vai trò.
+- Kiểm tra TypeScript, ESLint, production build Next.js và build Debug WinForms thành công. Kịch bản `node sqlserver/verify-accounts.mjs` xác minh tạo, sửa, đặt lại mật khẩu, khóa/mở khóa, đổi email admin, phân quyền, phiên hết hiệu lực, gửi lại đồng thời, từ chối lưu từ phiên bản cũ và audit trên SQL Server thật. Kịch bản dọn đúng các tài khoản do nó tạo.
+- Kiểm tra bằng WinForms Debug việc tạo tài khoản từ nút thật, trường mật khẩu được che, nguồn tạo hiển thị, tìm/lọc tài khoản, đăng xuất và thanh bên khi đăng nhập với vai trò STAFF.

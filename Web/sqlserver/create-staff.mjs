@@ -24,6 +24,7 @@ if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
         "DECLARE @id uniqueidentifier=NEWID();",
         "INSERT dbo.profiles(id,full_name,role,active) VALUES (@id,N'Quản trị viên SQL Server',N'ADMIN',1);",
         "INSERT dbo.staff_credentials(id,email,salt,password_hash) VALUES (@id,@email,@salt,@hash);",
+        "INSERT dbo.audit_logs(action,entity,entity_id,metadata) VALUES (N'STAFF_ACCOUNT_CREATED',N'staff_accounts',@id,N'{\"source\":\"SCRIPT\"}');",
         "COMMIT TRANSACTION;",
       ].join("\n"));
     console.log("Local SQL Server staff account provisioned.");

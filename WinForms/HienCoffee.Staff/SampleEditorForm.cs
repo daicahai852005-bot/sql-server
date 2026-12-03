@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -63,7 +63,10 @@ namespace HienCoffee.Staff
             }
             else
             {
-                editor = new TextBox { Text = field.Value ?? "", MaxLength = field.Length, ReadOnly = field.Locked };
+                editor = new TextBox
+                {
+                    Text = field.Value ?? "", MaxLength = field.Length, ReadOnly = field.Locked, UseSystemPasswordChar = field.Password
+                };
             }
 
             editor.Enabled = !field.Locked || editor is TextBox;
@@ -123,7 +126,7 @@ namespace HienCoffee.Staff
             detailGrid.EndEdit();
             string[] values = editors.Select(editor => editor is DateTimePicker date
                 ? date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                : editor.Text.Trim()).ToArray();
+                : editor is TextBox input && input.UseSystemPasswordChar ? input.Text : editor.Text.Trim()).ToArray();
             var lines = detailGrid.Rows.Cast<DataGridViewRow>()
                 .Where(row => !row.IsNewRow)
                 .Select(row => row.Cells.Cast<DataGridViewCell>().Select(cell => Convert.ToString(cell.Value).Trim()).ToArray())

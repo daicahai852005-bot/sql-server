@@ -41,6 +41,12 @@ namespace HienCoffee.Staff
             token = Staff.Token;
         }
 
+        public async Task SignOut()
+        {
+            await Post<object>("logout", new { });
+            token = null;
+        }
+
         public Task<T> Get<T>(string path) => Send<T>(HttpMethod.Get, path, null);
         public Task<T> Post<T>(string path, object body) => Send<T>(HttpMethod.Post, path, body);
 
@@ -78,6 +84,7 @@ namespace HienCoffee.Staff
         public string Token { get; set; }
         public string Name { get; set; }
         public string Role { get; set; }
+        public string[] Sections { get; set; }
     }
 
     internal sealed class SqlTable

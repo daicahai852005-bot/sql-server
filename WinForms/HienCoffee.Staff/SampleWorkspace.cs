@@ -72,6 +72,7 @@ namespace HienCoffee.Staff
         public string[] Choices { get; set; }
         public DateTime? Date { get; set; }
         public bool Locked { get; set; }
+        public bool Password { get; set; }
     }
 
     internal sealed class SampleForm

@@ -5,12 +5,18 @@ Bản sao độc lập dùng **Next.js cho web đặt món**, **C# WinForms cho 
 ## Mở và chạy
 
 1. Trong **SQL Server Management Studio**, kết nối `localhost` bằng **Windows Authentication**. Mở **Databases → HienCoffeeSqlServer → Tables**. Database này đã được tạo trên máy phát triển.
-2. Mở PowerShell tại thư mục này. Tạo tài khoản nhân viên của bạn một lần bằng `.\New-Staff.ps1 -Email ban@hiencoffee.test`. Nhập mật khẩu từ 12 đến 128 ký tự khi PowerShell yêu cầu.
+2. Mở PowerShell tại thư mục này. Tạo tài khoản quản trị đầu tiên bằng `.\New-Staff.ps1 -Email ban@hiencoffee.test`. Nhập mật khẩu từ 12 đến 128 ký tự khi PowerShell yêu cầu.
 3. Chạy `.\Run-SqlCopy.ps1` và giữ cửa sổ PowerShell mở nếu lệnh khởi động web. Nếu web bản sao đã chạy, lệnh sẽ báo để bạn mở WinForms. Lệnh tìm địa chỉ IPv4 nội bộ và dùng cổng 3100. Có thể chỉ định địa chỉ bằng `-LanIp`.
 4. Mở [solution WinForms](WinForms/Coffee-Management-System-WinForms.sln) trong Visual Studio, nhấn **F5**, rồi bấm **Đăng nhập** bằng tài khoản đã tạo. Cửa sổ đúng có tiêu đề **Hiên Cà Phê — Đăng nhập SQL Server**.
 5. Trong thanh bên, chọn **Bán hàng → Mã QR**, chọn một bàn rồi bấm **Mở hoặc đổi QR**. Điện thoại cùng Wi‑Fi mở camera để quét mã. Sau khi đặt món, xem đơn trong **Bán hàng → Đơn hàng**. Màn này làm mới định kỳ và có nút **Tải lại**.
 
 WinForms mặc định gọi `http://127.0.0.1:3100/`. Nếu đổi cổng, đặt biến `HIEN_STAFF_API` cho phiên Visual Studio đang dùng. Lệnh web phát địa chỉ LAN để điện thoại dùng trong buổi demo. Ở máy khác, kiểm tra máy chạy web và điện thoại truy cập được nhau trên mạng nội bộ.
+
+## Quản lý tài khoản
+
+Đăng nhập bằng admin và mở **Hệ thống → Quản lý tài khoản** để thêm tài khoản, sửa họ tên, email hoặc vai trò, đặt lại mật khẩu và khóa hoặc mở khóa. Danh sách mặc định hiển thị tài khoản hoạt động. Chọn **Đã khóa** hoặc **Tất cả** để xem các tài khoản cũ. Cột **Nguồn tạo** ghi nơi tạo và người tạo khi có nhật ký. Các email kiểm thử cũ được đánh dấu theo mẫu đã dùng trong các kịch bản xác minh.
+
+Admin và nhân viên dùng chung cửa sổ WinForms. API cấp danh sách phân hệ theo vai trò và kiểm quyền trên từng yêu cầu. Chỉ admin mở được toàn bộ mục quản lý, gồm cả quản lý tài khoản. Khi đổi email, vai trò, mật khẩu hoặc khóa tài khoản, các phiên hiện tại của tài khoản đó được thu hồi. Khóa tài khoản giữ liên kết với đơn hàng và chứng từ.
 
 ## Dữ liệu và chức năng của bản sao
 
@@ -33,3 +39,5 @@ sqlcmd -S "lpc:localhost" -E -C -b -f 65001 -i .\sqlserver\install.sql
 Trong SSMS có thể mở [install.sql](Web/sqlserver/install.sql) và bật **Query → SQLCMD Mode** trước khi chạy. Script kiểm tra database đích còn trống trước khi tạo bảng. [generate-install.mjs](Web/sqlserver/generate-install.mjs) tạo script từ metadata và seed đã commit.
 
 Các script `node sqlserver/verify-lan.mjs`, `node sqlserver/verify-management.mjs` và `node sqlserver/verify-mobile.mjs` chạy trong thư mục `Web` sau khi web đã bật. Chúng tạo thêm chứng từ kiểm tra trên database cục bộ. Đặt `HIEN_TEST_LAN_URL` theo URL được in khi khởi động nếu máy có IP khác.
+
+Chạy `node sqlserver/verify-accounts.mjs` trong `Web` để kiểm tra luồng quản lý tài khoản với API cục bộ. Kịch bản tạo tài khoản xác minh riêng và dọn chúng sau khi chạy.

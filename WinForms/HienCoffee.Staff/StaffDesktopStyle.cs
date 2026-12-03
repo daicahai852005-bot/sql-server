@@ -32,7 +32,7 @@ namespace HienCoffee.Staff
             ["Nhà cung cấp"] = "Truck", ["Phiếu nhập"] = "PackagePlus", ["Biến động kho"] = "Boxes",
             ["Hóa đơn"] = "Receipt", ["Phiếu thu"] = "Banknote", ["Phiếu chi"] = "FileText",
             ["Chi phí"] = "BookOpen", ["Doanh thu"] = "TrendingUp", ["Giá vốn"] = "TrendingDown",
-            ["Lợi nhuận"] = "ChartNoAxesCombined", ["Tồn kho"] = "PackageOpen", ["Danh sách nhân viên"] = "Users", ["Cài đặt"] = "Settings"
+            ["Lợi nhuận"] = "ChartNoAxesCombined", ["Tồn kho"] = "PackageOpen", ["Quản lý tài khoản"] = "Users", ["Cài đặt"] = "Settings"
         };
 
         private static readonly Dictionary<string, Bitmap> bitmaps = new Dictionary<string, Bitmap>();

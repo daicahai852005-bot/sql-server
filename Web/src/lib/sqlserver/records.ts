@@ -146,6 +146,11 @@ const pages: Record<string, ReadPage> = {
   },
 };
 
+export function staffReadableRecords(role: EmployeeRole) {
+  return Object.entries(pages).filter(([, page]) => !page.roles || page.roles.includes(role))
+    .map(([key]) => "records/" + key);
+}
+
 export async function sqlReadPage(key: string, role: EmployeeRole) {
   const page = Object.hasOwn(pages, key) ? pages[key] : null;
   if (!page) throw new SqlRule("SECTION_NOT_FOUND");

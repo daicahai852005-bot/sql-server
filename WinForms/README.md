@@ -18,4 +18,6 @@ Khi chuyển sang máy khác, cài workload **.NET desktop development** và tar
 - **Thực đơn → Đồ uống → Quản lý kích cỡ** để chỉnh kích cỡ của món đã chọn. Topping nằm ở mục riêng.
 - **Báo cáo → Doanh thu**, **Giá vốn** và **Lợi nhuận** có bộ lọc thời gian, phạm vi và nút xuất CSV.
 
+- **Hệ thống → Quản lý tài khoản** dành cho admin. Danh sách có bộ lọc trạng thái, ô tìm theo tên hoặc email và cột nguồn tạo. Tài khoản nhân viên thấy các phân hệ theo vai trò đã gán. Dùng **Đăng xuất** trên thanh đầu trang để đổi tài khoản.
+
 Kết quả kiểm tra nằm trong [PROGRESS.md](../PROGRESS.md).

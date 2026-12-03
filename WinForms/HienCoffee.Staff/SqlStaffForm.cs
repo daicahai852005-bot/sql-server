@@ -32,6 +32,9 @@ namespace HienCoffee.Staff
         private readonly Timer refreshTimer = new Timer { Interval = 6000 };
         private readonly Panel tablePage;
         private readonly Panel orderPage;
+        private readonly Panel accountsPage;
+        private readonly StaffAccountDirectory accountDirectory;
+        private readonly Dictionary<Panel, string> placeholderSections = new Dictionary<Panel, string>();
 
         private Panel activePage;
         private bool busy;
@@ -49,6 +52,8 @@ namespace HienCoffee.Staff
             ["UNPAID"] = "Chưa thu", ["PENDING"] = "Chờ xác nhận", ["FAILED"] = "Thanh toán thất bại",
             ["PAID"] = "Đã thu", ["REFUND"] = "Có hoàn tiền", ["PARTIALLY_REFUNDED"] = "Hoàn một phần", ["REFUNDED"] = "Đã hoàn tiền"
         };
+
+        public bool SignInAgain { get; private set; }
 
         public SqlStaffForm(SqlStaffClient client)
         {
@@ -70,7 +75,7 @@ namespace HienCoffee.Staff
             dashboardPage.Controls.Add(overview);
 
             var salesGroup = AddGroup("Bán hàng");
-            AddPlaceholder(salesGroup, "Bán tại quầy");
+            AddPlaceholder(salesGroup, "Bán tại quầy", "orders");
             orderPage = AddPage(salesGroup, "Đơn hàng", "Mã đơn", "Bàn", "Trạng thái", "Thanh toán", "Tổng tiền", "Thời gian");
             var orders = grids[orderPage];
             AddAction(orderPage, "Chi tiết", ShowOrder);
@@ -133,10 +138,20 @@ namespace HienCoffee.Staff
             AddReport(reportsGroup, "Lợi nhuận", "Đối chiếu doanh thu, giá vốn, chi phí và kết quả sau chi phí.", 2, 3, 4, 5, 6, 7);
             AddReadPage(reportsGroup, "Tồn kho", "reconciliation");
 
-            var system = AddGroup("Hệ thống");
-            AddReadPage(system, "Danh sách nhân viên", "employees");
-            AddPlaceholder(system, "Cài đặt");
+            if (api.Staff.Role == "ADMIN")
+            {
+                var system = AddGroup("Hệ thống");
+                accountsPage = AddPage(system, "Quản lý tài khoản", StaffAccountDirectory.Headers);
+                descriptions[accountsPage] = "Xem nguồn tạo, cấp tài khoản và phân vai trò cho nhân viên.";
+                accountDirectory = new StaffAccountDirectory(grids[accountsPage]);
+                AddAction(accountsPage, "Thêm tài khoản", () => EditAccount(false));
+                AddAction(accountsPage, "Sửa tài khoản", () => EditAccount(true));
+                AddAction(accountsPage, "Đặt lại mật khẩu", ResetAccountPassword);
+                AddAction(accountsPage, "Khóa / Mở khóa", ChangeAccountStatus);
+                AddPlaceholder(system, "Cài đặt", "accounts");
+            }
 
+            FilterNavigation();
             navigation.ExpandAll();
             ShowPage(dashboardPage, overviewGroup.FirstNode);
             navigation.SelectedNode = overviewGroup.FirstNode;
@@ -210,16 +225,26 @@ namespace HienCoffee.Staff
             pageShell.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             var top = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Color.White,
+                Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, BackColor = Color.White,
                 Margin = new Padding(0, 0, 0, 1), Padding = new Padding(18, 0, 18, 0)
             };
             top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65F));
             top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35F));
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             var account = StaffStyle.Caption(api.Staff.Name, 10F, true);
             account.TextAlign = ContentAlignment.MiddleRight;
             account.AutoEllipsis = true;
             top.Controls.Add(breadcrumb, 0, 0);
             top.Controls.Add(account, 1, 0);
+            var signOut = StaffStyle.ActionButton("Đăng xuất");
+            signOut.Anchor = AnchorStyles.Right;
+            signOut.Margin = new Padding(12, 0, 0, 0);
+            signOut.Click += async (sender, args) => await Run(async () =>
+            {
+                await api.SignOut();
+                ReturnToSignIn();
+            });
+            top.Controls.Add(signOut, 2, 0);
             pageShell.Controls.Add(top, 0, 0);
 
             var content = new TableLayoutPanel
@@ -311,12 +336,38 @@ namespace HienCoffee.Staff
             return page;
         }
 
-        private void AddPlaceholder(TreeNode group, string title)
+        private void AddPlaceholder(TreeNode group, string title, string section)
         {
             var page = AddWorkspacePage(group, title, "Phân hệ chưa mở.");
+            placeholderSections.Add(page, section);
             var card = new StaffCard { Dock = DockStyle.Top, Height = 66 };
             card.Controls.Add(StaffStyle.Caption("Tính năng này chưa được mở.", 11F, false, StaffStyle.Muted));
             page.Controls.Add(card);
+        }
+
+        private void FilterNavigation()
+        {
+            if (api.Staff.Sections == null) return;
+            var allowed = new HashSet<string>(api.Staff.Sections, StringComparer.Ordinal);
+            foreach (var group in navigation.Nodes.Cast<TreeNode>().ToArray())
+            {
+                foreach (var node in group.Nodes.Cast<TreeNode>().ToArray())
+                {
+                    var page = (Panel)node.Tag;
+                    string section = null;
+                    if (page == orderPage) section = "orders";
+                    else if (page == tablePage || page == qrPage) section = "tables";
+                    else if (page == accountsPage) section = "accounts";
+                    else if (readPages.TryGetValue(page, out string key)) section = "records/" + key;
+                    else if (placeholderSections.TryGetValue(page, out string placeholder)) section = placeholder;
+                    if (section != null && !allowed.Contains(section))
+                    {
+                        node.Remove();
+                        page.Dispose();
+                    }
+                }
+                if (group.Nodes.Count == 0) group.Remove();
+            }
         }
 
         private Panel AddPage(TreeNode group, string title, params string[] headers)
@@ -401,6 +452,55 @@ namespace HienCoffee.Staff
             descriptions[page] = caption;
             reports[page] = new StaffReportView((TableLayoutPanel)page.Controls[0], columns, data => FillRecords(grids[page], data));
             AddAction(page, "Xuất CSV", () => { ExportReport(grids[page]); return Task.CompletedTask; });
+        }
+
+        private SqlStaffAccount SelectedAccount() =>
+            accountDirectory.Selection ?? throw new InvalidOperationException("Chọn một tài khoản trước khi tiếp tục.");
+
+        private Task EditAccount(bool existing)
+        {
+            var account = existing ? SelectedAccount() : null;
+            return SaveAccount(account, "update", StaffAccountDirectory.Edit(this, account));
+        }
+
+        private Task ResetAccountPassword()
+        {
+            var account = SelectedAccount();
+            return SaveAccount(account, "password", StaffAccountDirectory.ResetPassword(this, account));
+        }
+
+        private Task ChangeAccountStatus()
+        {
+            var account = SelectedAccount();
+            if (account.Current) throw new InvalidOperationException("Bạn không thể tự khóa tài khoản đang dùng.");
+            string operation = account.Active ? "Khóa" : "Mở khóa";
+            if (!Confirm(operation + " tài khoản " + account.Email + "?")) return Task.CompletedTask;
+            return SaveAccount(account, "active", new Dictionary<string, object> { ["active"] = !account.Active });
+        }
+
+        private async Task SaveAccount(SqlStaffAccount account, string operation, Dictionary<string, object> input)
+        {
+            if (input == null) return;
+            input["requestKey"] = Guid.NewGuid().ToString();
+            if (account != null) input["revision"] = account.Revision;
+            var result = await api.Post<SqlStaffAccountChange>(
+                account == null ? "accounts" : "accounts/" + account.Id + "/" + operation, input);
+            if (IsDisposed) return;
+            if (result.Reauthenticate)
+            {
+                MessageBox.Show(this, "Thông tin đăng nhập đã được cập nhật. Vui lòng đăng nhập lại.", Text,
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ReturnToSignIn();
+                return;
+            }
+            await LoadSelectedPage();
+        }
+
+        private void ReturnToSignIn()
+        {
+            if (IsDisposed) return;
+            SignInAgain = true;
+            Close();
         }
 
         private async Task Manage(Panel page, string key, bool fromRow, string optionKind = null)
@@ -579,6 +679,11 @@ namespace HienCoffee.Staff
             {
                 var source = await api.Get<SqlOrderRow[]>("orders");
                 if (!IsDisposed) orderBoard.Bind(source);
+            }
+            else if (page != null && page == accountsPage)
+            {
+                var result = await api.Get<SqlStaffAccount[]>("accounts");
+                if (!IsDisposed) accountDirectory.Bind(result);
             }
             else if (page != null && readPages.TryGetValue(page, out string key))
             {

@@ -11,22 +11,23 @@ namespace HienCoffee.Staff
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            SqlStaffClient authenticated;
-            using (var login = new LoginForm())
+            while (true)
             {
-                if (login.ShowDialog() != DialogResult.OK)
+                SqlStaffClient authenticated;
+                using (var login = new LoginForm())
                 {
-                    return;
+                    if (login.ShowDialog() != DialogResult.OK) return;
+                    authenticated = login.Authenticated;
                 }
-                authenticated = login.Authenticated;
-            }
 
-            if (authenticated == null) return;
+                if (authenticated == null) return;
 
-            using (authenticated)
-            using (var main = new SqlStaffForm(authenticated))
-            {
-                Application.Run(main);
+                using (authenticated)
+                using (var main = new SqlStaffForm(authenticated))
+                {
+                    Application.Run(main);
+                    if (!main.SignInAgain) return;
+                }
             }
         }
     }

@@ -2,9 +2,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isUuid } from "@/lib/ordering/model";
 import { readCheckoutBody, sameOrderOrigin } from "@/lib/ordering/server";
-import { authenticateStaff, loginStaff } from "@/lib/sqlserver/staff-auth";
+import { authenticateStaff, loginStaff, logoutStaff } from "@/lib/sqlserver/staff-auth";
+import { staffAccounts, writeStaffAccount } from "@/lib/sqlserver/staff-accounts";
 import { pool, SqlRule, sqlServerMode } from "@/lib/sqlserver/db";
-import { sqlReadPage } from "@/lib/sqlserver/records";
+import { sqlReadPage, staffReadableRecords } from "@/lib/sqlserver/records";
 import { staffDashboard } from "@/lib/sqlserver/dashboard";
 import { writeSqlRecord } from "@/lib/sqlserver/manage";
 import { readSqlOrder } from "@/lib/sqlserver/orders";
@@ -18,6 +19,11 @@ const error = (status: number, code: string, message: string) =>
   NextResponse.json({ error: { code, message } }, { status, headers: noStore });
 const messages: Record<string, string> = {
   INVALID_INPUT: "Thông tin nhập chưa hợp lệ.", RECORD_NOT_FOUND: "Không tìm thấy bản ghi phù hợp.",
+  ACCOUNT_PASSWORD_LENGTH: "Mật khẩu cần có từ 12 đến 128 ký tự.",
+  ACCOUNT_NOT_FOUND: "Không tìm thấy tài khoản.", ACCOUNT_CHANGED: "Tài khoản vừa được cập nhật. Hãy tải lại danh sách.",
+  ACCOUNT_EMAIL_IN_USE: "Email này đã được sử dụng.", ACCOUNT_BUSY: "Danh sách tài khoản đang được cập nhật. Hãy thử lại.",
+  ACCOUNT_SELF_RESTRICTED: "Bạn không thể tự khóa hoặc bỏ quyền quản trị của tài khoản đang dùng.",
+  ACCOUNT_LAST_ADMIN: "Cần giữ ít nhất một quản trị viên đang hoạt động.",
   PRODUCT_NOT_FOUND: "Tên món chưa tồn tại hoặc trùng ở nhiều danh mục.", CATEGORY_NOT_FOUND: "Không tìm thấy danh mục.",
   STOCK_HELD: "Lượng kiểm đếm thấp hơn lượng đang giữ cho đơn.", UNIT_CHANGED: "Chọn đúng đơn vị cơ sở đã lưu.",
   PURCHASE_UNIT: "Kiểm tra đơn vị của từng nguyên liệu và trạng thái sử dụng.",
@@ -47,7 +53,7 @@ function limit(email: string) {
 
 function handleFailure(reason: unknown) {
   if (reason instanceof SqlRule) {
-    return error(reason.code === "FORBIDDEN" ? 403 : ["ORDER_NOT_FOUND", "SECTION_NOT_FOUND"].includes(reason.code) ? 404 : 409, reason.code, messages[reason.code] ?? "Dữ liệu đã thay đổi. Hãy tải lại.");
+    return error(reason.code === "FORBIDDEN" ? 403 : ["ORDER_NOT_FOUND", "SECTION_NOT_FOUND", "ACCOUNT_NOT_FOUND"].includes(reason.code) ? 404 : 409, reason.code, messages[reason.code] ?? "Dữ liệu đã thay đổi. Hãy tải lại.");
   }
   if (reason instanceof Error && Object.hasOwn(messages, reason.message)) {
     return error(409, reason.message, messages[reason.message]);
@@ -69,6 +75,7 @@ export async function GET(request: NextRequest, { params }: Route) {
     const [section, id, extra] = (await params).path;
     if (extra) return error(404, "NOT_FOUND", "Không tìm thấy chức năng.");
     if (section === "records" && id) return data(await sqlReadPage(id, staff.role));
+    if (section === "accounts" && !id) return data(await staffAccounts(staff));
     if (section === "dashboard" && !id) return data(await staffDashboard(staff.role));
     if (section === "tables" || section === "orders") {
       if (!(orderReaders as readonly string[]).includes(staff.role)) return error(403, "FORBIDDEN", "Bạn chưa có quyền truy cập.");
@@ -95,11 +102,25 @@ export async function POST(request: NextRequest, { params }: Route) {
         password.length < 1 || password.length > 128) return error(400, "INVALID_INPUT", "Email hoặc mật khẩu không hợp lệ.");
       if (!limit(email.trim().toLowerCase())) return error(429, "THROTTLED", "Vui lòng thử lại sau.");
       const staff = await loginStaff(email, password);
-      return staff ? data(staff) : error(401, "UNAUTHENTICATED", "Email hoặc mật khẩu không đúng.");
+      if (!staff) return error(401, "UNAUTHENTICATED", "Email hoặc mật khẩu không đúng.");
+      const sections = staffReadableRecords(staff.role);
+      if ((orderReaders as readonly string[]).includes(staff.role)) sections.push("orders", "tables");
+      if (staff.role === "ADMIN") sections.push("accounts");
+      return data({ ...staff, sections });
     }
 
+    if (section === "logout" && !id) {
+      await logoutStaff(request);
+      return data({ success: true });
+    }
     const staff = await authenticateStaff(request);
     if (!staff) return error(401, "UNAUTHENTICATED", "Hãy đăng nhập lại.");
+    if (section === "accounts") {
+      if (!id) return data(await writeStaffAccount(staff, null, "create", body));
+      if (isUuid(id) && action && ["update", "active", "password"].includes(action))
+        return data(await writeStaffAccount(staff, id.toLowerCase(), action, body));
+      return error(400, "INVALID_INPUT", "Thao tác tài khoản chưa hợp lệ.");
+    }
     if (section === "manage" && id && !action) return data(await writeSqlRecord(id, staff, body));
     if (!isUuid(id)) return error(400, "INVALID_INPUT", "Mã không hợp lệ.");
     if (section === "tables" && action === "session") {
