@@ -109,3 +109,10 @@
 
 - 04/12/2026. Bỏ dòng mã nguyên liệu trong cột Nguyên liệu ở hai màn Nguyên liệu và Tồn kho, gồm cả nội dung khi rê chuột. Tồn kho hiển thị đơn vị cùng số lượng. Mã nguồn dữ liệu vẫn dùng cho chỉnh sửa, kiểm kê và lịch sử.
 - Build Debug bằng Visual Studio 2022 MSBuild thành công ở thư mục kiểm tra riêng. Đã kiểm tra giá trị ô, tooltip, mã dùng cho thao tác, đơn vị và cột tên cố định trên các bảng WinForms bằng dữ liệu trong bộ nhớ.
+
+## Rà soát chức năng và giao diện bản SQL Server
+
+- 04/12/2026. Rà bản Git d272aa0. Build Debug WinForms, ESLint, TypeScript, production build Next.js và kiểm tra gateway đều đạt. SQL Server cài được trên database mới. Bốn bộ verify-lan, verify-management, verify-accounts và verify-mobile đạt trên database kiểm thử, với hai script dùng cổng cố định được đổi cổng trong bản tạm. Bộ PostgreSQL giữ lại đạt 24 kiểm tra nền và 43 ca kiểm thử.
+- Đã duyệt 22 mục WinForms ở 1440 × 900 và 860 × 510. Ở 860 × 510, bảng Quản lý bàn, Nguyên liệu, Biến động kho, Tồn kho và một số bảng chứng từ cần cuộn ngang. Mục Cài đặt hiện là màn giữ chỗ. Các trang khách được đo trên Chrome ở 320 × 568, 390 × 844 và 1440 × 900, không phát hiện tràn ngang hoặc ảnh lỗi trong các màn đã mở. Quy trình mua hàng được chạy thêm trong Chrome giả lập iPhone 13. Chưa kiểm lại trên thiết bị vật lý hoặc các mức DPI Windows khác.
+- Lỗi chức năng đã xác nhận. Một đơn Đang pha chế cũ biến mất khỏi API danh sách và bảng xử lý khi có hơn 100 đơn mới hơn. Tài khoản MANAGER ghi được nguyên liệu và chi phí qua API dù WinForms và đặc tả giới hạn quyền. Đổi đá cơ sở từ 150 g sang 300 g nhưng đơn chọn Đá thường vẫn dùng 150 g. Phiếu nhập 3 g với đơn giá 1,5 ₫/g ghi tổng 5 ₫ nhưng lưu giá bình quân 1,5 ₫/g thay vì 1,66666667 ₫/g. Đơn tổng 0 ₫ tạo được, nhưng xác nhận QR mô phỏng lỗi 503 và đơn vẫn chờ.
+- Địa chỉ khách công khai trả 200 khi mở thực đơn và 404 khi mở /admin. Lượt rà này chỉ ghi kết quả, các lỗi tái hiện được trên dữ liệu kiểm thử và chưa chỉnh mã.
