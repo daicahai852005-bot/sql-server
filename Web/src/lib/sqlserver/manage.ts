@@ -44,8 +44,8 @@ const contains = (set: string[], role: string) => set.includes(role);
 
 export async function writeSqlRecord(key: string, staff: StaffIdentity, input: Record<string, unknown>) {
   const permitted = catalogKeys.includes(key) ? contains(["ADMIN", "MANAGER"], staff.role) :
-    stockKeys.includes(key) ? contains(["ADMIN", "MANAGER", "WAREHOUSE"], staff.role) :
-    financeKeys.includes(key) ? contains(["ADMIN", "MANAGER", "ACCOUNTANT"], staff.role) : false;
+    stockKeys.includes(key) ? (contains(["ADMIN", "WAREHOUSE"], staff.role) || (key === "recipes" && staff.role === "MANAGER")) :
+    financeKeys.includes(key) ? contains(["ADMIN", "ACCOUNTANT"], staff.role) : false;
   if (!permitted) throw new SqlRule("FORBIDDEN");
   if (!isUuid(input.requestKey)) throw new SqlRule("INVALID_INPUT");
   const requestKey = input.requestKey;
@@ -79,6 +79,7 @@ export async function writeSqlRecord(key: string, staff: StaffIdentity, input: R
         const previous = field(input, "previous", 100, false), previousCategory = field(input, "previousCategory", 100, false);
         const name = field(input, "name", 100), category = field(input, "category", 100);
         const price = integer(input, "price"), active = toggle(input, "active"), available = toggle(input, "available");
+        if (active && available && BigInt(price) === BigInt(0)) throw new SqlRule("POSITIVE_MENU_PRICE_REQUIRED");
         const description = field(input, "description", 500, false);
         const id = input.productId ?? null, linked = input.toppings ?? null;
         if ((id !== null && !isUuid(id)) || (linked !== null &&

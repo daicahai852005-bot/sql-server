@@ -53,12 +53,16 @@ namespace HienCoffee.Staff
         };
         private readonly TableLayoutPanel layout = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0)
+            Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = new Padding(0)
         };
         private readonly Button previous = StaffStyle.ActionButton("Trang trước");
         private readonly Button next = StaffStyle.ActionButton("Trang sau");
         private readonly Label pageLabel = StaffStyle.Caption("", 9F, false, StaffStyle.Muted);
         private readonly Label empty;
+        private readonly Label scrollHint = StaffStyle.Caption("Cuộn ngang để xem thêm cột", 9F, false, StaffStyle.Muted);
+        private readonly ContextMenuStrip actionMenu = new ContextMenuStrip();
+        private DataGridViewButtonColumn compactActions;
+        private bool layingOutColumns;
         private readonly StaffCard card;
         private readonly FlowLayoutPanel footer;
         private readonly int pageSize;
@@ -100,16 +104,22 @@ namespace HienCoffee.Staff
             footer.Controls.Add(previous);
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, pageSize > 0 ? 39F : 0F));
             layout.Controls.Add(filters, 0, 0);
             layout.Controls.Add(table, 0, 1);
-            layout.Controls.Add(footer, 0, 2);
+            layout.Controls.Add(scrollHint, 0, 2);
+            layout.Controls.Add(footer, 0, 3);
             card = new StaffCard { Dock = DockStyle.Fill, Padding = new Padding(10, 8, 10, 7), Margin = new Padding(0) };
             card.Controls.Add(layout);
             Controls.Add(card);
 
             StaffStyle.StyleGrid(grid);
             grid.ColumnHeadersHeight = 39;
+            grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            grid.ClientSizeChanged += (sender, args) => LayoutColumns();
+            Disposed += (sender, args) => actionMenu.Dispose();
             grid.ColumnHeadersDefaultCellStyle.BackColor = Color.White;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = StaffStyle.Espresso;
             grid.AlternatingRowsDefaultCellStyle.BackColor = Color.White;
@@ -133,9 +143,6 @@ namespace HienCoffee.Staff
         public void UseStockLayout()
         {
             stockLayout = true;
-            grid.ScrollBars = ScrollBars.Both;
-            grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
-            grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         }
 
         public void AddSearch(string title, Func<StaffRecord, string> value)
@@ -230,6 +237,7 @@ namespace HienCoffee.Staff
 
         private void SetColumns()
         {
+            compactActions = null;
             grid.Columns.Clear();
             foreach (string header in columns)
             {
@@ -245,6 +253,46 @@ namespace HienCoffee.Staff
                     HeaderText = index == actions.Length - 1 ? "Thao tác" : "", FlatStyle = FlatStyle.Flat, AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
                     Width = Math.Max(92, TextRenderer.MeasureText(actions[index].Title, grid.Font).Width + 22)
                 });
+            if (actions.Length > 0)
+            {
+                compactActions = new DataGridViewButtonColumn
+                {
+                    HeaderText = "Thao tác", FlatStyle = FlatStyle.Flat, Width = 104,
+                    AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Visible = false
+                };
+                grid.Columns.Add(compactActions);
+                compactActions.DisplayIndex = 0;
+                compactActions.Frozen = true;
+            }
+        }
+
+        private void LayoutColumns()
+        {
+            if (layingOutColumns || columns.Length == 0 || grid.Columns.Count < columns.Length + actions.Length || (actions.Length > 0 && compactActions == null)) return;
+            layingOutColumns = true;
+            try
+            {
+                int available = grid.ClientSize.Width - SystemInformation.VerticalScrollBarWidth;
+                var rows = grid.Rows.Cast<DataGridViewRow>().Select(row => (StaffRecord)row.Tag).ToArray();
+                var actionWidths = Enumerable.Range(0, actions.Length).Select(index =>
+                    rows.Any(row => row != null && actions[index].Visible(row)) ? grid.Columns[columns.Length + index].Width : 0).ToArray();
+                int dataWidth = grid.Columns.Cast<DataGridViewColumn>().Take(columns.Length).Sum(column => column.MinimumWidth);
+                bool useMenu = actionWidths.Any(actionWidth => actionWidth > 0) && dataWidth + actionWidths.Sum() > available;
+                if (compactActions != null && compactActions.Visible != useMenu)
+                {
+                    grid.CurrentCell = null;
+                    compactActions.Visible = useMenu;
+                }
+                for (int index = 0; index < actionWidths.Length; index++)
+                    grid.Columns[columns.Length + index].Visible = !useMenu && actionWidths[index] > 0;
+
+                int width = dataWidth + (useMenu ? compactActions.Width : actionWidths.Sum());
+                bool overflow = rows.Length > 0 && width > available;
+                layout.RowStyles[2].Height = overflow ? 23F : 0F;
+                scrollHint.Visible = overflow;
+                FitCard();
+            }
+            finally { layingOutColumns = false; }
         }
 
         private void SizeTextColumns()
@@ -308,8 +356,7 @@ namespace HienCoffee.Staff
             try
             {
                 grid.Rows.Clear();
-                for (int index = 0; index < actions.Length; index++)
-                    grid.Columns[columns.Length + index].Visible = visible.Any(actions[index].Visible);
+
                 foreach (var item in visible)
                 {
                     var row = grid.Rows[grid.Rows.Add()];
@@ -326,6 +373,8 @@ namespace HienCoffee.Staff
                         else
                             row.Cells[columns.Length + index] = new DataGridViewTextBoxCell();
                     }
+                    if (compactActions != null && actions.Any(action => action.Visible(item)))
+                        row.Cells[compactActions.Index].Value = "Thao tác";
                 }
                 grid.ClearSelection();
             }
@@ -336,17 +385,17 @@ namespace HienCoffee.Staff
             previous.Enabled = page > 1;
             next.Enabled = page < last;
             pageLabel.Text = "Trang " + page + " / " + last;
-            layout.RowStyles[2].Height = last > 1 ? 39F : 0F;
+            layout.RowStyles[3].Height = last > 1 ? 39F : 0F;
             footer.Visible = last > 1;
-            int scrollbar = stockLayout ? SystemInformation.HorizontalScrollBarHeight : 0;
-            bodyHeight = visible.Length == 0 ? 112 : grid.ColumnHeadersHeight + grid.Rows.Cast<DataGridViewRow>().Sum(row => row.Height) + scrollbar + 4;
-            FitCard();
+            bodyHeight = visible.Length == 0 ? 112 : grid.ColumnHeadersHeight + grid.Rows.Cast<DataGridViewRow>().Sum(row => row.Height)
+                + SystemInformation.HorizontalScrollBarHeight + 4;
+            LayoutColumns();
         }
 
         private void FitCard()
         {
             if (!compact || card == null) return;
-            int footerHeight = (int)layout.RowStyles[2].Height;
+            int footerHeight = (int)(layout.RowStyles[2].Height + layout.RowStyles[3].Height);
             int contentHeight = bodyHeight + (int)layout.RowStyles[0].Height + footerHeight + card.Padding.Vertical;
             card.Height = Math.Max(0, Math.Min(ClientSize.Height, contentHeight));
         }
@@ -354,9 +403,25 @@ namespace HienCoffee.Staff
         private void OpenAction(object sender, DataGridViewCellEventArgs args)
         {
             int index = args.ColumnIndex - columns.Length;
-            if (args.RowIndex < 0 || index < 0 || index >= actions.Length) return;
-            var action = actions[index];
-            if (grid.Rows[args.RowIndex].Tag is StaffRecord row && action.Visible(row)) action.Invoke(row);
+            if (args.RowIndex < 0 || index < 0 || !(grid.Rows[args.RowIndex].Tag is StaffRecord row)) return;
+            if (compactActions != null && args.ColumnIndex == compactActions.Index)
+            {
+                var available = actions.Where(action => action.Visible(row)).ToArray();
+                if (available.Length == 1)
+                {
+                    available[0].Invoke(row);
+                    return;
+                }
+                if (available.Length == 0) return;
+                foreach (var item in actionMenu.Items.Cast<ToolStripItem>().ToArray()) item.Dispose();
+                actionMenu.Items.Clear();
+                foreach (var action in available)
+                    actionMenu.Items.Add(action.Caption(row), null, (menuItem, e) => action.Invoke(row));
+                var cell = grid.GetCellDisplayRectangle(args.ColumnIndex, args.RowIndex, true);
+                actionMenu.Show(grid, new Point(cell.Left, cell.Bottom));
+            }
+            else if (index < actions.Length && actions[index].Visible(row))
+                actions[index].Invoke(row);
         }
 
         private void PaintAction(object sender, DataGridViewCellPaintingEventArgs args)

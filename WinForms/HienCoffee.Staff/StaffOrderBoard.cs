@@ -51,6 +51,21 @@ namespace HienCoffee.Staff
         private bool oldestFirst;
         private bool showHistory;
 
+        public event EventHandler AudioChanged;
+
+        public bool AudioEnabled
+        {
+            get => audio;
+            set
+            {
+                if (audio == value) return;
+                audio = value;
+                sound.BackColor = audio ? StaffStyle.Cream : Color.White;
+                sound.AccessibleDescription = audio ? "Âm báo đang bật" : "Âm báo đang tắt";
+                AudioChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
         public StaffOrderBoard(bool canManageOrders, Func<SqlOrderRow, Task> openOrder, Func<Task> refresh)
         {
             this.canManageOrders = canManageOrders;
@@ -71,12 +86,7 @@ namespace HienCoffee.Staff
             toggle.Controls.Add(activeTab);
             toggle.Controls.Add(historyTab);
             sound.AccessibleDescription = "Bật hoặc tắt âm báo đơn mới";
-            sound.Click += (sender, args) =>
-            {
-                audio = !audio;
-                sound.BackColor = audio ? StaffStyle.Cream : Color.White;
-                sound.AccessibleDescription = audio ? "Âm báo đang bật" : "Âm báo đang tắt";
-            };
+            sound.Click += (sender, args) => AudioEnabled = !AudioEnabled;
             toggle.Controls.Add(sound);
             var refreshButton = StaffStyle.ActionButton("");
             refreshButton.AutoSize = false;

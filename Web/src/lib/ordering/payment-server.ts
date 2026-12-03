@@ -57,6 +57,7 @@ export function isPositiveVnd(value: unknown): value is string {
 }
 
 const errors = {
+  POSITIVE_ORDER_TOTAL_REQUIRED: [422, "Đơn có tổng 0 ₫. Hãy liên hệ nhân viên để hủy đơn và đặt lại."],
   INVALID_PAYMENT: [400, "Yêu cầu thanh toán chưa hợp lệ."],
   PAYMENT_CLOSED: [409, "Đơn hiện không nhận thanh toán."],
   ORDER_EXPIRED: [409, "Đơn đã hết hạn giữ nguyên liệu."],

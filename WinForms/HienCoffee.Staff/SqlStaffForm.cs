@@ -30,7 +30,7 @@ namespace HienCoffee.Staff
         private readonly Panel orderPage;
         private readonly Panel accountsPage;
         private readonly StaffAccountDirectory accountDirectory;
-        private readonly Dictionary<Panel, string> placeholderSections = new Dictionary<Panel, string>();
+
 
         private Panel activePage;
         private bool busy;
@@ -107,7 +107,7 @@ namespace HienCoffee.Staff
                     edit.Enabled = reset.Enabled = selected != null && selected.Role != "ADMIN";
                     changeStatus.Enabled = selected != null && !selected.Current;
                 };
-                AddPlaceholder(system, "Cài đặt", "accounts");
+                AddSettings(system);
             }
 
             FilterNavigation();
@@ -303,24 +303,25 @@ namespace HienCoffee.Staff
             return page;
         }
 
-        private void AddPlaceholder(TreeNode group, string title, string section)
+        private void AddSettings(TreeNode group)
         {
-            var page = AddWorkspacePage(group, title);
-            placeholderSections.Add(page, section);
-            var card = new StaffCard { Dock = DockStyle.Top, Height = 134, Padding = new Padding(10, 12, 10, 12) };
-            var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0) };
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
-            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            var icon = new PictureBox { Image = StaffStyle.SectionIcon(title), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(27, 27), Anchor = AnchorStyles.None };
-            var emptyTitle = StaffStyle.Caption("Phân hệ chưa mở", 11F, true);
-            emptyTitle.TextAlign = ContentAlignment.MiddleCenter;
-            var emptyNote = StaffStyle.Caption("Phân hệ này sẽ được kết nối trong giai đoạn tương ứng.", 10F, false, StaffStyle.Muted);
-            emptyNote.TextAlign = ContentAlignment.TopCenter;
-            body.Controls.Add(icon, 0, 0);
-            body.Controls.Add(emptyTitle, 0, 1);
-            body.Controls.Add(emptyNote, 0, 2);
-            card.Controls.Add(body);
+            var page = AddWorkspacePage(group, "Cài đặt");
+            var card = new StaffCard { Dock = DockStyle.Top, Height = 126, Padding = new Padding(15) };
+            var content = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0) };
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 27F));
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 31F));
+            content.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            var audio = new CheckBox
+            {
+                Text = "Phát âm báo khi có đơn mới", Checked = orderBoard.AudioEnabled,
+                AutoSize = true, Anchor = AnchorStyles.Left
+            };
+            audio.CheckedChanged += (sender, args) => orderBoard.AudioEnabled = audio.Checked;
+            orderBoard.AudioChanged += (sender, args) => audio.Checked = orderBoard.AudioEnabled;
+            content.Controls.Add(StaffStyle.Caption("Thông báo đơn hàng", 11F, true), 0, 0);
+            content.Controls.Add(audio, 0, 1);
+            content.Controls.Add(StaffStyle.Caption("Áp dụng trong phiên đăng nhập này.", 9F, false, StaffStyle.Muted), 0, 2);
+            card.Controls.Add(content);
             page.Controls.Add(card);
         }
 
@@ -338,7 +339,7 @@ namespace HienCoffee.Staff
                     else if (page == tablePage || page == qrPage) section = CanEditCatalog ? "tables" : "";
                     else if (page == accountsPage) section = "accounts";
                     else if (readPages.TryGetValue(page, out string key)) section = "records/" + key;
-                    else if (placeholderSections.TryGetValue(page, out string placeholder)) section = placeholder;
+
                     if (section != null && !allowed.Contains(section))
                     {
                         node.Remove();

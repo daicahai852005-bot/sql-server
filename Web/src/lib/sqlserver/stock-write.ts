@@ -89,7 +89,8 @@ export async function commitSqlPurchase(db: SqlConnection, staff: StaffIdentity,
       INSERT dbo.stock_movements(ingredient_id,type,qty_signed,unit_cost_snapshot,receipt_id,event_key,posted_at,actor_id)
         SELECT ingredient_id,N'IN',qty,unit_cost,@receipt,
           N'sql-receipt:'+CONVERT(varchar(36),id),@now,@actor FROM dbo.purchase_items WHERE receipt_id=@receipt;
-      UPDATE i SET avg_cost=CONVERT(decimal(24,8),(i.on_hand*i.avg_cost+p.qty*p.unit_cost)/(i.on_hand+p.qty)),
+      UPDATE i SET avg_cost=CONVERT(decimal(24,8),
+        CONVERT(decimal(27,8),i.on_hand*i.avg_cost+p.line_total)/CONVERT(decimal(18,6),i.on_hand+p.qty)),
         on_hand=i.on_hand+p.qty,updated_at=@now
         FROM dbo.ingredients i JOIN dbo.purchase_items p ON p.ingredient_id=i.id WHERE p.receipt_id=@receipt;
       UPDATE dbo.purchase_receipts SET status=N'POSTED',posted_at=@now,posted_by=@actor,
@@ -139,6 +140,9 @@ export async function saveSqlRecipe(db: SqlConnection, input: Record<string, unk
         WHERE active=1 AND product_id=@p AND (variant_id=@v OR (variant_id IS NULL AND @v IS NULL)));
       IF @version IS NOT NULL AND ISNULL((SELECT version FROM dbo.recipes WHERE id=@previous),0)<>@version
         THROW 50005,'RECIPE_CHANGED',1;
+      IF EXISTS (SELECT 1 FROM dbo.recipe_customizations c JOIN dbo.ingredients i ON i.id=c.ingredient_id
+        WHERE c.recipe_id=@previous AND NOT EXISTS(SELECT 1 FROM @lines x WHERE x.ingredient=i.code))
+        THROW 50005,'RECIPE_CHOICE_INGREDIENT_REQUIRED',1;
       DECLARE @revision int=1+COALESCE((SELECT MAX(version) FROM dbo.recipes WHERE product_id=@p
         AND (variant_id=@v OR (variant_id IS NULL AND @v IS NULL))),0);
       UPDATE dbo.recipes SET active=0 WHERE id=@previous;
@@ -147,8 +151,12 @@ export async function saveSqlRecipe(db: SqlConnection, input: Record<string, unk
       INSERT dbo.recipe_items(recipe_id,ingredient_id,quantity)
         SELECT @next,i.id,x.qty FROM @lines x JOIN dbo.ingredients i ON i.code=x.ingredient;
       INSERT dbo.recipe_customizations(recipe_id,ingredient_id,kind,choice,quantity)
-        SELECT @next,c.ingredient_id,c.kind,c.choice,c.quantity FROM dbo.recipe_customizations c
-          JOIN dbo.recipe_items i ON i.recipe_id=@next AND i.ingredient_id=c.ingredient_id WHERE c.recipe_id=@previous;
+        SELECT @next,c.ingredient_id,c.kind,c.choice,
+          CONVERT(decimal(18,6),CONVERT(decimal(30,12),c.quantity * next_item.quantity) / prior_item.quantity)
+        FROM dbo.recipe_customizations c
+        JOIN dbo.recipe_items prior_item ON prior_item.recipe_id=c.recipe_id AND prior_item.ingredient_id=c.ingredient_id
+        JOIN dbo.recipe_items next_item ON next_item.recipe_id=@next AND next_item.ingredient_id=c.ingredient_id
+        WHERE c.recipe_id=@previous;
     END`, { product: product.trim(), variant: variant.trim(), topping: topping.trim(),
       target: typeof identity === "string" ? identity : null, sizeId, kind: recipeKind, version, json: JSON.stringify(items) });
 }

@@ -138,6 +138,12 @@ namespace HienCoffee.Staff
                 priceInput.Focus();
                 return;
             }
+            if (active && availabilityInput.SelectedIndex == 0 && price == 0)
+            {
+                messageLabel.Text = "Đồ uống đang bán cần có giá lớn hơn 0 ₫.";
+                priceInput.Focus();
+                return;
+            }
             if (catalog.Products.Any(product => product != original && product.Category == category &&
                 string.Equals(product.Name, name, StringComparison.Ordinal)))
             {

@@ -112,6 +112,7 @@ export async function sqlCheckout(hash: string, input: CheckoutRequest): Promise
     const { lines, totals } = await freezeCart(db, input.items);
     const summary = lines.map((line) => line.summary);
     const total = totalLines(summary);
+    if (BigInt(total) === BigInt(0)) throw new SqlRule("POSITIVE_ORDER_TOTAL_REQUIRED");
     if (BigInt(total) > BigInt(1000000000000000)) throw new SqlRule("PRICE_LIMIT");
     for (const [id, requirement] of [...totals.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       const [current] = await rows<{ enough: boolean }>(db, `

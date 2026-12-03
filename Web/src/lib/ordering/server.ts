@@ -21,6 +21,7 @@ const errors = {
   PRODUCT_UNAVAILABLE: [409, "Có món đã ngừng phục vụ. Hãy cập nhật giỏ hàng."],
   RECIPE_UNAVAILABLE: [409, "Món hoặc kích cỡ hiện chưa sẵn sàng. Hãy chọn món khác."],
   OUT_OF_STOCK: [409, "Không đủ nguyên liệu cho giỏ hàng. Hãy giảm số lượng hoặc chọn món khác."],
+  POSITIVE_ORDER_TOTAL_REQUIRED: [422, "Giỏ hàng cần có tổng tiền lớn hơn 0 ₫. Hãy chọn món khác."],
   PRICE_LIMIT: [422, "Tổng tiền vượt giới hạn. Hãy giảm số lượng."],
   IDEMPOTENCY_CONFLICT: [409, "Mã gửi đơn đã được dùng cho giỏ hàng khác. Hãy kiểm tra đơn trước khi gửi lại."],
   ORDER_NOT_FOUND: [404, "Không tìm thấy đơn trong phiên bàn hiện tại."],

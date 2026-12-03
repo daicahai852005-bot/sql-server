@@ -58,6 +58,7 @@ export async function customerSqlPayment(hash: string, id: string, input: Custom
     const order = await lockedOrder(db, id);
     const owned = await rows(db, "SELECT id FROM dbo.orders WHERE id=@id AND session_id=@session", { id, session: session.id });
     if (!owned.length) throw new SqlRule("ORDER_NOT_FOUND");
+    if (BigInt(order.total) === BigInt(0)) throw new SqlRule("POSITIVE_ORDER_TOTAL_REQUIRED");
 
     const operation = input.method === "CASH" ? "REQUEST_CASH" : input.outcome === "success" ? "QR_SUCCESS" : "QR_FAILURE";
     const old = input.key && await byKey(db, id, input.key);
@@ -83,6 +84,7 @@ export async function staffSqlCash(staff: StaffIdentity, id: string, key: string
   await releaseSqlHolds();
   return transaction(async (db) => {
     const order = await lockedOrder(db, id);
+    if (BigInt(order.total) === BigInt(0)) throw new SqlRule("POSITIVE_ORDER_TOTAL_REQUIRED");
     const previous = await byKey(db, id, key);
     if (previous) {
       if (previous.operation !== "CASH_CONFIRMED") throw new SqlRule("IDEMPOTENCY_CONFLICT");

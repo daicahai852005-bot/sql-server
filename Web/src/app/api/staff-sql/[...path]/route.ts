@@ -20,6 +20,9 @@ const data = (value: unknown) => NextResponse.json({ data: value }, { headers: n
 const error = (status: number, code: string, message: string) =>
   NextResponse.json({ error: { code, message } }, { status, headers: noStore });
 const messages: Record<string, string> = {
+  POSITIVE_MENU_PRICE_REQUIRED: "Đồ uống đang bán cần có giá lớn hơn 0 ₫.",
+  POSITIVE_ORDER_TOTAL_REQUIRED: "Đơn có tổng 0 ₫. Hãy hủy đơn và kiểm tra giá bán.",
+  RECIPE_CHOICE_INGREDIENT_REQUIRED: "Công thức cần giữ nguyên liệu đang dùng cho lựa chọn đường hoặc đá.",
   INVALID_INPUT: "Thông tin nhập chưa hợp lệ.", RECORD_NOT_FOUND: "Không tìm thấy bản ghi phù hợp.",
   INVALID_MENU_IMAGE: "Ảnh cần là JPEG, PNG hoặc WebP, tối đa 750 KiB.",
   ACCOUNT_PASSWORD_LENGTH: "Mật khẩu cần có từ 12 đến 128 ký tự.",
