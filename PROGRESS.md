@@ -9,3 +9,9 @@
 - `npm run typecheck`, `npm run lint` và production build Next.js đều chạy thành công. Build Visual Studio 2022 MSBuild cho WinForms .NET Framework 4.7.2 thành công.
 - Kiểm tra từ `Program.Main` đến đăng nhập WinForms, danh sách bàn SQL Server và bảng đơn thật. Chạy kiểm tra API qua địa chỉ LAN và dùng Chrome giả lập kích thước iPhone để thao tác từ QR qua giỏ hàng, xác nhận đặt món và đối chiếu đơn trong API nhân viên.
 - Dữ liệu cloud, tài khoản Supabase, ảnh Storage và tác vụ hết hạn nền liên tục chưa chuyển vào bản sao. Chưa quét bằng camera điện thoại vật lý. Những chứng từ kiểm tra đã ghi được giữ trong database cục bộ. Tài khoản dùng trong kiểm tra được đánh dấu ngừng hoạt động sau mỗi lượt.
+
+## Tương thích Windows PowerShell 5.1
+
+- Lưu hai script khởi động dưới dạng UTF-8 có BOM để PowerShell 5.1 đọc đúng tiếng Việt. Kiểm tra email và độ dài mật khẩu trong script trước khi gọi Node. Độ dài sai sẽ được yêu cầu nhập lại.
+- Dùng thông tin mạng .NET để tìm địa chỉ LAN. Nhận diện web bản sao đang chạy trên cổng đã chọn và dùng lại phiên hiện có.
+- Đã kiểm tra phân tích cú pháp, dấu BOM, thông báo tiếng Việt, mật khẩu 11, 129 và 12 ký tự với đầu vào mô phỏng. Xác minh script nhận ra web thật trên cổng 3100. Kiểm tra cấu hình khởi động khi chọn IP tự động hoặc truyền IP bằng lệnh npm mô phỏng.
