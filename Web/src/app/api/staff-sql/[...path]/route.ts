@@ -7,6 +7,8 @@ import { staffAccounts, writeStaffAccount } from "@/lib/sqlserver/staff-accounts
 import { pool, SqlRule, sqlServerMode } from "@/lib/sqlserver/db";
 import { sqlReadPage, staffReadableRecords } from "@/lib/sqlserver/records";
 import { staffDashboard } from "@/lib/sqlserver/dashboard";
+import { staffWorkspace } from "@/lib/sqlserver/workspace";
+import { staffFinance } from "@/lib/sqlserver/staff-finance";
 import { writeSqlRecord } from "@/lib/sqlserver/manage";
 import { readSqlOrder } from "@/lib/sqlserver/orders";
 import { refundSqlOrder, staffSqlCash } from "@/lib/sqlserver/payments";
@@ -19,6 +21,7 @@ const error = (status: number, code: string, message: string) =>
   NextResponse.json({ error: { code, message } }, { status, headers: noStore });
 const messages: Record<string, string> = {
   INVALID_INPUT: "Thông tin nhập chưa hợp lệ.", RECORD_NOT_FOUND: "Không tìm thấy bản ghi phù hợp.",
+  INVALID_MENU_IMAGE: "Ảnh cần là JPEG, PNG hoặc WebP, tối đa 750 KiB.",
   ACCOUNT_PASSWORD_LENGTH: "Mật khẩu cần có từ 12 đến 128 ký tự.",
   ACCOUNT_NOT_FOUND: "Không tìm thấy tài khoản.", ACCOUNT_CHANGED: "Tài khoản vừa được cập nhật. Hãy tải lại danh sách.",
   ACCOUNT_EMAIL_IN_USE: "Email này đã được sử dụng.", ACCOUNT_BUSY: "Danh sách tài khoản đang được cập nhật. Hãy thử lại.",
@@ -26,9 +29,11 @@ const messages: Record<string, string> = {
   ACCOUNT_ADMIN_PROTECTED: "Thông tin quản trị viên ở chế độ chỉ đọc.",
   ACCOUNT_LAST_ADMIN: "Cần giữ ít nhất một quản trị viên đang hoạt động.",
   PRODUCT_NOT_FOUND: "Tên món chưa tồn tại hoặc trùng ở nhiều danh mục.", CATEGORY_NOT_FOUND: "Không tìm thấy danh mục.",
-  STOCK_HELD: "Lượng kiểm đếm thấp hơn lượng đang giữ cho đơn.", UNIT_CHANGED: "Chọn đúng đơn vị cơ sở đã lưu.",
+  STOCK_HELD: "Lượng kiểm đếm thấp hơn lượng đang giữ cho đơn.",
+  STOCK_CHANGED: "Tồn kho đã thay đổi. Hãy tải lại nguyên liệu trước khi kiểm kê.", UNIT_CHANGED: "Chọn đúng đơn vị cơ sở đã lưu.",
   PURCHASE_UNIT: "Kiểm tra đơn vị của từng nguyên liệu và trạng thái sử dụng.",
-  PURCHASE_CHANGED: "Phiếu hoặc nguyên liệu đã đổi trạng thái. Hãy tải lại.", DUPLICATE: "Mã hoặc tên đã tồn tại.",
+  PURCHASE_CHANGED: "Phiếu hoặc nguyên liệu đã đổi trạng thái. Hãy tải lại.",
+  RECIPE_CHANGED: "Phiên bản công thức đã đổi. Hãy tải lại trước khi lưu.", DUPLICATE: "Mã hoặc tên đã tồn tại.",
   ORDER_NOT_FOUND: "Không tìm thấy đơn hàng.", ORDER_CHANGED: "Đơn đã đổi trạng thái. Hãy tải lại.",
   INVALID_TRANSITION: "Thao tác chưa phù hợp với trạng thái hiện tại.", PAYMENT_REQUIRED: "Đơn cần được thanh toán đủ trước khi pha chế.",
   COMPLETION_PAYMENT_REQUIRED: "Đơn cần được thanh toán đủ trước khi hoàn thành.",
@@ -73,9 +78,11 @@ export async function GET(request: NextRequest, { params }: Route) {
   try {
     const staff = await authenticateStaff(request);
     if (!staff) return error(401, "UNAUTHENTICATED", "Hãy đăng nhập lại.");
-    const [section, id, extra] = (await params).path;
+    const [section, id, extra, trailing] = (await params).path;
+    if (section === "workspace" && id && extra && !trailing) return data(await staffWorkspace(id, extra, staff.role, request.nextUrl.searchParams));
     if (extra) return error(404, "NOT_FOUND", "Không tìm thấy chức năng.");
     if (section === "records" && id) return data(await sqlReadPage(id, staff.role));
+    if (section === "finance" && id) return data(await staffFinance(id, request.nextUrl.searchParams, staff.role));
     if (section === "accounts" && !id) return data(await staffAccounts(staff));
     if (section === "dashboard" && !id) return data(await staffDashboard(staff.role));
     if (section === "tables" || section === "orders") {
@@ -93,7 +100,12 @@ export async function POST(request: NextRequest, { params }: Route) {
   if (request.headers.has("origin") && !sameOrderOrigin(request)) return error(403, "FORBIDDEN", "Nguồn yêu cầu không hợp lệ.");
   try {
     const [section, id, action, extra] = (await params).path;
-    const raw = await readCheckoutBody(request);
+    const menuWrite = section === "manage" && id === "menu" && !action && !extra;
+    const menuUser = menuWrite ? await authenticateStaff(request) : null;
+    if (menuWrite && !menuUser) return error(401, "UNAUTHENTICATED", "Hãy đăng nhập lại.");
+    if (menuUser && menuUser.role !== "ADMIN" && menuUser.role !== "MANAGER")
+      return error(403, "FORBIDDEN", "Bạn chưa có quyền quản lý đồ uống.");
+    const raw = await readCheckoutBody(request, menuWrite ? 1024 * 1024 + 65536 : undefined);
     if (extra || !raw || typeof raw !== "object" || Array.isArray(raw)) return error(400, "INVALID_INPUT", "Dữ liệu không hợp lệ.");
     const body = raw as Record<string, unknown>;
     if (section === "login" && !id) {
@@ -114,7 +126,7 @@ export async function POST(request: NextRequest, { params }: Route) {
       await logoutStaff(request);
       return data({ success: true });
     }
-    const staff = await authenticateStaff(request);
+    const staff = menuUser ?? await authenticateStaff(request);
     if (!staff) return error(401, "UNAUTHENTICATED", "Hãy đăng nhập lại.");
     if (section === "accounts") {
       if (!id) return data(await writeStaffAccount(staff, null, "create", body));

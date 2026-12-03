@@ -53,9 +53,8 @@ export function sameOrderOrigin(request: NextRequest) {
   }
 }
 
-export async function readCheckoutBody(request: NextRequest): Promise<unknown> {
+export async function readCheckoutBody(request: NextRequest, limit = 64 * 1024): Promise<unknown> {
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json" || !request.body) return null;
-  const limit = 64 * 1024;
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
   let size = 0;

@@ -35,22 +35,22 @@ const pages: Record<string, ReadPage> = {
   },
   menu: {
     roles: menuRoles,
-    columns: ["Danh mục", "Đồ uống", "Giá bán (₫)", "Trạng thái", "Mô tả"],
+    columns: ["Danh mục", "Đồ uống", "Giá bán (₫)", "Trạng thái", "Mô tả", "Mã nội bộ"],
     sql: `SELECT TOP(200) c.name,p.name,CONVERT(varchar(24),p.base_price),
-      CASE WHEN p.active=0 THEN N'Ngừng' WHEN p.available=0 THEN N'Tạm hết' ELSE N'Đang phục vụ' END,p.description
+      CASE WHEN p.active=0 THEN N'Ngừng' WHEN p.available=0 THEN N'Tạm hết' ELSE N'Đang phục vụ' END,p.description,CONVERT(varchar(36),p.id)
       FROM dbo.products p JOIN dbo.categories c ON c.id=p.category_id ORDER BY c.name,p.name`,
   },
   options: {
     roles: menuRoles,
-    columns: ["Loại", "Món", "Tên", "Phụ thu (₫)", "Trạng thái"],
-    sql: `SELECT TOP(200) result.kind,result.product,result.name,result.price,result.status
+    columns: ["Loại", "Món", "Tên", "Phụ thu (₫)", "Trạng thái", "Mã đồ uống"],
+    sql: `SELECT TOP(500) result.kind,result.product,result.name,result.price,result.status,result.productId
       FROM (
         SELECT N'Kích cỡ' kind,p.name product,v.name,CONVERT(varchar(24),v.price_delta) price,
-          CASE WHEN v.active=1 THEN N'Hoạt động' ELSE N'Ngừng' END status
+          CASE WHEN v.active=1 THEN N'Hoạt động' ELSE N'Ngừng' END status,CONVERT(varchar(36),p.id) productId
         FROM dbo.product_variants v JOIN dbo.products p ON p.id=v.product_id
         UNION ALL
         SELECT N'Topping',COALESCE(p.name,N'—'),t.name,CONVERT(varchar(24),t.price),
-          CASE WHEN t.active=1 THEN N'Hoạt động' ELSE N'Ngừng' END
+          CASE WHEN t.active=1 THEN N'Hoạt động' ELSE N'Ngừng' END,CONVERT(varchar(36),p.id)
         FROM dbo.toppings t LEFT JOIN dbo.product_toppings l ON l.topping_id=t.id LEFT JOIN dbo.products p ON p.id=l.product_id
       ) result ORDER BY result.kind,result.product,result.name`,
   },
@@ -63,6 +63,43 @@ const pages: Record<string, ReadPage> = {
       JOIN dbo.products p ON p.id=r.product_id JOIN dbo.ingredients i ON i.id=ri.ingredient_id
       LEFT JOIN dbo.product_variants v ON v.id=r.variant_id
       WHERE r.active=1 ORDER BY p.name,v.name,i.name`,
+  },
+  "recipes-ui": {
+    roles: stockRoles,
+    columns: ["Tên", "Phân loại", "Định lượng", "Mã nội bộ", "Mã kích cỡ", "Loại"],
+    sql: `SELECT TOP(400) a.name,a.variant+CASE WHEN a.version IS NULL THEN N'' ELSE N' · v'+CONVERT(nvarchar(12),a.version) END,
+      COALESCE(x.quantities,N'Chưa có định lượng'),CONVERT(varchar(36),a.target),CONVERT(varchar(36),a.size),a.kind
+      FROM (
+        SELECT p.name,N'Cỡ mặc định' variant,p.id target,CAST(NULL AS uniqueidentifier) size,N'product' kind,r.id recipe,r.version
+        FROM dbo.products p LEFT JOIN dbo.recipes r ON r.product_id=p.id AND r.variant_id IS NULL AND r.active=1
+        UNION ALL
+        SELECT p.name,v.name,p.id,v.id,N'product',r.id,r.version FROM dbo.product_variants v JOIN dbo.products p ON p.id=v.product_id
+        LEFT JOIN dbo.recipes r ON r.product_id=p.id AND r.variant_id=v.id AND r.active=1
+        UNION ALL
+        SELECT t.name,N'Topping',t.id,NULL,N'topping',NULL,NULL FROM dbo.toppings t
+      ) a OUTER APPLY (
+        SELECT STRING_AGG(CONVERT(nvarchar(max),i.name+N' · '+CONVERT(varchar(24),z.quantity)+N' '+i.unit),N'; ') quantities
+        FROM (
+          SELECT ingredient_id,quantity FROM dbo.recipe_items WHERE recipe_id=a.recipe
+          UNION ALL SELECT ingredient_id,quantity FROM dbo.topping_recipe_items WHERE a.kind=N'topping' AND topping_id=a.target
+        ) z JOIN dbo.ingredients i ON i.id=z.ingredient_id
+      ) x ORDER BY a.name,a.kind,a.variant`,
+  },
+  "inventory-report-ui": {
+    roles: stockRoles,
+    columns: ["Mã","Nguyên liệu","Đơn vị","Nhập","Xuất","Điều chỉnh","Tồn theo sổ","Tồn thực tế","Đang giữ","Theo đơn","Khả dụng","Giá trị tồn","Đối chiếu"],
+    sql: `SELECT TOP(400) i.code,i.name,i.unit,CONVERT(varchar(26),m.received),CONVERT(varchar(26),m.issued),
+      CONVERT(varchar(26),m.adjusted),CONVERT(varchar(26),m.ledger),CONVERT(varchar(26),i.on_hand),
+      CONVERT(varchar(26),i.reserved),CONVERT(varchar(26),r.qty),CONVERT(varchar(26),i.on_hand-i.reserved),
+      CONVERT(varchar(32),CONVERT(bigint,ROUND(i.on_hand*i.avg_cost,0))),
+      CASE WHEN i.on_hand=m.ledger AND i.reserved=r.qty THEN N'Khớp' ELSE N'Chênh lệch' END
+      FROM dbo.ingredients i
+      CROSS APPLY (SELECT COALESCE(SUM(CASE WHEN type=N'IN' THEN qty_signed END),0) received,
+        COALESCE(SUM(CASE WHEN type=N'OUT' THEN -qty_signed END),0) issued,
+        COALESCE(SUM(CASE WHEN type=N'ADJUSTMENT' THEN qty_signed END),0) adjusted,
+        COALESCE(SUM(qty_signed),0) ledger FROM dbo.stock_movements WHERE ingredient_id=i.id) m
+      CROSS APPLY (SELECT COALESCE(SUM(qty),0) qty FROM dbo.reservations WHERE ingredient_id=i.id AND status=N'HELD') r
+      ORDER BY i.name,i.code`,
   },
   inventory: {
     roles: stockRoles,
@@ -86,12 +123,14 @@ const pages: Record<string, ReadPage> = {
   },
   movements: {
     roles: stockRoles,
-    columns: ["Nguồn", "Nguyên liệu", "Loại", "Lượng", "Đơn giá (₫)", "Thành tiền (₫)", "Thời điểm"],
+    columns: ["Nguồn", "Nguyên liệu", "Loại", "Lượng", "Đơn giá (₫)", "Thành tiền (₫)", "Thời điểm",
+      "Đơn vị", "Lý do", "Người ghi", "Mã phiếu nhập", "Mã biến động", "Mã nguyên liệu"],
     sql: `SELECT TOP(300) COALESCE(o.code,r.code,m.event_key),i.name,m.type,CONVERT(varchar(24),m.qty_signed),
-      CONVERT(varchar(24),m.unit_cost_snapshot),CONVERT(varchar(24),m.value),CONVERT(varchar(35),m.posted_at,127)
+      CONVERT(varchar(24),m.unit_cost_snapshot),CONVERT(varchar(24),m.value),CONVERT(varchar(35),m.posted_at,127),
+      i.unit,m.reason,p.full_name,r.code,CONVERT(varchar(36),m.id),i.code
       FROM dbo.stock_movements m JOIN dbo.ingredients i ON i.id=m.ingredient_id
       LEFT JOIN dbo.orders o ON o.id=m.order_id LEFT JOIN dbo.purchase_receipts r ON r.id=m.receipt_id
-      ORDER BY m.posted_at DESC,m.id`,
+      LEFT JOIN dbo.profiles p ON p.id=m.actor_id ORDER BY m.posted_at DESC,m.id`,
   },
   invoices: {
     roles: financeRoles,

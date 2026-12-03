@@ -46,7 +46,9 @@ export async function sqlCatalog(connection?: SqlConnection) {
     "SELECT CONVERT(varchar(36),id) id,name FROM dbo.categories WHERE active=1 ORDER BY name");
   const products = await rows<Omit<PublicProduct, "variants" | "toppings">>(db, `
     SELECT CONVERT(varchar(36),p.id) id, CONVERT(varchar(36),p.category_id) categoryId,
-           p.name,p.description,p.image_url image,CONVERT(varchar(22),p.base_price) price,p.available
+           p.name,p.description,CASE WHEN p.image_url LIKE N'data:image/webp;base64,%'
+             THEN N'/api/menu/product-image/'+CONVERT(varchar(36),p.id)+N'?v='+CONVERT(varchar(26),DATEDIFF_BIG(millisecond,'2000-01-01',p.updated_at))
+             ELSE p.image_url END image,CONVERT(varchar(22),p.base_price) price,p.available
     FROM dbo.products p JOIN dbo.categories c ON c.id=p.category_id
     WHERE p.active=1 AND c.active=1 ORDER BY p.name`);
   const variants = await rows<Variant>(db, `

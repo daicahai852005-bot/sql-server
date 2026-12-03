@@ -2,8 +2,10 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { isUuid } from "@/lib/ordering/model";
+import { isBusinessDate } from "@/lib/accounting/model";
 import type { StaffIdentity } from "./staff-auth";
 import { rows, SqlRule, transaction } from "./db";
+import { sqlMenuPhoto } from "./menu-image";
 import { commitSqlPurchase, prepareSqlPurchase, saveSqlRecipe } from "./stock-write";
 
 function field(input: Record<string, unknown>, key: string, max: number, required = true) {
@@ -48,6 +50,7 @@ export async function writeSqlRecord(key: string, staff: StaffIdentity, input: R
   if (!isUuid(input.requestKey)) throw new SqlRule("INVALID_INPUT");
   const requestKey = input.requestKey;
   const fingerprint = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+  const photo = key === "menu" ? await sqlMenuPhoto(input) : { replace: false, image: null };
 
   return transaction(async (db) => {
     const [previous] = await rows<{ entity: string; staff: string; fingerprint: string }>(db, `
@@ -76,21 +79,40 @@ export async function writeSqlRecord(key: string, staff: StaffIdentity, input: R
         const previous = field(input, "previous", 100, false), previousCategory = field(input, "previousCategory", 100, false);
         const name = field(input, "name", 100), category = field(input, "category", 100);
         const price = integer(input, "price"), active = toggle(input, "active"), available = toggle(input, "available");
-        const description = field(input, "description", 250, false);
+        const description = field(input, "description", 500, false);
+        const id = input.productId ?? null, linked = input.toppings ?? null;
+        if ((id !== null && !isUuid(id)) || (linked !== null &&
+          (!Array.isArray(linked) || linked.length > 100 || linked.some(item => typeof item !== "string" || item.length > 100))))
+          throw new SqlRule("INVALID_INPUT");
         await rows(db, `
           DECLARE @categoryId uniqueidentifier=(SELECT id FROM dbo.categories WHERE name=@category);
           IF @categoryId IS NULL THROW 50005,'CATEGORY_NOT_FOUND',1;
-          IF @previous=N''
-            INSERT dbo.products(category_id,name,base_price,description,active,available)
-              VALUES (@categoryId,@name,@price,@description,@active,@available);
+          DECLARE @product uniqueidentifier=@id;
+          IF @previous=N'' AND @id IS NULL
+          BEGIN
+            SET @product=NEWID();
+            INSERT dbo.products(id,category_id,name,base_price,description,active,available,image_url)
+              VALUES (@product,@categoryId,@name,@price,@description,@active,@available,@image);
+          END
           ELSE
           BEGIN
-            UPDATE p SET category_id=@categoryId,name=@name,description=@description,base_price=@price,
-              active=@active,available=@available,updated_at=SYSDATETIMEOFFSET()
-            FROM dbo.products p JOIN dbo.categories c ON c.id=p.category_id
-            WHERE p.name=@previous AND c.name=@previousCategory;
+            IF @product IS NULL
+              SELECT @product=p.id FROM dbo.products p JOIN dbo.categories c ON c.id=p.category_id
+                WHERE p.name=@previous AND c.name=@previousCategory;
+            UPDATE dbo.products SET category_id=@categoryId,name=@name,description=@description,base_price=@price,
+              active=@active,available=@available,image_url=CASE WHEN @replace=1 THEN @image ELSE image_url END,
+              updated_at=SYSDATETIMEOFFSET() WHERE id=@product;
             IF @@ROWCOUNT<>1 THROW 50005,'RECORD_NOT_FOUND',1;
-          END`, { previous, previousCategory, name, category, price, active, available, description });
+          END;
+          IF @linked IS NOT NULL
+          BEGIN
+            IF EXISTS(SELECT 1 FROM OPENJSON(@linked) j LEFT JOIN dbo.toppings t ON t.name=j.value WHERE t.id IS NULL)
+              THROW 50005,'RECORD_NOT_FOUND',1;
+            DELETE FROM dbo.product_toppings WHERE product_id=@product;
+            INSERT dbo.product_toppings(product_id,topping_id)
+              SELECT DISTINCT @product,t.id FROM OPENJSON(@linked) j JOIN dbo.toppings t ON t.name=j.value;
+          END;`, { id, previous, previousCategory, name, category, price, active, available, description,
+          linked: linked === null ? null : JSON.stringify(linked), ...photo });
         break;
       }
       case "options": {
@@ -98,17 +120,23 @@ export async function writeSqlRecord(key: string, staff: StaffIdentity, input: R
         const product = field(input, "product", 100, false), name = field(input, "name", 100);
         const price = integer(input, "price"), active = toggle(input, "active");
         if (kind === "size") {
+          const productId = input.productId ?? null;
+          if (productId !== null && !isUuid(productId)) throw new SqlRule("INVALID_INPUT");
           await rows(db, `
-            DECLARE @id uniqueidentifier;
-            IF (SELECT COUNT(*) FROM dbo.products WHERE name=@product)<>1 THROW 50005,'PRODUCT_NOT_FOUND',1;
-            SELECT @id=id FROM dbo.products WHERE name=@product;
+            DECLARE @id uniqueidentifier=@productId;
+            IF @productId IS NULL
+            BEGIN
+              IF (SELECT COUNT(*) FROM dbo.products WHERE name=@product)<>1 THROW 50005,'PRODUCT_NOT_FOUND',1;
+              SELECT @id=id FROM dbo.products WHERE name=@product;
+            END;
+            IF NOT EXISTS (SELECT 1 FROM dbo.products WHERE id=@id) THROW 50005,'PRODUCT_NOT_FOUND',1;
             IF @previous=N'' INSERT dbo.product_variants(product_id,name,price_delta,active) VALUES (@id,@name,@price,@active);
             ELSE
             BEGIN
               UPDATE dbo.product_variants SET name=@name,price_delta=@price,active=@active,updated_at=SYSDATETIMEOFFSET()
                 WHERE product_id=@id AND name=@previous;
               IF @@ROWCOUNT<>1 THROW 50005,'RECORD_NOT_FOUND',1;
-            END`, { product, name, price, active, previous });
+            END`, { product, productId, name, price, active, previous });
         } else if (kind === "topping") {
           await rows(db, `
             DECLARE @topping uniqueidentifier=NEWID();
@@ -138,10 +166,10 @@ export async function writeSqlRecord(key: string, staff: StaffIdentity, input: R
           BEGIN
             DECLARE @table uniqueidentifier=(SELECT id FROM dbo.dining_tables WITH (UPDLOCK,HOLDLOCK) WHERE code=@previous);
             IF @table IS NULL THROW 50005,'RECORD_NOT_FOUND',1;
-            IF (@active=0 OR @code<>@previous) AND
-              (EXISTS(SELECT 1 FROM dbo.table_sessions WHERE table_id=@table AND closed_at IS NULL AND expires_at>SYSDATETIMEOFFSET())
-               OR EXISTS(SELECT 1 FROM dbo.orders WHERE table_id=@table AND status IN ('PENDING','ACCEPTED','PREPARING','READY','SERVED')))
+            IF (@active=0 OR @code<>@previous) AND EXISTS(
+                SELECT 1 FROM dbo.orders WHERE table_id=@table AND status IN ('PENDING','ACCEPTED','PREPARING','READY','SERVED'))
               THROW 50005,'ACTIVE_ORDERS',1;
+            IF @active=0 UPDATE dbo.table_sessions SET closed_at=SYSDATETIMEOFFSET() WHERE table_id=@table AND closed_at IS NULL;
             UPDATE dbo.dining_tables SET code=@code,active=@active,updated_at=SYSDATETIMEOFFSET() WHERE id=@table;
           END`, { code, previous, active });
         break;
@@ -181,18 +209,26 @@ export async function writeSqlRecord(key: string, staff: StaffIdentity, input: R
       }
       case "stock-count": {
         const code = reference(input, "code"), quantity = decimal(input, "quantity"), reason = field(input, "reason", 250);
+        const correction = input.correction ?? null;
+        const expected = input.expected === undefined ? null : decimal(input, "expected");
+        if (correction !== null && !isUuid(correction)) throw new SqlRule("INVALID_INPUT");
         await rows(db, `
           DECLARE @id uniqueidentifier,@old decimal(18,6),@held decimal(18,6),@cost decimal(24,8);
           DECLARE @new decimal(18,6)=CONVERT(decimal(18,6),@quantity);
           SELECT @id=id,@old=on_hand,@held=reserved,@cost=avg_cost FROM dbo.ingredients WITH (UPDLOCK,HOLDLOCK) WHERE code=@code AND active=1;
           IF @id IS NULL THROW 50005,'RECORD_NOT_FOUND',1;
+          IF @expected IS NOT NULL AND @old<>CONVERT(decimal(18,6),@expected) THROW 50005,'STOCK_CHANGED',1;
           IF @new < @held THROW 50005,'STOCK_HELD',1;
+          IF @correction IS NOT NULL AND NOT EXISTS(
+            SELECT 1 FROM dbo.stock_movements WHERE id=@correction AND ingredient_id=@id AND type=N'ADJUSTMENT')
+            THROW 50005,'RECORD_NOT_FOUND',1;
           IF @new <> @old
           BEGIN
             INSERT dbo.stock_movements(ingredient_id,type,qty_signed,unit_cost_snapshot,event_key,actor_id,reason)
-              VALUES (@id,N'ADJUSTMENT',@new-@old,@cost,N'sql-count:'+CONVERT(varchar(36),NEWID()),@actor,@reason);
+              VALUES (@id,N'ADJUSTMENT',@new-@old,@cost,
+                CASE WHEN @correction IS NULL THEN N'sql-count:' ELSE N'sql-correction:'+@correction+N':' END+@requestKey,@actor,@reason);
             UPDATE dbo.ingredients SET on_hand=@new,updated_at=SYSDATETIMEOFFSET() WHERE id=@id;
-          END`, { code, quantity, reason, actor: staff.id });
+          END`, { code, quantity, reason, correction, expected, requestKey, actor: staff.id });
         break;
       }
       case "purchase-draft":
@@ -208,13 +244,16 @@ export async function writeSqlRecord(key: string, staff: StaffIdentity, input: R
       case "expense": {
         const category = field(input, "category", 100), description = field(input, "description", 250);
         const amount = integer(input, "amount", false);
+        const businessDate = input.date ?? null;
+        if (businessDate !== null && !isBusinessDate(businessDate)) throw new SqlRule("INVALID_INPUT");
         await rows(db, `
           DECLARE @id uniqueidentifier=NEWID(),@now datetimeoffset(6)=SYSDATETIMEOFFSET();
+          IF @day IS NOT NULL SET @now=TODATETIMEOFFSET(CONVERT(datetime2,@day),'+07:00');
           INSERT dbo.expenses(id,category,amount,recognized_at,description,actor_id)
             VALUES (@id,@category,@amount,@now,@description,@actor);
           INSERT dbo.accounting_events(event_key,kind,amount,expense_id,recognized_at)
             VALUES (N'sql-expense:'+CONVERT(varchar(36),@id),N'OPERATING_EXPENSE',@amount,@id,@now);`,
-          { category, description, amount, actor: staff.id });
+          { category, description, amount, day: businessDate, actor: staff.id });
         break;
       }
       case "disbursement": {

@@ -64,3 +64,10 @@
 - 03/12/2026. Bỏ thanh nút thao tác chung và dòng mô tả phía trên bảng đơn. Bảng đơn có vùng chuyển Đang xử lý/Lịch sử, bộ lọc và thẻ đơn với nút Xem để tiếp nhận hoặc Chi tiết đơn.
 - Chi tiết hiển thị món, trạng thái, thanh toán, hóa đơn và lịch sử. Các nút tiếp nhận, chuyển bước phục vụ, hủy, thu tiền và hoàn tiền hiển thị trong chi tiết theo trạng thái và quyền hiện có.
 - Visual Studio 2022 MSBuild build Debug thành công. ESLint, kiểm tra TypeScript và production build Next.js thành công. Đã mở đơn QR đã hoàn thành từ thẻ lịch sử để đối chiếu hóa đơn, kiểm tra bộ lọc ở kích thước 860 × 510 và thử nút tiếp nhận cập nhật tại chỗ bằng dữ liệu trong bộ nhớ.
+
+## Đối chiếu các màn WinForms với dự án gốc
+
+- 03/12/2026. Dùng các màn quản lý trong `src/components/admin` của dự án gốc và ảnh trong `docs/phase4`, `docs/phase5`, `docs/phase7` làm mẫu. Giữ các nhóm điều hướng mở sẵn. Danh sách dùng bộ lọc, thao tác từng dòng, trạng thái và phân trang theo nội dung từng màn.
+- Đơn hàng có thẻ theo trạng thái, lịch sử, chi tiết và âm báo tùy chọn. Thực đơn có ảnh, kích cỡ và topping của từng món. Bàn và QR tách phần thông tin bàn khỏi vòng đời phiên. Công thức và phiếu nhập nháp tải trước nội dung đã lưu, kiểm tra phiên bản trước khi ghi. Biến động kho và tồn kho có nguồn phát sinh và số lượng đối chiếu.
+- Doanh thu ghi nhận, tiền thu thực tế, giảm trừ, giá vốn và lợi nhuận được lấy riêng theo khoảng ngày Việt Nam. Các báo cáo có bộ lọc và xuất CSV. Danh sách nhân viên dùng bố cục gốc, bên cạnh màn Quản lý tài khoản dành cho admin đã yêu cầu trước đó. Bán tại quầy và Cài đặt hiển thị trạng thái chờ như dự án gốc. WinForms tự làm mới đơn qua API SQL Server.
+- Visual Studio 2022 MSBuild Debug, ESLint, TypeScript và Next.js production build đều thành công. Đã mở 24 mục với tài khoản tạm trên SQL Server ở 860 × 510. Kiểm thử API trên SQL Server xác nhận phục vụ ảnh món ở thực đơn khách, liên kết topping, kích cỡ, số phiên bản công thức, sửa nháp và chặn xung đột tồn kho, bảy màn tài chính và hóa đơn của đơn QR đã ghi nhận. Đã chụp ba màn chính ở 1440 × 900 để đối chiếu bố cục. WinForms dùng điều khiển Windows và kiểu chữ hệ thống.

@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -10,6 +11,7 @@ namespace HienCoffee.Staff
     {
         private MenuPreviewCatalog catalog;
         private MenuProduct original;
+        private MenuPhoto displayedPhoto = MenuPhoto.None;
 
         public ProductEditorForm()
         {
@@ -20,9 +22,11 @@ namespace HienCoffee.Staff
             availabilityInput.SelectedIndex = 0;
         }
 
-        internal ProductEditorForm(MenuPreviewCatalog catalog, MenuProduct product) : this()
+        internal ProductEditorForm(MenuPreviewCatalog catalog, MenuProduct product, bool allowUpload = false) : this()
         {
             this.catalog = catalog;
+            if (allowUpload) photoInput.Items.Add(MenuPhoto.UploadChoice);
+            if (product?.Photo == MenuPhoto.StoredUpload) photoInput.Items.Add(MenuPhoto.StoredUpload);
             original = product;
             foreach (MenuOption topping in catalog.Toppings.OrderBy(item => item.Name, MenuPreviewCatalog.NameComparer))
             {
@@ -61,10 +65,41 @@ namespace HienCoffee.Staff
         private void photoInput_SelectedIndexChanged(object sender, EventArgs e)
         {
             MenuPhoto selected = photoInput.SelectedItem as MenuPhoto;
+            if (selected == MenuPhoto.UploadChoice)
+            {
+                ChooseUpload();
+                return;
+            }
+            displayedPhoto = selected ?? MenuPhoto.None;
             Image previous = previewImage.Image;
-            previewImage.Image = selected?.Open();
+            try { previewImage.Image = selected?.Open(); }
+            catch (ArgumentException) { previewImage.Image = null; }
             previous?.Dispose();
             emptyPhoto.Visible = previewImage.Image == null;
+        }
+
+        private void ChooseUpload()
+        {
+            string issue = null;
+            MenuPhoto result = displayedPhoto;
+            using (var dialog = new OpenFileDialog { Filter = "Ảnh JPEG, PNG hoặc WebP|*.jpg;*.jpeg;*.png;*.webp" })
+            {
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                {
+                    try
+                    {
+                        var file = new FileInfo(dialog.FileName);
+                        if (file.Length > 750 * 1024) throw new InvalidOperationException("Ảnh tải lên tối đa 750 KiB.");
+                        result = MenuPhoto.FromUpload(file.Name, File.ReadAllBytes(file.FullName));
+                        photoInput.Items.Insert(photoInput.Items.IndexOf(MenuPhoto.UploadChoice), result);
+                    }
+                    catch (IOException) { issue = "Chưa đọc được tệp ảnh."; }
+                    catch (UnauthorizedAccessException) { issue = "Chưa có quyền đọc tệp ảnh."; }
+                    catch (InvalidOperationException error) { issue = error.Message; }
+                }
+            }
+            photoInput.SelectedItem = result;
+            if (issue != null) messageLabel.Text = issue;
         }
 
         private void statusInput_SelectedIndexChanged(object sender, EventArgs e)

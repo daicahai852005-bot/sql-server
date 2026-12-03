@@ -10,7 +10,7 @@ namespace HienCoffee.Staff
 {
     internal sealed class StaffDashboardView : UserControl
     {
-        private readonly TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 1, RowCount = 2, Height = 500 };
+        private readonly TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 1, RowCount = 2, Height = 574 };
         private readonly Label[] values = new Label[5];
         private readonly Label stock;
         private readonly Label tables;
@@ -25,7 +25,9 @@ namespace HienCoffee.Staff
             BackColor = StaffStyle.Paper;
             var metrics = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Margin = new Padding(0, 0, 0, 14) };
             var names = new[] { "Doanh thu ghi nhận", "Tiền thực thu", "Số đơn hàng", "Giá vốn hàng bán", "Lợi nhuận gộp" };
-            var icons = new[] { "TrendingUp", "Wallet", "ClipboardList", "Package", "ChartNoAxesCombined" };
+            var icons = new[] { "TrendingUp", "Banknote", "Receipt", "Package", "Wallet" };
+            var descriptions = new[] { "Theo đơn đã hoàn thành", "Theo giao dịch xác nhận", "Trong phạm vi được phép xem",
+                "Theo đơn đã hoàn thành", "Doanh thu thuần trừ giá vốn" };
             for (int i = 0; i < names.Length; i++)
             {
                 bool first = i == 0;
@@ -36,7 +38,7 @@ namespace HienCoffee.Staff
                     Padding = new Padding(10, 8, 8, 8)
                 };
                 Color ink = first ? Color.White : StaffStyle.Espresso;
-                var stack = Stack(22, 32);
+                var stack = Stack(25, 22, 30);
                 var icon = StaffStyle.Symbol(icons[i], first);
                 icon.Margin = new Padding(0);
                 stack.Controls.Add(icon, 0, 0);
@@ -44,6 +46,7 @@ namespace HienCoffee.Staff
                 values[i] = StaffStyle.Caption("—", 15F, true, ink);
                 values[i].AutoEllipsis = true;
                 stack.Controls.Add(values[i], 0, 2);
+                stack.Controls.Add(StaffStyle.Caption(descriptions[i], 8F, false, first ? Color.FromArgb(248, 231, 218) : StaffStyle.Muted), 0, 3);
                 card.Controls.Add(stack);
                 metrics.Controls.Add(card, i, 0);
             }
@@ -52,7 +55,7 @@ namespace HienCoffee.Staff
             columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
             columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
             var main = Stack(210);
-            var aside = Stack(134, 106);
+            var aside = Stack(134, 151);
             main.Margin = new Padding(0, 0, 10, 0);
             recent.Dock = DockStyle.Fill;
             recent.ReadOnly = true;
@@ -64,10 +67,8 @@ namespace HienCoffee.Staff
             recent.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             recent.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             recent.Columns.Add("code", "Mã đơn");
-            recent.Columns.Add("table", "Bàn");
             recent.Columns["code"].MinimumWidth = 160;
             recent.Columns["code"].FillWeight = 150F;
-            recent.Columns["table"].FillWeight = 55F;
             recent.Columns.Add("status", "Trạng thái");
             recent.Columns.Add("total", "Tổng tiền");
             StaffStyle.StyleGrid(recent);
@@ -78,12 +79,12 @@ namespace HienCoffee.Staff
             tables = StaffStyle.Caption("Đang tải…", 9F, false, StaffStyle.Muted);
             pending = StaffStyle.Caption("Đang tải…", 9F, false, StaffStyle.Muted);
             aside.Controls.Add(Section("Cảnh báo tồn kho", stock), 0, 0);
-            aside.Controls.Add(Section("Trạng thái bàn", tables), 0, 1);
-            aside.Controls.Add(Section("Đơn đang xử lý", pending), 0, 2);
+            aside.Controls.Add(Section("Đơn đang xử lý", pending), 0, 1);
+            aside.Controls.Add(Section("Trạng thái bàn", tables), 0, 2);
 
             columns.Controls.Add(main, 0, 0);
             columns.Controls.Add(aside, 1, 0);
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 118F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 137F));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             layout.Controls.Add(metrics, 0, 0);
             layout.Controls.Add(columns, 0, 1);
@@ -122,7 +123,7 @@ namespace HienCoffee.Staff
             recent.Rows.Clear();
             foreach (var order in result.Recent)
             {
-                recent.Rows.Add(order.Code, order.Table ?? "—", SqlStaffForm.OrderLabel(order.Status), SqlDisplay.Amount(order.Total));
+                recent.Rows.Add(order.Code + Environment.NewLine + (order.Table ?? "POS"), SqlStaffForm.OrderLabel(order.Status), SqlDisplay.Amount(order.Total));
             }
             if (result.Recent.Length == 0)
                 recent.Rows.Add(result.Workload == null ? "Không có quyền xem" : "Chưa có đơn");
@@ -137,7 +138,11 @@ namespace HienCoffee.Staff
                 work.ActiveTables + " bàn hoạt động" + Environment.NewLine +
                 work.OpenSessions + " phiên QR đang mở" + Environment.NewLine + work.BusyTables + " bàn có đơn đang xử lý";
             pending.Text = work == null ? "Không có quyền xem." :
-                work.Pending + " đơn chờ tiếp nhận" + Environment.NewLine + work.InProgress + " đơn đang xử lý";
+                string.Join(Environment.NewLine, new[]
+                {
+                    "Chờ tiếp nhận · " + work.Pending, "Đã tiếp nhận · " + work.Accepted, "Đang pha chế · " + work.Preparing,
+                    "Chờ phục vụ · " + work.Ready, "Đã phục vụ · " + work.Served
+                });
         }
 
         private sealed class RevenueChart : Control
@@ -227,7 +232,10 @@ namespace HienCoffee.Staff
     {
         public string OrderCount { get; set; }
         public string Pending { get; set; }
-        public string InProgress { get; set; }
+        public string Accepted { get; set; }
+        public string Preparing { get; set; }
+        public string Ready { get; set; }
+        public string Served { get; set; }
         public string OpenSessions { get; set; }
         public string ActiveTables { get; set; }
         public string BusyTables { get; set; }

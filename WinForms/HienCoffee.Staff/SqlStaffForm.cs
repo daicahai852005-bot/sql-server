@@ -3,23 +3,19 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.IO;
-using System.Text;
 using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace HienCoffee.Staff
 {
-    internal sealed class SqlStaffForm : Form
+    internal sealed partial class SqlStaffForm : Form
     {
         private readonly SqlStaffClient api;
         private readonly StaffDashboardView overview = new StaffDashboardView();
         private readonly Label breadcrumb = StaffStyle.Caption("", 10F, true);
         private readonly Label description = StaffStyle.Caption("", 10F, false, StaffStyle.Muted);
         private readonly Dictionary<Panel, string> descriptions = new Dictionary<Panel, string>();
-        private readonly Dictionary<Panel, Predicate<string[]>> recordFilters = new Dictionary<Panel, Predicate<string[]>>();
-        private readonly Dictionary<Panel, StaffReportView> reports = new Dictionary<Panel, StaffReportView>();
         private readonly Panel dashboardPage;
         private readonly Panel qrPage;
         private readonly StaffOrderBoard orderBoard;
@@ -71,66 +67,36 @@ namespace HienCoffee.Staff
 
             var overviewGroup = AddGroup("Tổng quan");
             dashboardPage = AddWorkspacePage(overviewGroup, "Bảng điều khiển",
-                "Theo dõi doanh thu, đơn hàng và tình trạng vận hành của quán.");
+                "Theo dõi doanh thu, tiền thu và vận hành quán.");
+            pageTitles[dashboardPage] = "Tổng quan";
             dashboardPage.Controls.Add(overview);
 
             var salesGroup = AddGroup("Bán hàng");
             AddPlaceholder(salesGroup, "Bán tại quầy", "orders");
-            orderPage = AddWorkspacePage(salesGroup, "Đơn hàng");
+            orderPage = AddWorkspacePage(salesGroup, "Đơn hàng", "Theo dõi và xử lý đơn tại quán.");
             orderBoard = new StaffOrderBoard(SqlOrderDetailForm.CanMoveOrders(api.Staff.Role),
                 order => Run(() => ShowOrder(order)), () => Run(LoadSelectedPage));
             orderPage.Controls.Add(orderBoard);
 
-            string[] tableHeaders = { "Bàn", "Hoạt động", "Phiên QR", "Hạn phiên", "Đơn chờ", "Đang xử lý" };
-            tablePage = AddPage(salesGroup, "Quản lý bàn", tableHeaders);
-            descriptions[tablePage] = "Xem tình trạng phục vụ và cập nhật danh sách bàn.";
-            AddAction(tablePage, "Thêm bàn", () => Manage(tablePage, "tables", false));
-            AddAction(tablePage, "Sửa bàn", () => Manage(tablePage, "tables", true));
-            qrPage = AddPage(salesGroup, "Mã QR", tableHeaders);
-            descriptions[qrPage] = "Mở, đổi hoặc đóng phiên QR để khách gọi món trên điện thoại.";
-            AddAction(qrPage, "Mở hoặc đổi QR", () => EditSession(false));
-            AddAction(qrPage, "Đóng phiên", () => EditSession(true));
+            tablePage = AddTablesWorkspace(salesGroup, false);
+            qrPage = AddTablesWorkspace(salesGroup, true);
 
             var menuGroup = AddGroup("Thực đơn");
-            var drinks = AddEditablePage(menuGroup, "Đồ uống", "menu");
-            AddAction(drinks, "Quản lý kích cỡ", () => ManageSizes(drinks));
-            AddEditablePage(menuGroup, "Danh mục", "categories");
-            var toppings = AddReadPage(menuGroup, "Topping", "options");
-            recordFilters[toppings] = row => row[0] == "Topping";
-            AddAction(toppings, "Thêm", () => Manage(toppings, "options", false, "topping"));
-            AddAction(toppings, "Sửa", () => Manage(toppings, "options", true, "topping"));
-            var recipes = AddReadPage(menuGroup, "Công thức", "recipes");
-            AddAction(recipes, "Lưu công thức", () => Manage(recipes, "recipes", true));
-            AddAction(recipes, "Định lượng món mới hoặc topping", () => Manage(recipes, "recipes", false));
-            var inventoryGroup = AddGroup("Kho");
-            var inventory = AddEditablePage(inventoryGroup, "Nguyên liệu", "inventory");
-            AddAction(inventory, "Kiểm kê", () => Manage(inventory, "stock-count", true));
-            AddEditablePage(inventoryGroup, "Nhà cung cấp", "suppliers");
-            var purchases = AddReadPage(inventoryGroup, "Phiếu nhập", "purchases");
-            AddAction(purchases, "Lập phiếu nháp", () => Manage(purchases, "purchase-draft", false));
-            AddAction(purchases, "Ghi sổ phiếu", () => Manage(purchases, "purchase-post", true));
-            AddAction(purchases, "Hủy phiếu nháp", () => Manage(purchases, "purchase-cancel", true));
-            AddReadPage(inventoryGroup, "Biến động kho", "movements");
+            if (CanEditCatalog) AddCatalogWorkspaces(menuGroup);
+            if (CanReadStock)
+            {
+                AddRecipeWorkspace(menuGroup);
+                AddInventoryWorkspaces(AddGroup("Kho"));
+            }
 
-            var accountingGroup = AddGroup("Kế toán");
-            AddReadPage(accountingGroup, "Hóa đơn", "invoices");
-            var receipts = AddReadPage(accountingGroup, "Phiếu thu", "vouchers");
-            recordFilters[receipts] = row => row[1] == "Thu";
-            var disbursements = AddReadPage(accountingGroup, "Phiếu chi", "vouchers");
-            recordFilters[disbursements] = row => row[1] == "Chi";
-            AddAction(disbursements, "Ghi phiếu chi", () => Manage(disbursements, "disbursement", false));
-            var expenses = AddReadPage(accountingGroup, "Chi phí", "expenses");
-            AddAction(expenses, "Ghi chi phí", () => Manage(expenses, "expense", false));
-            AddAction(expenses, "Chi cho khoản này", () => Manage(expenses, "disbursement", true));
-            var reportsGroup = AddGroup("Báo cáo");
-            AddReport(reportsGroup, "Doanh thu", "Đối chiếu doanh thu ghi nhận và các khoản giảm trừ.", 2, 3);
-            AddReport(reportsGroup, "Giá vốn", "Theo dõi giá vốn đã ghi nhận và hao tổn kho.", 4, 5);
-            AddReport(reportsGroup, "Lợi nhuận", "Đối chiếu doanh thu, giá vốn, chi phí và kết quả sau chi phí.", 2, 3, 4, 5, 6, 7);
-            AddReadPage(reportsGroup, "Tồn kho", "reconciliation");
+            AddAccountingWorkspaces();
 
             if (api.Staff.Role == "ADMIN")
             {
                 var system = AddGroup("Hệ thống");
+                AddRecordWorkspace(system, "Danh sách nhân viên", "employees", "Xem vai trò và trạng thái truy cập của từng tài khoản.",
+                    "Chưa có hồ sơ nhân viên để hiển thị", 0, new[] { "Họ và tên", "Vai trò", "Trạng thái" },
+                    ProjectRows(row => new[] { row[0], TranslateRole(row[1]), row[2] }));
                 accountsPage = AddPage(system, "Quản lý tài khoản", StaffAccountDirectory.Headers);
                 descriptions[accountsPage] = "Thông tin quản trị viên ở chế độ chỉ đọc.";
                 accountDirectory = new StaffAccountDirectory(grids[accountsPage]);
@@ -246,21 +212,27 @@ namespace HienCoffee.Staff
 
             var content = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = new Padding(0), Padding = new Padding(18, 11, 18, 4)
+                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 4, Margin = new Padding(0), Padding = new Padding(21, 15, 21, 4)
             };
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72F));
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 45F));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 27F));
-            heading.Font = new Font("Georgia", 23F, FontStyle.Bold);
+            heading.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
             heading.Margin = new Padding(0);
             notice.ForeColor = StaffStyle.Muted;
             notice.Font = new Font("Segoe UI", 9F);
             notice.Margin = new Padding(0);
             content.Controls.Add(heading, 0, 0);
             content.Controls.Add(description, 0, 1);
+            content.Controls.Add(pageActions, 1, 0);
+            content.SetRowSpan(pageActions, 2);
             content.Controls.Add(workspace, 0, 2);
+            content.SetColumnSpan(workspace, 2);
             content.Controls.Add(notice, 0, 3);
+            content.SetColumnSpan(notice, 2);
             pageShell.Controls.Add(content, 0, 1);
 
             shell.Controls.Add(sidebar, 0, 0);
@@ -308,10 +280,11 @@ namespace HienCoffee.Staff
             if (activePage != null) activePage.Visible = false;
             activePage = page;
             activePage.Visible = true;
-            heading.Text = node.Text;
-            breadcrumb.Text = node.Parent.Text + "  /  " + node.Text;
+            heading.Text = pageTitles.TryGetValue(page, out string title) ? title : node.Text;
+            breadcrumb.Text = page == dashboardPage ? "Tổng quan" : "Tổng quan  ›  " + node.Text;
             description.Text = descriptions.TryGetValue(page, out string caption) ? caption : "";
-            ((TableLayoutPanel)description.Parent).RowStyles[1].Height = page == orderPage ? 8F : 34F;
+            ((TableLayoutPanel)description.Parent).RowStyles[1].Height = description.Text.Length == 0 ? 8F : 34F;
+            foreach (var action in headerButtons) action.Value.Visible = action.Key == page;
             notice.Text = "";
             navigation.Invalidate();
         }
@@ -336,10 +309,22 @@ namespace HienCoffee.Staff
 
         private void AddPlaceholder(TreeNode group, string title, string section)
         {
-            var page = AddWorkspacePage(group, title, "Phân hệ chưa mở.");
+            var page = AddWorkspacePage(group, title);
             placeholderSections.Add(page, section);
-            var card = new StaffCard { Dock = DockStyle.Top, Height = 66 };
-            card.Controls.Add(StaffStyle.Caption("Tính năng này chưa được mở.", 11F, false, StaffStyle.Muted));
+            var card = new StaffCard { Dock = DockStyle.Top, Height = 134, Padding = new Padding(10, 12, 10, 12) };
+            var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0) };
+            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
+            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
+            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            var icon = new PictureBox { Image = StaffStyle.SectionIcon(title), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(27, 27), Anchor = AnchorStyles.None };
+            var emptyTitle = StaffStyle.Caption("Phân hệ chưa mở", 11F, true);
+            emptyTitle.TextAlign = ContentAlignment.MiddleCenter;
+            var emptyNote = StaffStyle.Caption("Phân hệ này sẽ được kết nối trong giai đoạn tương ứng.", 10F, false, StaffStyle.Muted);
+            emptyNote.TextAlign = ContentAlignment.TopCenter;
+            body.Controls.Add(icon, 0, 0);
+            body.Controls.Add(emptyTitle, 0, 1);
+            body.Controls.Add(emptyNote, 0, 2);
+            card.Controls.Add(body);
             page.Controls.Add(card);
         }
 
@@ -354,7 +339,7 @@ namespace HienCoffee.Staff
                     var page = (Panel)node.Tag;
                     string section = null;
                     if (page == orderPage) section = "orders";
-                    else if (page == tablePage || page == qrPage) section = "tables";
+                    else if (page == tablePage || page == qrPage) section = CanEditCatalog ? "tables" : "";
                     else if (page == accountsPage) section = "accounts";
                     else if (readPages.TryGetValue(page, out string key)) section = "records/" + key;
                     else if (placeholderSections.TryGetValue(page, out string placeholder)) section = placeholder;
@@ -429,29 +414,6 @@ namespace HienCoffee.Staff
             layout.RowStyles[0].Height = height + lineHeight + host.Padding.Vertical + host.Margin.Vertical + bar.Padding.Vertical;
         }
 
-        private Panel AddReadPage(TreeNode group, string title, string key)
-        {
-            var page = AddPage(group, title);
-            readPages.Add(page, key);
-            return page;
-        }
-
-        private Panel AddEditablePage(TreeNode group, string title, string key)
-        {
-            var page = AddReadPage(group, title, key);
-            AddAction(page, "Thêm", () => Manage(page, key, false));
-            AddAction(page, "Sửa", () => Manage(page, key, true));
-            return page;
-        }
-
-        private void AddReport(TreeNode group, string title, string caption, params int[] columns)
-        {
-            var page = AddReadPage(group, title, "accounting");
-            descriptions[page] = caption;
-            reports[page] = new StaffReportView((TableLayoutPanel)page.Controls[0], columns, data => FillRecords(grids[page], data));
-            AddAction(page, "Xuất CSV", () => { ExportReport(grids[page]); return Task.CompletedTask; });
-        }
-
         private SqlStaffAccount SelectedAccount() =>
             accountDirectory.Selection ?? throw new InvalidOperationException("Chọn một tài khoản trước khi tiếp tục.");
 
@@ -508,19 +470,6 @@ namespace HienCoffee.Staff
             Close();
         }
 
-        private async Task Manage(Panel page, string key, bool fromRow, string optionKind = null)
-        {
-            var values = fromRow ? SelectedValues(grids[page]) : null;
-            if (await SaveEditor(this, key, values, optionKind)) await LoadSelectedPage();
-        }
-
-        private static string[] SelectedValues(DataGridView grid)
-        {
-            var selected = grid.CurrentRow;
-            if (selected == null) throw new InvalidOperationException("Chọn dòng trước khi tiếp tục.");
-            return selected.Cells.Cast<DataGridViewCell>().Select(cell => Convert.ToString(cell.Value)).ToArray();
-        }
-
         private async Task<bool> SaveEditor(IWin32Window owner, string key, string[] values, string optionKind = null, string product = null)
         {
             var input = SqlStaffEditors.Show(owner, key, values, optionKind, product);
@@ -530,98 +479,10 @@ namespace HienCoffee.Staff
             return true;
         }
 
-        private async Task ManageSizes(Panel page)
-        {
-            string drink = SelectedValues(grids[page])[1];
-            var records = await api.Get<SqlDisplayPage>("records/options");
-            if (IsDisposed || page != activePage) return;
-
-            using (var dialog = new Form
-            {
-                Text = "Kích cỡ · " + drink, StartPosition = FormStartPosition.CenterParent,
-                ClientSize = new Size(610, 365), MinimumSize = new Size(490, 320), Font = Font,
-                ForeColor = Espresso, BackColor = Cream, Padding = new Padding(12), ShowInTaskbar = false
-            })
-            {
-                var grid = new DataGridView
-                {
-                    Dock = DockStyle.Fill, ReadOnly = true, RowHeadersVisible = false, MultiSelect = false,
-                    AllowUserToAddRows = false, AllowUserToDeleteRows = false,
-                    SelectionMode = DataGridViewSelectionMode.FullRowSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
-                };
-                StaffStyle.StyleGrid(grid);
-                void Bind(SqlDisplayPage data)
-                {
-                    data.Values = data.Values.Where(row => row[0] == "Kích cỡ" && row[1] == drink).ToArray();
-                    FillRecords(grid, data);
-                }
-                Bind(records);
-                var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 42 };
-                var add = StaffStyle.ActionButton("Thêm kích cỡ", true);
-                var edit = StaffStyle.ActionButton("Sửa kích cỡ");
-                var feedback = StaffStyle.Caption("", 9F, false, StaffStyle.Muted);
-                feedback.Dock = DockStyle.Bottom;
-                feedback.Height = 27;
-                var updating = false;
-                async Task Edit(bool existing)
-                {
-                    if (updating) return;
-                    updating = true;
-                    add.Enabled = edit.Enabled = false;
-                    try
-                    {
-                        feedback.Text = "";
-                        if (await SaveEditor(dialog, "options", existing ? SelectedValues(grid) : null, "size", drink))
-                        {
-                            var result = await api.Get<SqlDisplayPage>("records/options");
-                            if (!dialog.IsDisposed) Bind(result);
-                        }
-                    }
-                    catch (InvalidOperationException error) { if (!dialog.IsDisposed) feedback.Text = error.Message; }
-                    catch (HttpRequestException) { if (!dialog.IsDisposed) feedback.Text = "Chưa kết nối được API."; }
-                    catch (TaskCanceledException) { if (!dialog.IsDisposed) feedback.Text = "API chưa phản hồi."; }
-                    finally
-                    {
-                        updating = false;
-                        if (!dialog.IsDisposed) add.Enabled = edit.Enabled = true;
-                    }
-                }
-                add.Click += async (sender, args) => await Edit(false);
-                edit.Click += async (sender, args) => await Edit(true);
-                dialog.FormClosing += (sender, args) => { if (updating) args.Cancel = true; };
-                bar.Controls.Add(add);
-                bar.Controls.Add(edit);
-                dialog.Controls.Add(grid);
-                dialog.Controls.Add(bar);
-                dialog.Controls.Add(feedback);
-                dialog.ShowDialog(this);
-            }
-        }
-
         private static string Csv(string value)
         {
             if (!string.IsNullOrEmpty(value) && "=+-@\t\r".IndexOf(value[0]) >= 0 && !long.TryParse(value, out _)) value = "'" + value;
             return "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
-        }
-
-        private void ExportReport(DataGridView grid)
-        {
-            if (grid.Rows.Count == 0) throw new InvalidOperationException("Báo cáo hiện chưa có dòng để xuất.");
-            using (var dialog = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = "hien-coffee-sqlserver.csv" })
-            {
-                if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                try
-                {
-                    using (var stream = new StreamWriter(dialog.FileName, false, new UTF8Encoding(true)))
-                    {
-                        stream.WriteLine(string.Join(",", grid.Columns.Cast<DataGridViewColumn>().Select(column => Csv(column.HeaderText))));
-                        foreach (DataGridViewRow row in grid.Rows)
-                            stream.WriteLine(string.Join(",", row.Cells.Cast<DataGridViewCell>().Select(cell => Csv(Convert.ToString(cell.Value)))));
-                    }
-                }
-                catch (IOException) { throw new InvalidOperationException("Chưa lưu được tệp CSV."); }
-                catch (UnauthorizedAccessException) { throw new InvalidOperationException("Thư mục chưa cho phép lưu tệp CSV."); }
-            }
         }
 
         private Button AddAction(Panel page, string text, Func<Task> action)
@@ -674,12 +535,7 @@ namespace HienCoffee.Staff
             else if (page == tablePage || page == qrPage)
             {
                 var source = await api.Get<SqlTable[]>("tables");
-                if (!IsDisposed) Fill(grids[page], source, table => table.Id, table => new object[]
-                {
-                    table.Code, table.Active ? "Có" : "Ngừng", table.SessionStatus == "open" ? "Đang mở" :
-                    table.SessionStatus == "expired" ? "Hết hạn" : "Đã đóng", SqlDisplay.Date(table.ExpiresAt),
-                    table.PendingOrders, table.ActiveOrders
-                });
+                if (!IsDisposed) BindTables(page, source);
             }
             else if (page == orderPage)
             {
@@ -691,21 +547,17 @@ namespace HienCoffee.Staff
                 var result = await api.Get<SqlStaffAccount[]>("accounts");
                 if (!IsDisposed) accountDirectory.Bind(result);
             }
+            else if (page != null && financeViews.TryGetValue(page, out var finance))
+            {
+                await LoadFinancePage(finance);
+            }
             else if (page != null && readPages.TryGetValue(page, out string key))
             {
                 var value = await api.Get<SqlDisplayPage>("records/" + key);
                 if (IsDisposed) return;
-                if (recordFilters.TryGetValue(page, out var matches)) value.Values = value.Values.Where(row => matches(row)).ToArray();
-                if (reports.TryGetValue(page, out var report)) value = report.Bind(value);
-                FillRecords(grids[page], value);
+                recordViews[page].Bind(recordHeaders[page], recordProjections[page](value));
+                if (recordMetrics.TryGetValue(page, out var measure)) measure(value);
             }
-        }
-
-        private static void FillRecords(DataGridView grid, SqlDisplayPage page)
-        {
-            grid.Columns.Clear();
-            AddColumns(grid, page.Columns);
-            foreach (var row in page.Values) grid.Rows.Add(row.Cast<object>().ToArray());
         }
 
         internal static string OrderLabel(string status) => OrderLabels.TryGetValue(status ?? "", out string label) ? label : status ?? "—";
@@ -738,23 +590,8 @@ namespace HienCoffee.Staff
             }
         }
 
-        private static void Fill<T>(DataGridView grid, IEnumerable<T> objects, Func<T, string> id, Func<T, object[]> cells) where T : class
+        private async Task EditSession(SqlTable selected, bool close)
         {
-            var previous = grid.CurrentRow?.Tag as T;
-            string selection = previous != null ? id(previous) : null;
-            grid.Rows.Clear();
-            foreach (var record in objects)
-            {
-                var row = grid.Rows[grid.Rows.Add(cells(record))];
-                row.Tag = record;
-                if (selection != null && id(record) == selection) grid.CurrentCell = row.Cells[0];
-            }
-        }
-
-        private async Task EditSession(bool close)
-        {
-            var selected = grids[qrPage].CurrentRow?.Tag as SqlTable;
-            if (selected == null) throw new InvalidOperationException("Chọn bàn trước khi đổi phiên.");
             string intent = close ? "close" : selected.SessionStatus == "open" ? "rotate" : "open";
             if (close && !Confirm("Đóng phiên của bàn " + selected.Code + "?")) return;
             if (intent == "rotate" && !Confirm("Đổi QR của bàn " + selected.Code + "?")) return;

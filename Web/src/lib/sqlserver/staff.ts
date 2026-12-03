@@ -69,6 +69,8 @@ export async function staffOrders() {
       CONVERT(varchar(24),o.total) total,CONVERT(varchar(35),o.created_at,127) createdAt,
       CAST(CASE WHEN o.cash_requested_at IS NOT NULL THEN 1 ELSE 0 END AS bit) cashRequested,
       COALESCE((SELECT SUM(i.qty) FROM dbo.order_items i WHERE i.order_id=o.id),0) quantity,
+      CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.payments p WHERE p.order_id=o.id AND p.status='CONFIRMED'
+        AND p.kind='CHARGE' AND p.simulated=1) THEN 1 ELSE 0 END AS bit) simulatedPayment,
       CASE WHEN EXISTS(SELECT 1 FROM dbo.payments p WHERE p.order_id=o.id AND p.status='CONFIRMED' AND p.kind='REFUND') THEN 'REFUND'
            WHEN EXISTS(SELECT 1 FROM dbo.payments p WHERE p.order_id=o.id AND p.status='CONFIRMED' AND p.kind='CHARGE') THEN 'PAID'
            ELSE 'UNPAID' END paymentStatus

@@ -97,6 +97,7 @@ namespace HienCoffee.Staff
         public string ExpiresAt { get; set; }
         public int PendingOrders { get; set; }
         public int ActiveOrders { get; set; }
+        public int CompletedOrders { get; set; }
     }
 
     internal sealed class SqlQr
@@ -117,6 +118,7 @@ namespace HienCoffee.Staff
         public string CreatedAt { get; set; }
         public bool CashRequested { get; set; }
         public int Quantity { get; set; }
+        public bool SimulatedPayment { get; set; }
         public SqlLine[] Lines { get; set; }
         public SqlOrderPayment Payment { get; set; }
         public SqlOrderStep[] Timeline { get; set; }

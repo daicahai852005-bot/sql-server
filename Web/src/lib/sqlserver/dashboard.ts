@@ -7,7 +7,7 @@ import { orderReaders } from "./staff";
 
 type FinancialTotals = { revenue: string; cash: string; cost: string; grossProfit: string };
 type Trend = { day: string; revenue: string };
-type Workload = { orderCount: string; pending: string; inProgress: string; openSessions: string; activeTables: string; busyTables: string };
+type Workload = { orderCount: string; pending: string; accepted: string; preparing: string; ready: string; served: string; openSessions: string; activeTables: string; busyTables: string };
 type Recent = { code: string; table: string | null; status: string; total: string; createdAt: string };
 type LowStock = { name: string; available: string; unit: string };
 
@@ -52,14 +52,17 @@ export async function staffDashboard(role: EmployeeRole) {
     orderAllowed ? rows<Workload>(connection, `
       SELECT CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders)) orderCount,
         CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status=N'PENDING')) pending,
-        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status IN (N'ACCEPTED',N'PREPARING',N'READY',N'SERVED'))) inProgress,
+        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status=N'ACCEPTED')) accepted,
+        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status=N'PREPARING')) preparing,
+        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status=N'READY')) ready,
+        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status=N'SERVED')) served,
         CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.table_sessions s JOIN dbo.dining_tables t ON t.id=s.table_id
           WHERE s.closed_at IS NULL AND s.expires_at>SYSDATETIMEOFFSET() AND t.active=1)) openSessions,
         CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.dining_tables WHERE active=1)) activeTables,
         CONVERT(varchar(24),(SELECT COUNT_BIG(DISTINCT table_id) FROM dbo.orders
           WHERE status IN (N'PENDING',N'ACCEPTED',N'PREPARING',N'READY',N'SERVED'))) busyTables`) : [],
     orderAllowed ? rows<Recent>(connection, `
-      SELECT TOP(4) o.code,COALESCE(o.table_code_snapshot,t.code) [table],o.status,
+      SELECT TOP(6) o.code,COALESCE(o.table_code_snapshot,t.code) [table],o.status,
         CONVERT(varchar(24),o.total) total,CONVERT(varchar(35),o.created_at,127) createdAt
       FROM dbo.orders o LEFT JOIN dbo.dining_tables t ON t.id=o.table_id
       ORDER BY o.created_at DESC,o.id DESC`) : [],

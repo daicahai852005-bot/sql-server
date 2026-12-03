@@ -1,0 +1,327 @@
+
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace HienCoffee.Staff
+{
+    internal sealed class StaffRecord
+    {
+        public StaffRecord(string[] values, string[] source = null, object data = null)
+        {
+            Values = values;
+            Source = source ?? values;
+            Data = data;
+        }
+
+        public string[] Values { get; }
+        public string[] Source { get; }
+        public object Data { get; }
+    }
+
+    internal sealed class StaffTableAction
+    {
+        public StaffTableAction(string title, Action<StaffRecord> invoke, Func<StaffRecord, bool> visible = null,
+            Func<StaffRecord, string> caption = null)
+        {
+            Title = title;
+            Invoke = invoke;
+            Visible = visible ?? (row => true);
+            Caption = caption ?? (row => title);
+        }
+
+        public string Title { get; }
+        public Action<StaffRecord> Invoke { get; }
+        public Func<StaffRecord, bool> Visible { get; }
+        public Func<StaffRecord, string> Caption { get; }
+    }
+
+    internal sealed class StaffRecordView : UserControl
+    {
+        private readonly DataGridView grid = new DataGridView
+        {
+            Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
+            RowHeadersVisible = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells,
+            Margin = new Padding(0), ShowCellToolTips = true
+        };
+        private readonly FlowLayoutPanel filters = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0), Padding = new Padding(2, 4, 2, 1)
+        };
+        private readonly TableLayoutPanel layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0)
+        };
+        private readonly Button previous = StaffStyle.ActionButton("Trang trước");
+        private readonly Button next = StaffStyle.ActionButton("Trang sau");
+        private readonly Label pageLabel = StaffStyle.Caption("", 9F, false, StaffStyle.Muted);
+        private readonly Label empty;
+        private readonly StaffCard card;
+        private readonly FlowLayoutPanel footer;
+        private readonly int pageSize;
+        private readonly StaffTableAction[] actions;
+        private readonly List<Predicate<StaffRecord>> predicates = new List<Predicate<StaffRecord>>();
+        private readonly Dictionary<ComboBox, Func<StaffRecord, string>> options = new Dictionary<ComboBox, Func<StaffRecord, string>>();
+        private StaffRecord[] records = new StaffRecord[0];
+        private string[] columns = new string[0];
+        private int page = 1;
+        private bool binding;
+        private bool compact;
+        private int bodyHeight = 112;
+        private TextBox search;
+
+        public StaffRecordView(int pageSize, string emptyText, params StaffTableAction[] actions)
+        {
+            this.pageSize = pageSize;
+            this.actions = actions;
+            Dock = DockStyle.Fill;
+            Margin = new Padding(0);
+            BackColor = StaffStyle.Paper;
+            empty = StaffStyle.Caption(emptyText, 10F, false, StaffStyle.Muted);
+            empty.TextAlign = ContentAlignment.MiddleCenter;
+            empty.Visible = false;
+            var table = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0), BackColor = Color.White };
+            table.Controls.Add(grid);
+            table.Controls.Add(empty);
+            footer = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0), Padding = new Padding(0, 5, 0, 0)
+            };
+            pageLabel.Dock = DockStyle.None;
+            pageLabel.AutoSize = true;
+            pageLabel.Margin = new Padding(8, 8, 10, 0);
+            footer.Controls.Add(next);
+            footer.Controls.Add(pageLabel);
+            footer.Controls.Add(previous);
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, pageSize > 0 ? 39F : 0F));
+            layout.Controls.Add(filters, 0, 0);
+            layout.Controls.Add(table, 0, 1);
+            layout.Controls.Add(footer, 0, 2);
+            card = new StaffCard { Dock = DockStyle.Fill, Padding = new Padding(10, 8, 10, 7), Margin = new Padding(0) };
+            card.Controls.Add(layout);
+            Controls.Add(card);
+
+            StaffStyle.StyleGrid(grid);
+            grid.ColumnHeadersHeight = 39;
+            grid.ColumnHeadersDefaultCellStyle.BackColor = Color.White;
+            grid.AlternatingRowsDefaultCellStyle.BackColor = Color.White;
+            grid.RowTemplate.MinimumHeight = 46;
+            grid.CellContentClick += OpenAction;
+            grid.CellPainting += PaintStatus;
+            grid.CellPainting += PaintAction;
+            SizeChanged += (sender, args) => FitCard();
+            previous.Click += (sender, args) => { page--; Render(); };
+            next.Click += (sender, args) => { page++; Render(); };
+            filters.SizeChanged += (sender, args) => FitSearch();
+        }
+
+        public void FitContent()
+        {
+            compact = true;
+            card.Dock = DockStyle.Top;
+            FitCard();
+        }
+
+        public void AddSearch(string title, Func<StaffRecord, string> value)
+        {
+            search = new TextBox { Width = 240, AccessibleName = title };
+            predicates.Add(row => MenuPreviewCatalog.SearchKey(value(row) ?? "").Contains(MenuPreviewCatalog.SearchKey(search.Text)));
+            search.TextChanged += (sender, args) => FilterChanged();
+            AddFilter(title, search);
+        }
+
+        public ComboBox AddChoice(string title, string all, Func<StaffRecord, string> value, params string[] choices)
+        {
+            var filter = new ComboBox { AccessibleName = title, DropDownStyle = ComboBoxStyle.DropDownList, Width = 151 };
+            filter.Items.Add(all);
+            filter.Items.AddRange(choices);
+            filter.SelectedIndex = 0;
+            if (choices.Length == 0) options.Add(filter, value);
+            predicates.Add(row => filter.SelectedIndex <= 0 || value(row) == (string)filter.SelectedItem);
+            filter.SelectedIndexChanged += (sender, args) => FilterChanged();
+            AddFilter(title, filter);
+            return filter;
+        }
+
+        public void AddPredicate(Predicate<StaffRecord> predicate)
+        {
+            predicates.Add(predicate);
+        }
+
+        public void FilterChanged()
+        {
+            if (binding) return;
+            page = 1;
+            Render();
+        }
+
+        public void Bind(string[] headers, IEnumerable<StaffRecord> source)
+        {
+            if (!headers.SequenceEqual(columns))
+            {
+                columns = headers;
+                SetColumns();
+            }
+            records = source.ToArray();
+            binding = true;
+            try
+            {
+                foreach (var filter in options)
+                {
+                    var original = filter.Key.SelectedItem;
+                    object first = filter.Key.Items[0];
+                    filter.Key.Items.Clear();
+                    filter.Key.Items.Add(first);
+                    filter.Key.Items.AddRange(records.Select(filter.Value).Where(label => !string.IsNullOrWhiteSpace(label))
+                        .Distinct().OrderBy(label => label, StringComparer.CurrentCulture).ToArray());
+                    filter.Key.SelectedItem = original;
+                    if (filter.Key.SelectedIndex < 0) filter.Key.SelectedIndex = 0;
+                }
+            }
+            finally { binding = false; }
+
+            Render();
+        }
+
+        public StaffRecord[] Matching => records.Where(record => predicates.All(filter => filter(record))).ToArray();
+
+        private void AddFilter(string title, Control input)
+        {
+            var container = new Panel { Width = input.Width, Height = 44, Margin = new Padding(0, 0, 8, 0) };
+            var label = StaffStyle.Caption(title, 9F, false, StaffStyle.Muted);
+            label.Dock = DockStyle.Top;
+            label.Height = 18;
+            input.Dock = DockStyle.Bottom;
+            container.Controls.Add(input);
+            container.Controls.Add(label);
+            filters.Controls.Add(container);
+            layout.RowStyles[0].Height = 55;
+            FitSearch();
+            FitCard();
+        }
+
+        private void FitSearch()
+        {
+            if (search == null) return;
+            int rest = filters.Controls.Cast<Control>().Where(control => control != search.Parent)
+                .Sum(control => control.Width + control.Margin.Horizontal);
+            search.Parent.Width = Math.Max(110, filters.ClientSize.Width - rest - filters.Padding.Horizontal - 10);
+        }
+
+        private void SetColumns()
+        {
+            grid.Columns.Clear();
+            foreach (string header in columns)
+            {
+                var measure = TextRenderer.MeasureText(header, grid.Font);
+                grid.Columns.Add(new DataGridViewTextBoxColumn
+                {
+                    HeaderText = header, SortMode = DataGridViewColumnSortMode.NotSortable, MinimumWidth = Math.Max(86, measure.Width + 16)
+                });
+            }
+            for (int index = 0; index < actions.Length; index++)
+                grid.Columns.Add(new DataGridViewButtonColumn
+                {
+                    HeaderText = index == actions.Length - 1 ? "Thao tác" : "", FlatStyle = FlatStyle.Flat, AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
+                    Width = Math.Max(92, TextRenderer.MeasureText(actions[index].Title, grid.Font).Width + 22)
+                });
+        }
+
+        private void Render()
+        {
+            if (columns.Length == 0) return;
+            var results = Matching;
+            int last = pageSize > 0 ? Math.Max(1, (results.Length + pageSize - 1) / pageSize) : 1;
+            page = Math.Min(Math.Max(page, 1), last);
+            var visible = pageSize <= 0 ? results : results.Skip((page - 1) * pageSize).Take(pageSize).ToArray();
+            grid.SuspendLayout();
+            try
+            {
+                grid.Rows.Clear();
+                foreach (var item in visible)
+                {
+                    var row = grid.Rows[grid.Rows.Add()];
+                    row.Tag = item;
+                    for (int index = 0; index < columns.Length; index++)
+                    {
+                        row.Cells[index].Value = item.Values[index];
+                        row.Cells[index].ToolTipText = item.Values[index];
+                    }
+                    for (int index = 0; index < actions.Length; index++)
+                    {
+                        if (actions[index].Visible(item))
+                            row.Cells[columns.Length + index].Value = actions[index].Caption(item);
+                        else
+                            row.Cells[columns.Length + index] = new DataGridViewTextBoxCell();
+                    }
+                }
+                grid.ClearSelection();
+            }
+            finally { grid.ResumeLayout(); }
+
+            empty.Visible = visible.Length == 0;
+            grid.Visible = visible.Length > 0;
+            previous.Enabled = page > 1;
+            next.Enabled = page < last;
+            pageLabel.Text = "Trang " + page + " / " + last;
+            layout.RowStyles[2].Height = last > 1 ? 39F : 0F;
+            footer.Visible = last > 1;
+            bodyHeight = visible.Length == 0 ? 112 : grid.ColumnHeadersHeight + grid.Rows.Cast<DataGridViewRow>().Sum(row => row.Height) + 4;
+            FitCard();
+        }
+
+        private void FitCard()
+        {
+            if (!compact || card == null) return;
+            int footerHeight = (int)layout.RowStyles[2].Height;
+            int contentHeight = bodyHeight + (int)layout.RowStyles[0].Height + footerHeight + card.Padding.Vertical;
+            card.Height = Math.Max(0, Math.Min(ClientSize.Height, contentHeight));
+        }
+
+        private void OpenAction(object sender, DataGridViewCellEventArgs args)
+        {
+            int index = args.ColumnIndex - columns.Length;
+            if (args.RowIndex < 0 || index < 0 || index >= actions.Length) return;
+            var action = actions[index];
+            if (grid.Rows[args.RowIndex].Tag is StaffRecord row && action.Visible(row)) action.Invoke(row);
+        }
+
+        private void PaintAction(object sender, DataGridViewCellPaintingEventArgs args)
+        {
+            if (args.RowIndex < 0 || args.ColumnIndex < columns.Length || !(args.Value is string label)) return;
+            args.Paint(args.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border | DataGridViewPaintParts.SelectionBackground | DataGridViewPaintParts.Focus);
+            Color ink = (args.State & DataGridViewElementStates.Selected) != 0 ? args.CellStyle.SelectionForeColor : StaffStyle.Espresso;
+            TextRenderer.DrawText(args.Graphics, label, grid.Font, args.CellBounds, ink,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            args.Handled = true;
+        }
+
+        private void PaintStatus(object sender, DataGridViewCellPaintingEventArgs args)
+        {
+            if (args.RowIndex < 0 || args.ColumnIndex < 0 || args.ColumnIndex >= columns.Length ||
+                !(args.Value is string status) || status.Contains("\n")) return;
+            string header = columns[args.ColumnIndex];
+            if (header != "Trạng thái" && header != "Phiên hiện tại" && header != "Đối chiếu" && header != "Loại") return;
+            var size = TextRenderer.MeasureText(status, grid.Font);
+            if (size.Width + 18 > args.CellBounds.Width) return;
+
+            bool positive = status == "Hoạt động" || status == "Đang mở" || status == "Đã ghi sổ" || status == "Khớp";
+            Color background = positive ? Color.FromArgb(229, 241, 231) : StaffStyle.Cream;
+            Color ink = positive ? Color.FromArgb(37, 84, 61) : StaffStyle.Espresso;
+            var bounds = new Rectangle(args.CellBounds.X + 8, args.CellBounds.Y + (args.CellBounds.Height - 24) / 2, size.Width + 12, 24);
+            args.Paint(args.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border | DataGridViewPaintParts.SelectionBackground);
+            using (var path = StaffStyle.RoundedRectangle(bounds, 9))
+            using (var brush = new SolidBrush(background))
+                args.Graphics.FillPath(brush, path);
+            TextRenderer.DrawText(args.Graphics, status, grid.Font, bounds, ink,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+            args.Handled = true;
+        }
+
+    }
+}

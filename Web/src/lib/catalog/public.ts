@@ -22,6 +22,7 @@ export const storedImagePattern = /^menu-images\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}
 export function catalogImageUrl(value: string | null) {
   if (!value) return null;
   if (localMenuImages.some(({ image }) => image === value)) return value;
+  if (sqlServerMode && /^\/api\/menu\/product-image\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\?v=-?\d+$/i.test(value)) return value;
   if (storedImagePattern.test(value)) {
     const { NEXT_PUBLIC_SUPABASE_URL: url } = process.env;
     return url ? new URL(`/storage/v1/object/public/${value}`, url).href : null;

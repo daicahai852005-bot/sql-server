@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -128,6 +128,9 @@ namespace HienCoffee.Staff
         public static readonly MenuPhoto PeachTea = new MenuPhoto("Trà đào cam sả", "tra-dao.jpg");
         public static readonly IReadOnlyList<MenuPhoto> Options = new[] { None, CoffeeMilk, BacXiu, Matcha, PeachTea };
 
+        internal static readonly MenuPhoto StoredUpload = new MenuPhoto("Giữ ảnh đã tải lên", null);
+        internal static readonly MenuPhoto UploadChoice = new MenuPhoto("Tải ảnh từ máy…", null);
+
         private readonly string fileName;
 
         private MenuPhoto(string name, string fileName)
@@ -137,10 +140,20 @@ namespace HienCoffee.Staff
         }
 
         public string Name { get; }
+        internal byte[] UploadedBytes { get; private set; }
+        internal string LocalPath => fileName == null ? null : "/images/hien/" + Path.ChangeExtension(fileName, ".webp");
         public override string ToString() => Name;
+
+        internal static MenuPhoto FromUpload(string name, byte[] bytes) => new MenuPhoto(name, null) { UploadedBytes = bytes };
 
         public Bitmap Open()
         {
+            if (UploadedBytes != null)
+            {
+                using (var stream = new MemoryStream(UploadedBytes))
+                using (var uploaded = Image.FromStream(stream))
+                    return new Bitmap(uploaded);
+            }
             if (fileName == null)
             {
                 return null;
