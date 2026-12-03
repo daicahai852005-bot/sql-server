@@ -140,8 +140,7 @@ namespace HienCoffee.Staff
             pending.Text = work == null ? "Không có quyền xem." :
                 string.Join(Environment.NewLine, new[]
                 {
-                    "Chờ tiếp nhận · " + work.Pending, "Đã tiếp nhận · " + work.Accepted, "Đang pha chế · " + work.Preparing,
-                    "Chờ phục vụ · " + work.Ready, "Đã phục vụ · " + work.Served
+                    "Chờ tiếp nhận · " + work.Pending, "Đang pha chế · " + work.Preparing, "Đã phục vụ · " + work.Served
                 });
         }
 
@@ -232,9 +231,7 @@ namespace HienCoffee.Staff
     {
         public string OrderCount { get; set; }
         public string Pending { get; set; }
-        public string Accepted { get; set; }
         public string Preparing { get; set; }
-        public string Ready { get; set; }
         public string Served { get; set; }
         public string OpenSessions { get; set; }
         public string ActiveTables { get; set; }

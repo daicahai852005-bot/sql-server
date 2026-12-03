@@ -109,6 +109,7 @@ namespace HienCoffee.Staff
             StaffStyle.StyleGrid(grid);
             grid.ColumnHeadersHeight = 39;
             grid.ColumnHeadersDefaultCellStyle.BackColor = Color.White;
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = StaffStyle.Espresso;
             grid.AlternatingRowsDefaultCellStyle.BackColor = Color.White;
             grid.RowTemplate.MinimumHeight = 46;
             grid.CellContentClick += OpenAction;
@@ -168,6 +169,7 @@ namespace HienCoffee.Staff
                 SetColumns();
             }
             records = source.ToArray();
+            SizeTextColumns();
             binding = true;
             try
             {
@@ -232,6 +234,21 @@ namespace HienCoffee.Staff
                 });
         }
 
+        private void SizeTextColumns()
+        {
+            for (int index = 0; index < columns.Length; index++)
+            {
+                var column = grid.Columns[index];
+                string header = columns[index];
+                if (header != "Nguyên liệu" && header != "Chứng từ" && header != "Liên kết nghiệp vụ") continue;
+                var words = records.SelectMany(row => (row.Values[index] ?? "").Split(
+                    new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+                int textWidth = words.Append(header).Max(word => TextRenderer.MeasureText(word, grid.Font).Width);
+                column.MinimumWidth = Math.Max(105, Math.Min(340, textWidth + grid.DefaultCellStyle.Padding.Horizontal + 14));
+                column.FillWeight = header == "Liên kết nghiệp vụ" ? 145 : 195;
+            }
+        }
+
         private void Render()
         {
             if (columns.Length == 0) return;
@@ -243,6 +260,8 @@ namespace HienCoffee.Staff
             try
             {
                 grid.Rows.Clear();
+                for (int index = 0; index < actions.Length; index++)
+                    grid.Columns[columns.Length + index].Visible = visible.Any(actions[index].Visible);
                 foreach (var item in visible)
                 {
                     var row = grid.Rows[grid.Rows.Add()];

@@ -72,7 +72,6 @@ namespace HienCoffee.Staff
             dashboardPage.Controls.Add(overview);
 
             var salesGroup = AddGroup("Bán hàng");
-            AddPlaceholder(salesGroup, "Bán tại quầy", "orders");
             orderPage = AddWorkspacePage(salesGroup, "Đơn hàng", "Theo dõi và xử lý đơn tại quán.");
             orderBoard = new StaffOrderBoard(SqlOrderDetailForm.CanMoveOrders(api.Staff.Role),
                 order => Run(() => ShowOrder(order)), () => Run(LoadSelectedPage));
@@ -94,9 +93,6 @@ namespace HienCoffee.Staff
             if (api.Staff.Role == "ADMIN")
             {
                 var system = AddGroup("Hệ thống");
-                AddRecordWorkspace(system, "Danh sách nhân viên", "employees", "Xem vai trò và trạng thái truy cập của từng tài khoản.",
-                    "Chưa có hồ sơ nhân viên để hiển thị", 0, new[] { "Họ và tên", "Vai trò", "Trạng thái" },
-                    ProjectRows(row => new[] { row[0], TranslateRole(row[1]), row[2] }));
                 accountsPage = AddPage(system, "Quản lý tài khoản", StaffAccountDirectory.Headers);
                 descriptions[accountsPage] = "Thông tin quản trị viên ở chế độ chỉ đọc.";
                 accountDirectory = new StaffAccountDirectory(grids[accountsPage]);

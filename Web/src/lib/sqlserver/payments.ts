@@ -6,7 +6,7 @@ import type { StaffIdentity } from "./staff-auth";
 import { sessionByHash, type SqlConnection } from "./catalog";
 import { rows, SqlRule, transaction } from "./db";
 import { paymentTotals, releaseSqlHolds } from "./orders";
-import { lockedOrder } from "./staff";
+import { lockedOrder, startSqlPreparation } from "./staff";
 
 type Entry = PaymentReceipt & { id: string; operation: string | null };
 type Charge = { id: string; method: PaymentMethod; remaining: string };
@@ -72,7 +72,10 @@ export async function customerSqlPayment(hash: string, id: string, input: Custom
       return { cashRequested: true };
     }
     if (!input.key) throw new SqlRule("INVALID_PAYMENT");
-    return record(db, { order: id, key: input.key, operation, amount: order.total, method: "DEMO_QR" });
+    const payment = await record(db, { order: id, key: input.key, operation, amount: order.total, method: "DEMO_QR" });
+    if (payment.status === "CONFIRMED")
+      await startSqlPreparation(db, order, null, "DEMO_QR_CONFIRMED");
+    return payment;
   });
 }
 
@@ -88,7 +91,9 @@ export async function staffSqlCash(staff: StaffIdentity, id: string, key: string
     if (!["PENDING", "ACCEPTED"].includes(order.status) || order.expired || !order.cashRequestedAt)
       throw new SqlRule("PAYMENT_NOT_ALLOWED");
     if (BigInt((await paymentTotals(db, id)).charged) > BigInt(0)) throw new SqlRule("ALREADY_PAID");
-    return record(db, { order: id, key, operation: "CASH_CONFIRMED", amount: order.total, method: "CASH", actor: staff.id });
+    const payment = await record(db, { order: id, key, operation: "CASH_CONFIRMED", amount: order.total, method: "CASH", actor: staff.id });
+    await startSqlPreparation(db, order, staff.id, "CASH_CONFIRMED");
+    return payment;
   });
 }
 

@@ -176,7 +176,7 @@ namespace HienCoffee.Staff
 
             var filterCard = new StaffCard { Dock = DockStyle.Fill, Padding = new Padding(10, 5, 10, 1), Margin = new Padding(0, 0, 0, 9) };
             var filterWrap = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
-            filterWrap.RowStyles.Add(new RowStyle(SizeType.Absolute, 47F));
+            filterWrap.RowStyles.Add(new RowStyle(SizeType.Absolute, 56F));
             filterWrap.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             var filters = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0) };
             AddFilter(filters, "Từ ngày", from);
@@ -189,15 +189,18 @@ namespace HienCoffee.Staff
             filterWrap.Controls.Add(filters, 0, 0);
             filterWrap.Controls.Add(StaffStyle.Caption("Ngày theo giờ Việt Nam (UTC+07:00).", 8.5F, false, StaffStyle.Muted), 0, 1);
             filterCard.Controls.Add(filterWrap);
-            fixedHeight += AddRow(filterCard, 83F);
+            fixedHeight += AddRow(filterCard, 94F);
 
             if (form != null)
             {
                 var formCard = new StaffCard { Dock = DockStyle.Fill, Padding = new Padding(10, 6, 10, 4), Margin = new Padding(0, 0, 0, 9) };
                 extra = StaffStyle.ActionButton(formLabel, true);
+                extra.Margin = new Padding(0);
                 extra.Click += (sender, args) => form();
-                formCard.Controls.Add(extra);
-                fixedHeight += AddRow(formCard, 52F);
+                var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = new Padding(0) };
+                actions.Controls.Add(extra);
+                formCard.Controls.Add(actions);
+                fixedHeight += AddRow(formCard, 58F);
             }
 
             if (IsReport)
@@ -265,16 +268,17 @@ namespace HienCoffee.Staff
             {
                 var card = new StaffCard { Dock = DockStyle.Fill, Padding = new Padding(9, 5, 6, 3), Margin = new Padding(0, 0, 8, 6) };
                 var caption = StaffStyle.Caption(labels[index][1], 8.5F, false, StaffStyle.Muted);
-                caption.AutoEllipsis = true;
-                caption.Dock = DockStyle.Top;
-                caption.Height = 19;
-                var amount = StaffStyle.Caption("—", 13F, true);
+                var measure = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = new Padding(0), ColumnCount = 1, RowCount = 2 };
+                measure.RowStyles.Add(new RowStyle(SizeType.Percent, 55F));
+                measure.RowStyles.Add(new RowStyle(SizeType.Percent, 45F));
+                var amount = StaffStyle.Caption("—", 12F, true);
                 metrics.Add(labels[index][0], amount);
-                card.Controls.Add(amount);
-                card.Controls.Add(caption);
+                measure.Controls.Add(caption, 0, 0);
+                measure.Controls.Add(amount, 0, 1);
+                card.Controls.Add(measure);
                 cards.Controls.Add(card, index % cols, index / cols);
             }
-            return AddRow(heading, 25F) + AddRow(cards, rows * 67F);
+            return AddRow(heading, 27F) + AddRow(cards, rows * 76F);
         }
 
         private void FitContent() => content.Height = Math.Max(fixedHeight + 218, ClientSize.Height);

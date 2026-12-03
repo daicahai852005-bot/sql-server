@@ -88,8 +88,30 @@ export async function lockedOrder(db: Parameters<typeof readSqlOrder>[0], id: st
 }
 
 const nextStatus: Partial<Record<CustomerOrder["status"], CustomerOrder["status"]>> = {
-  PENDING: "ACCEPTED", ACCEPTED: "PREPARING", PREPARING: "READY", READY: "SERVED", SERVED: "COMPLETED",
+  PENDING: "PREPARING", ACCEPTED: "PREPARING", PREPARING: "SERVED", READY: "SERVED", SERVED: "COMPLETED",
 };
+
+export async function startSqlPreparation(db: Parameters<typeof readSqlOrder>[0],
+  order: Pick<SqlOrder, "id" | "status">, actor: string | null, reason: string) {
+  const { id } = order;
+  await rows(db, `
+    IF NOT EXISTS(SELECT 1 FROM dbo.reservations WHERE order_id=@id AND status='HELD')
+      OR EXISTS(SELECT 1 FROM dbo.reservations r JOIN dbo.ingredients i ON i.id=r.ingredient_id
+        WHERE r.order_id=@id AND (r.status<>'HELD' OR r.qty>i.reserved OR r.qty>i.on_hand))
+      THROW 50003,'STOCK_RESERVATION_MISMATCH',1;
+    INSERT dbo.stock_movements(ingredient_id,type,qty_signed,unit_cost_snapshot,order_id,event_key,actor_id)
+      SELECT r.ingredient_id,N'OUT',-r.qty,i.avg_cost,@id,N'sql-issue:'+@id+N':'+CONVERT(varchar(36),i.id),@actor
+      FROM dbo.reservations r JOIN dbo.ingredients i ON i.id=r.ingredient_id WHERE r.order_id=@id AND r.status='HELD';
+    UPDATE i SET on_hand=i.on_hand-r.qty,reserved=i.reserved-r.qty,updated_at=SYSDATETIMEOFFSET()
+      FROM dbo.ingredients i JOIN dbo.reservations r ON r.ingredient_id=i.id WHERE r.order_id=@id AND r.status='HELD';
+    UPDATE dbo.reservations SET status='CONSUMED',updated_at=SYSDATETIMEOFFSET() WHERE order_id=@id AND status='HELD';`,
+    { id, actor });
+  await rows(db, "UPDATE dbo.orders SET status=N'PREPARING',updated_at=SYSDATETIMEOFFSET() WHERE id=@id", { id });
+  await rows(db, `
+    INSERT dbo.audit_logs(actor_id,action,entity,entity_id,metadata)
+    VALUES (@actor,N'ORDER_TRANSITION',N'orders',@id,@metadata)`,
+    { actor, id, metadata: JSON.stringify({ from: order.status, to: "PREPARING", reason }) });
+}
 
 export async function transitionSqlOrder(staff: StaffIdentity, id: string, expected: string, target: string, reason: string) {
   await releaseSqlHolds();
@@ -111,18 +133,8 @@ export async function transitionSqlOrder(staff: StaffIdentity, id: string, expec
     }
     if (target === "PREPARING") {
       if (unpaid) throw new SqlRule("PAYMENT_REQUIRED");
-      await rows(db, `
-        IF NOT EXISTS(SELECT 1 FROM dbo.reservations WHERE order_id=@id AND status='HELD')
-          OR EXISTS(SELECT 1 FROM dbo.reservations r JOIN dbo.ingredients i ON i.id=r.ingredient_id
-            WHERE r.order_id=@id AND (r.status<>'HELD' OR r.qty>i.reserved OR r.qty>i.on_hand))
-          THROW 50003,'STOCK_RESERVATION_MISMATCH',1;
-        INSERT dbo.stock_movements(ingredient_id,type,qty_signed,unit_cost_snapshot,order_id,event_key,actor_id)
-          SELECT r.ingredient_id,N'OUT',-r.qty,i.avg_cost,@id,N'sql-issue:'+@id+N':'+CONVERT(varchar(36),i.id),@actor
-          FROM dbo.reservations r JOIN dbo.ingredients i ON i.id=r.ingredient_id WHERE r.order_id=@id AND r.status='HELD';
-        UPDATE i SET on_hand=i.on_hand-r.qty,reserved=i.reserved-r.qty,updated_at=SYSDATETIMEOFFSET()
-          FROM dbo.ingredients i JOIN dbo.reservations r ON r.ingredient_id=i.id WHERE r.order_id=@id AND r.status='HELD';
-        UPDATE dbo.reservations SET status='CONSUMED',updated_at=SYSDATETIMEOFFSET() WHERE order_id=@id AND status='HELD';`,
-        { id, actor: staff.id });
+      await startSqlPreparation(db, order, staff.id, reason);
+      return readSqlOrder(db, id);
     }
 
     if (target === "COMPLETED") {

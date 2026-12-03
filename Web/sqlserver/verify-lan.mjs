@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import sql from "mssql/msnodesqlv8.js";
 
 const origin = process.env.HIEN_TEST_LAN_URL ?? "http://192.168.0.101:3100";
-const staffOrigin = "http://127.0.0.1:3100";
+const staffOrigin = process.env.HIEN_TEST_STAFF_URL ?? "http://127.0.0.1:3100";
 const email = "verify-" + randomBytes(5).toString("hex") + "@hiencoffee.test";
 const password = randomBytes(20).toString("base64url");
 const connectionString = process.env.HIEN_SQL_CONNECTION ??
@@ -38,8 +38,10 @@ try {
   const table = tables.find((table) => /^B\d{2}$/.test(table.code) && table.sessionStatus === "closed");
   assert.ok(table, "The isolated demonstration needs a closed table");
   const qr = await api("/api/staff-sql/tables/" + table.id + "/session", { staff: true, json: { expected: null, intent: "open" } });
-  assert.ok(qr.url.startsWith(origin + "/api/menu/session?table="));
-  const landing = await fetch(qr.url, { redirect: "manual" });
+  const target = new URL(qr.url);
+  assert.equal(target.pathname, "/api/menu/session");
+  if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) assert.equal(target.origin, origin);
+  const landing = await fetch(origin + target.pathname + target.search, { redirect: "manual" });
   assert.equal(landing.status, 303);
   assert.equal(landing.headers.get("location"), "/menu");
   cookie = landing.headers.get("set-cookie").split(";")[0];
@@ -72,10 +74,31 @@ try {
   assert.ok(amount.recordset[0].n > 0);
   await api("/api/orders/" + id + "/payment", { json: { method: "CASH" } });
   const root = "/api/staff-sql/orders/" + id;
-  await api(root + "/transition", { staff: true, json: { expected: "PENDING", target: "ACCEPTED", reason: "" } });
-  await api(root + "/transition", { staff: true, json: { expected: "ACCEPTED", target: "PREPARING", reason: "" }, status: 409 });
-  await api(root + "/cash", { staff: true, json: { key: randomUUID(), confirmed: true } });
-  for (const [expected, target] of [["ACCEPTED", "PREPARING"], ["PREPARING", "READY"], ["READY", "SERVED"], ["SERVED", "COMPLETED"]]) {
+  assert.equal((await api("/api/orders/" + id)).status, "PENDING", "A cash request alone does not start preparation");
+  await api(root + "/transition", { staff: true, json: { expected: "PENDING", target: "PREPARING", reason: "" }, status: 409 });
+  const cash = { key: randomUUID(), confirmed: true };
+  const firstCash = await api(root + "/cash", { staff: true, json: cash });
+  const repeatedCash = await api(root + "/cash", { staff: true, json: cash });
+  assert.equal(repeatedCash.id, firstCash.id);
+  const preparing = await api("/api/orders/" + id);
+  assert.equal(preparing.status, "PREPARING");
+  assert.equal(preparing.paymentStatus, "PAID");
+  assert.equal(preparing.invoice, null);
+  assert.deepEqual(preparing.timeline.map(({ status }) => status), ["PENDING", "PREPARING"]);
+  const preparation = await db.request().input("id", id).query(`
+    SELECT
+      (SELECT COUNT(*) FROM dbo.reservations WHERE order_id=@id AND status='CONSUMED') consumed,
+      (SELECT COUNT(*) FROM dbo.stock_movements WHERE order_id=@id AND type='OUT') issued,
+      (SELECT COUNT(*) FROM dbo.accounting_events WHERE order_id=@id AND kind='REVENUE') revenue,
+      (SELECT COUNT(*) FROM dbo.payments WHERE order_id=@id AND kind='CHARGE' AND status='CONFIRMED') charges
+  `);
+  const beforeServing = preparation.recordset[0];
+  assert.ok(beforeServing.issued > 0);
+  assert.equal(beforeServing.consumed, beforeServing.issued);
+  assert.equal(beforeServing.revenue, 0);
+  assert.equal(beforeServing.charges, 1);
+  await api(root + "/transition", { staff: true, json: { expected: "PREPARING", target: "READY", reason: "" }, status: 409 });
+  for (const [expected, target] of [["PREPARING", "SERVED"], ["SERVED", "COMPLETED"]]) {
     const changed = await api(root + "/transition", { staff: true, json: { expected, target, reason: "" } });
     assert.equal(changed.status, target);
   }
@@ -86,7 +109,7 @@ try {
   assert.equal(refund.kind, "REFUND");
   const rows = await db.request().input("id", id).query("SELECT kind FROM dbo.accounting_events WHERE order_id=@id ORDER BY kind");
   assert.deepEqual(rows.recordset.map((event) => event.kind), ["COGS", "REVENUE"]);
-  for (const key of ["dashboard", "categories", "menu", "options", "recipes", "inventory", "reconciliation", "suppliers", "purchases", "movements", "invoices", "vouchers", "expenses", "accounting", "employees"]) {
+  for (const key of ["dashboard", "categories", "menu", "options", "recipes", "inventory", "reconciliation", "suppliers", "purchases", "movements", "invoices", "vouchers", "expenses", "accounting"]) {
     const page = await api("/api/staff-sql/records/" + key, { staff: true });
     assert.ok(page.columns.length > 0, key);
     if (key !== "expenses") assert.ok(page.values.length > 0 && page.values[0].some((value) => value !== "—"), key);
@@ -94,7 +117,7 @@ try {
   await api("/api/staff-sql/tables/" + table.id + "/session", {
     staff: true, json: { expected: session.id, intent: "close" },
   });
-  console.log("PASS LAN menu, staff authentication, table QR, quote, concurrent checkout retry, stock hold, cash, invoice, refund and SQL reports.");
+  console.log("PASS QR menu, concurrent checkout retry, cash confirmation, automatic preparation, stock issue, direct serving, invoice, refunds and SQL reports.");
   console.log("Verified order " + completed.code + " at " + table.code + ".");
 } finally {
   await db.request().input("email", email).query("UPDATE p SET active=0 FROM dbo.profiles p JOIN dbo.staff_credentials c ON c.id=p.id WHERE c.email=@email");

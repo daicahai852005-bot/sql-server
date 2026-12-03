@@ -9,17 +9,16 @@ namespace HienCoffee.Staff
 {
     internal sealed class StaffOrderBoard : UserControl
     {
-        private static readonly string[] states = { "PENDING", "ACCEPTED", "PREPARING", "READY", "SERVED", "COMPLETED", "CANCELLED" };
+        private static readonly string[] states = { "PENDING", "PREPARING", "SERVED", "COMPLETED", "CANCELLED" };
+        private const int ActiveStateCount = 3;
         private static readonly Color[] laneColors =
         {
-            Color.FromArgb(247, 234, 222), Color.FromArgb(243, 232, 216), Color.FromArgb(244, 238, 229),
-            Color.FromArgb(232, 241, 232), Color.FromArgb(244, 238, 229), Color.FromArgb(232, 241, 232),
-            Color.FromArgb(244, 238, 229)
+            Color.FromArgb(251, 224, 224), Color.FromArgb(255, 240, 197), Color.FromArgb(223, 242, 226),
+            Color.FromArgb(223, 242, 226), Color.FromArgb(247, 235, 228)
         };
 
         private readonly FlowLayoutPanel[] lanes = new FlowLayoutPanel[states.Length];
         private readonly Label[] laneCounts = new Label[states.Length];
-        private readonly StaffCard[] laneCards = new StaffCard[states.Length];
         private readonly TableLayoutPanel activeBoard;
         private readonly TableLayoutPanel historyBoard;
         private readonly Panel boardHost = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Margin = new Padding(0) };
@@ -118,11 +117,10 @@ namespace HienCoffee.Staff
             filterCard.Controls.Add(filters);
             layout.Controls.Add(filterCard, 0, 1);
 
-            activeBoard = CreateBoard(0, 5, 3);
-            historyBoard = CreateBoard(5, 2, 2);
+            activeBoard = CreateBoard(0, ActiveStateCount);
+            historyBoard = CreateBoard(ActiveStateCount, states.Length - ActiveStateCount);
             boardHost.Controls.Add(activeBoard);
             boardHost.Controls.Add(historyBoard);
-            boardHost.SizeChanged += (sender, args) => ResizeBoard();
             historyBoard.Visible = false;
             layout.Controls.Add(boardHost, 0, 2);
             var paging = new FlowLayoutPanel
@@ -162,39 +160,43 @@ namespace HienCoffee.Staff
                 before.SimulatedPayment == after.SimulatedPayment).All(equal => equal);
             if (!same && pending.Text.Length > 0)
             {
-                var known = new System.Collections.Generic.HashSet<string>(entries.Select(item => item.Id));
-                var arriving = source.Where(item => item.Status == "PENDING" && !known.Contains(item.Id)).ToArray();
+                var known = entries.ToDictionary(item => item.Id, item => BoardStatus(item.Status));
+                var arriving = source.Where(item => BoardStatus(item.Status) == "PENDING" && !known.ContainsKey(item.Id)
+                    || item.Status == "PREPARING" && (!known.TryGetValue(item.Id, out string previous) || previous == "PENDING")).ToArray();
                 foreach (var order in arriving) newOrders[order.Id] = DateTime.UtcNow.AddSeconds(90);
                 if (audio && arriving.Length > 0) System.Media.SystemSounds.Asterisk.Play();
             }
-            var pendingIds = new System.Collections.Generic.HashSet<string>(source.Where(item => item.Status == "PENDING").Select(item => item.Id));
-            var expired = newOrders.Where(item => item.Value <= DateTime.UtcNow || !pendingIds.Contains(item.Key)).Select(item => item.Key).ToArray();
+            var highlighted = new System.Collections.Generic.HashSet<string>(source.Where(item =>
+                BoardStatus(item.Status) == "PENDING" || item.Status == "PREPARING").Select(item => item.Id));
+            var expired = newOrders.Where(item => item.Value <= DateTime.UtcNow || !highlighted.Contains(item.Key)).Select(item => item.Key).ToArray();
             foreach (var id in expired) newOrders.Remove(id);
             entries = source;
             if (!same || expired.Length > 0 || pending.Text.Length == 0) Render();
         }
 
-        private TableLayoutPanel CreateBoard(int firstState, int count, int columns)
+        private TableLayoutPanel CreateBoard(int firstState, int count)
         {
-            int rows = (count + columns - 1) / columns;
             var board = new TableLayoutPanel
             {
-                Dock = DockStyle.Top, ColumnCount = columns, RowCount = rows, Margin = new Padding(0), Height = rows * 154
+                Dock = DockStyle.Fill, ColumnCount = count, RowCount = 1, Margin = new Padding(0)
             };
-            for (int column = 0; column < columns; column++) board.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / columns));
-            for (int row = 0; row < rows; row++) board.RowStyles.Add(new RowStyle(SizeType.Absolute, 169F));
+            for (int column = 0; column < count; column++) board.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / count));
+            board.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
             for (int index = 0; index < count; index++)
             {
                 int slot = firstState + index;
-                var lane = new StaffCard(laneColors[slot]) { Dock = DockStyle.Top, Margin = new Padding(0, 0, 8, 8), Padding = new Padding(9), Height = 161 };
-                laneCards[slot] = lane;
+                var lane = new StaffCard(laneColors[slot])
+                {
+                    Dock = DockStyle.Fill, Margin = new Padding(0, 0, index == count - 1 ? 0 : 8, 0), Padding = new Padding(9)
+                };
                 var content = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
-                content.RowStyles.Add(new RowStyle(SizeType.Absolute, 23F));
+                int headerHeight = TextRenderer.MeasureText("Chờ tiếp nhận", Font).Height + 12;
+                content.RowStyles.Add(new RowStyle(SizeType.Absolute, headerHeight));
                 content.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
                 var bar = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0) };
                 var name = StaffStyle.Caption(SqlStaffForm.OrderLabel(states[slot]), 9F, true);
-                var badge = new StaffCard { Dock = DockStyle.Right, Margin = new Padding(0), Width = 24 };
+                var badge = new StaffCard { Dock = DockStyle.Right, Margin = new Padding(0), Padding = new Padding(0), Width = headerHeight };
                 laneCounts[slot] = StaffStyle.Caption("0", 9F, false);
                 laneCounts[slot].TextAlign = ContentAlignment.MiddleCenter;
                 badge.Controls.Add(laneCounts[slot]);
@@ -216,36 +218,16 @@ namespace HienCoffee.Staff
                 content.Controls.Add(bar, 0, 0);
                 content.Controls.Add(flow, 0, 1);
                 lane.Controls.Add(content);
-                board.Controls.Add(lane, index % columns, index / columns);
+                board.Controls.Add(lane, index, 0);
             }
             return board;
         }
 
-        private void ResizeBoard()
+        private static string BoardStatus(string status)
         {
-            SizeLanes(activeBoard, 0, 5);
-            SizeLanes(historyBoard, 5, 2);
-        }
-
-        private void SizeLanes(TableLayoutPanel board, int first, int count)
-        {
-            int boardHeight = 0;
-            board.SuspendLayout();
-            for (int row = 0; row < board.RowCount; row++)
-            {
-                int rowHeight = 0;
-                for (int offset = row * board.ColumnCount; offset < Math.Min(count, (row + 1) * board.ColumnCount); offset++)
-                {
-                    int slot = first + offset;
-                    int height = Math.Min(386, 52 + lanes[slot].Controls.Cast<Control>().Sum(card => card.Height + card.Margin.Vertical));
-                    laneCards[slot].Height = height;
-                    rowHeight = Math.Max(rowHeight, height + laneCards[slot].Margin.Vertical);
-                }
-                board.RowStyles[row].Height = rowHeight;
-                boardHeight += rowHeight;
-            }
-            board.Height = boardHeight;
-            board.ResumeLayout();
+            if (status == "ACCEPTED") return "PENDING";
+            if (status == "READY") return "PREPARING";
+            return status;
         }
 
         private void SetHistory(bool value)
@@ -272,7 +254,7 @@ namespace HienCoffee.Staff
         {
             state.Items.Clear();
             state.Items.Add("Tất cả");
-            foreach (string status in closed ? states.Skip(5) : states.Take(5))
+            foreach (string status in closed ? states.Skip(ActiveStateCount) : states.Take(ActiveStateCount))
                 state.Items.Add(SqlStaffForm.OrderLabel(status));
             state.SelectedIndex = 0;
         }
@@ -299,16 +281,16 @@ namespace HienCoffee.Staff
             oldestFirst = sort.SelectedIndex == 1;
             page = 1;
             matchesFilters = order => Contains(order.Code, orderCode) && Contains(order.Table, tableCode) &&
-                (orderStatus == null || SqlStaffForm.OrderLabel(order.Status) == orderStatus) &&
+                (orderStatus == null || SqlStaffForm.OrderLabel(BoardStatus(order.Status)) == orderStatus) &&
                 PaymentMatches(order, paymentFilter) && (!day.HasValue || SqlDisplay.VietnamDate(order.CreatedAt).Date == day.Value);
             Render();
         }
 
         private void Render()
         {
-            pending.Text = "Chờ tiếp nhận  ·  " + entries.Count(order => order.Status == "PENDING");
-            var allowed = showHistory ? states.Skip(5) : states.Take(5);
-            var source = entries.Where(order => allowed.Contains(order.Status) && matchesFilters(order));
+            pending.Text = "Chờ tiếp nhận  ·  " + entries.Count(order => BoardStatus(order.Status) == "PENDING");
+            var allowed = showHistory ? states.Skip(ActiveStateCount) : states.Take(ActiveStateCount);
+            var source = entries.Where(order => allowed.Contains(BoardStatus(order.Status)) && matchesFilters(order));
             var ordered = (oldestFirst ? source.OrderBy(order => order.CreatedAt, StringComparer.Ordinal) :
                 source.OrderByDescending(order => order.CreatedAt, StringComparer.Ordinal)).ToArray();
             int pages = Math.Max(1, (ordered.Length + PageSize - 1) / PageSize);
@@ -318,10 +300,10 @@ namespace HienCoffee.Staff
             next.Enabled = page < pages;
             var visible = ordered.Skip((page - 1) * PageSize).Take(PageSize).ToArray();
 
-            for (int index = showHistory ? 5 : 0; index < (showHistory ? states.Length : 5); index++)
+            for (int index = showHistory ? ActiveStateCount : 0; index < (showHistory ? states.Length : ActiveStateCount); index++)
             {
                 string status = states[index];
-                var orders = visible.Where(order => order.Status == status).ToArray();
+                var orders = visible.Where(order => BoardStatus(order.Status) == status).ToArray();
                 var flow = lanes[index];
                 laneCounts[index].Text = orders.Length.ToString();
                 if (orders.Length == 0 && flow.Controls.Count == 1 && flow.Controls[0].Name == "emptyLane") continue;
@@ -334,7 +316,6 @@ namespace HienCoffee.Staff
                 foreach (var order in orders) flow.Controls.Add(CreateOrderCard(order, LaneWidth(flow)));
                 flow.ResumeLayout();
             }
-            ResizeBoard();
         }
 
         private StaffCard CreateOrderCard(SqlOrderRow order, int width)
@@ -360,8 +341,8 @@ namespace HienCoffee.Staff
             string quantity = order.Quantity > 0 ? order.Quantity + " ly  ·  " : "";
             content.Controls.Add(StaffStyle.Caption((fresh ? "Đơn mới  ·  " : "") + quantity + SqlDisplay.Date(order.CreatedAt), 8.5F, false, StaffStyle.Muted), 0, 2);
 
-            bool pendingOrder = order.Status == "PENDING" && canManageOrders;
-            var details = StaffStyle.ActionButton(pendingOrder ? "Xem để tiếp nhận" : "Chi tiết đơn", pendingOrder);
+            bool pendingOrder = BoardStatus(order.Status) == "PENDING" && canManageOrders;
+            var details = StaffStyle.ActionButton(pendingOrder ? "Xem đơn chờ" : "Chi tiết đơn", pendingOrder);
             details.Name = "openOrderDetails";
             details.AccessibleName = details.Text + " " + order.Code;
             details.AutoSize = false;
@@ -375,10 +356,13 @@ namespace HienCoffee.Staff
 
         private static StaffCard EmptyLane(FlowLayoutPanel lane)
         {
-            var empty = new StaffCard { Name = "emptyLane", Size = new Size(LaneWidth(lane), 94), Margin = new Padding(0, 6, 0, 0) };
-            var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(0, 10, 0, 9) };
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 41F));
-            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            var empty = new StaffCard
+            {
+                Name = "emptyLane", Size = new Size(LaneWidth(lane), 94), Margin = new Padding(0, 6, 0, 0), Padding = new Padding(4)
+            };
+            var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
+            body.RowStyles.Add(new RowStyle(SizeType.Percent, 55F));
+            body.RowStyles.Add(new RowStyle(SizeType.Percent, 45F));
             var icon = new PictureBox { Image = StaffStyle.SectionIcon("Đơn hàng"), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(22, 22), Anchor = AnchorStyles.None };
             var label = StaffStyle.Caption("Trống trên trang này", 9F, true, StaffStyle.Espresso);
             label.TextAlign = ContentAlignment.MiddleCenter;

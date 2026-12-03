@@ -1,5 +1,5 @@
-import { CheckoutView } from "@/components/customer/checkout-view";
+import { redirect } from "next/navigation";
 
 export default function CheckoutPage() {
-  return <CheckoutView />;
+  redirect("/cart");
 }

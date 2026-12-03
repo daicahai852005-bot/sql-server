@@ -55,20 +55,6 @@ namespace HienCoffee.Staff
         private static Func<SqlDisplayPage, IEnumerable<StaffRecord>> ProjectRows(Func<string[], string[]> display) =>
             page => page.Values.Select(row => new StaffRecord(display(row), row));
 
-        private static string TranslateRole(string role)
-        {
-            switch (role)
-            {
-                case "ADMIN": return "Quản trị viên";
-                case "MANAGER": return "Quản lý";
-                case "STAFF": return "Nhân viên bán hàng / pha chế";
-                case "CASHIER": return "Thu ngân";
-                case "WAREHOUSE": return "Nhân viên kho";
-                case "ACCOUNTANT": return "Kế toán";
-                default: return role;
-            }
-        }
-
         private static string StockState(string raw) => raw == "Hoạt động" ? "Hoạt động" : "Ngừng dùng";
         private static string SessionState(string raw)
         {
@@ -275,14 +261,16 @@ namespace HienCoffee.Staff
             var view = recordViews[page];
             page.Controls.Remove(view);
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60F));
+            int labelHeight = TextRenderer.MeasureText("Giá trị tồn", Font).Height;
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, Math.Max(62, labelHeight * 2 + 24)));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             var metrics = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 0, 0, 9) };
+            metrics.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             var labels = new Label[2];
             for (int index = 0; index < labels.Length; index++)
             {
                 metrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-                var card = new StaffCard { Dock = DockStyle.Fill, Margin = new Padding(0, 0, index == 0 ? 9 : 0, 0), Padding = new Padding(12, 2, 8, 2) };
+                var card = new StaffCard { Dock = DockStyle.Fill, Margin = new Padding(0, 0, index == 0 ? 9 : 0, 0), Padding = new Padding(12, 5, 8, 5) };
                 labels[index] = StaffStyle.Caption("—", 10F, true);
                 card.Controls.Add(labels[index]);
                 metrics.Controls.Add(card, index, 0);

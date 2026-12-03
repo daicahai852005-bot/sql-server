@@ -172,16 +172,16 @@ namespace HienCoffee.Staff
             string target;
             switch (order.Status)
             {
-                case "PENDING": title = "Tiếp nhận đơn"; target = "ACCEPTED"; break;
+                case "PENDING":
                 case "ACCEPTED": title = "Bắt đầu pha chế"; target = "PREPARING"; break;
-                case "PREPARING": title = "Đã pha chế xong"; target = "READY"; break;
+                case "PREPARING":
                 case "READY": title = "Xác nhận đã phục vụ"; target = "SERVED"; break;
                 case "SERVED": title = "Hoàn thành đơn"; target = "COMPLETED"; break;
                 default: return;
             }
 
             var workflow = AddSection("Xử lý đơn");
-            if (order.PaymentStatus != "PAID" && (order.Status == "ACCEPTED" || order.Status == "SERVED"))
+            if (order.PaymentStatus != "PAID")
                 AddLine(workflow, "Cần xác nhận đủ tiền trước khi chuyển trạng thái.", false, StaffStyle.Muted);
             else
                 AddOperation(workflow, title, true, StaffOrderOperation.Transition, target);

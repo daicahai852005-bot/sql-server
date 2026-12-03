@@ -6,7 +6,7 @@ import { configurationKey, isUuid, parseItems, type CartLine, type LineSummary, 
 import { newOperationKey as newKey } from "@/lib/ordering/http";
 
 const storageKey = "hien-cart-v1";
-const sessionPages = new Set(["/menu", "/cart", "/checkout", "/order"]);
+const sessionPages = new Set(["/menu", "/cart", "/payment", "/order"]);
 const money = /^\d{1,25}$/;
 
 type CartRecord = { scope: string; key: string; lines: CartLine[]; lastOrderId?: string };
