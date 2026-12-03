@@ -4,6 +4,7 @@ import type { EmployeeRole } from "@/lib/auth/employee";
 import { accountingKinds, accountingOperators, invoiceReaders, isAccountingSection, isReportSection,
   readAccountingFilters, reportReaders, type AccountingSummary } from "@/lib/accounting/model";
 import { pool, rows, SqlRule } from "./db";
+import { notArchived, operationalRows } from "./test-archive";
 
 type Entry = {
   kind: keyof typeof accountingKinds; code: string; at: string; amount: string; orderCode: string | null;
@@ -15,7 +16,7 @@ const ledger = `
     SELECT N'INVOICE' kind,f.code,f.issued_at at,f.total amount,o.code orderCode,CAST(NULL AS nvarchar(max)) related,
       f.code invoiceCode,CAST(NULL AS nvarchar(max)) category,CAST(NULL AS nvarchar(max)) description,
       CAST(NULL AS nvarchar(8)) direction, o.id orderId,CAST(NULL AS bit) simulated
-    FROM dbo.invoices f JOIN dbo.orders o ON o.id=f.order_id
+    FROM dbo.invoices f JOIN ${operationalRows("orders")} o ON o.id=f.order_id
     UNION ALL
     SELECT a.kind,
       CASE WHEN a.kind=N'OPERATING_EXPENSE' THEN CONVERT(varchar(36),e.id) WHEN a.kind=N'REVENUE' THEN f.code ELSE a.event_key END,
@@ -27,12 +28,15 @@ const ledger = `
     LEFT JOIN dbo.expenses e ON e.id=a.expense_id
     LEFT JOIN dbo.cash_vouchers ref ON ref.payment_id=d.payment_id
     WHERE a.kind IN (N'REVENUE',N'REVENUE_ADJUSTMENT',N'COGS',N'WASTE',N'OPERATING_EXPENSE')
+      AND ${notArchived("orders", "o.id")} AND ${notArchived("expenses", "a.expense_id")}
     UNION ALL
     SELECT CASE WHEN v.category IN (N'CUSTOMER_COLLECTION',N'CUSTOMER_REFUND',N'SUPPLIER_PAYMENT',N'OPERATING_PAYMENT') THEN v.category
         WHEN p.kind=N'CHARGE' THEN N'CUSTOMER_COLLECTION' WHEN p.kind=N'REFUND' THEN N'CUSTOMER_REFUND' ELSE N'OTHER_CASH' END,
       v.code,v.posted_at,v.amount,o.code,COALESCE(r.code,CONVERT(varchar(36),e.id)),f.code,NULL,NULL,v.direction,o.id,p.simulated
     FROM dbo.cash_vouchers v LEFT JOIN dbo.payments p ON p.id=v.payment_id LEFT JOIN dbo.orders o ON o.id=p.order_id
     LEFT JOIN dbo.invoices f ON f.order_id=o.id LEFT JOIN dbo.expenses e ON e.id=v.expense_id LEFT JOIN dbo.purchase_receipts r ON r.id=v.receipt_id
+    WHERE ${notArchived("orders", "p.order_id")} AND ${notArchived("expenses", "v.expense_id")}
+      AND ${notArchived("purchase_receipts", "v.receipt_id")}
   )
   SELECT a.kind,a.code,CONVERT(varchar(35),a.at,127) at,CONVERT(varchar(25),a.amount) amount,a.orderCode,
     a.related,a.invoiceCode,a.category,a.description,a.direction

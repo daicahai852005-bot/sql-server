@@ -4,6 +4,7 @@ import type { EmployeeRole } from "@/lib/auth/employee";
 import { pool, rows } from "./db";
 import { financeRoles, stockRoles } from "./records";
 import { orderReaders } from "./staff";
+import { notArchived, operationalRows } from "./test-archive";
 
 type FinancialTotals = { revenue: string; cash: string; cost: string; grossProfit: string };
 type Trend = { day: string; revenue: string };
@@ -16,6 +17,7 @@ const actualEntries = `
   FROM dbo.accounting_events e LEFT JOIN dbo.invoice_adjustments a ON a.id=e.adjustment_id
   LEFT JOIN dbo.invoices i ON i.id=a.invoice_id
   WHERE e.kind IN (N'REVENUE',N'REVENUE_ADJUSTMENT',N'COGS')
+    AND ${notArchived("orders", "COALESCE(e.order_id,i.order_id)")}
     AND NOT EXISTS (
       SELECT 1 FROM dbo.payments p WHERE p.order_id=COALESCE(e.order_id,i.order_id)
         AND p.kind=N'CHARGE' AND p.status=N'CONFIRMED' AND p.simulated=1
@@ -36,7 +38,8 @@ export async function staffDashboard(role: EmployeeRole) {
       SELECT CONVERT(varchar(24),revenue) revenue, CONVERT(varchar(24),cost) cost,
         CONVERT(varchar(24),revenue-rebate-cost) grossProfit,
         CONVERT(varchar(24),(SELECT COALESCE(SUM(CASE WHEN kind=N'CHARGE' THEN amount ELSE -amount END),0)
-          FROM dbo.payments WHERE status=N'CONFIRMED' AND simulated=0 AND kind IN (N'CHARGE',N'REFUND'))) cash
+          FROM dbo.payments p WHERE p.status=N'CONFIRMED' AND p.simulated=0 AND p.kind IN (N'CHARGE',N'REFUND')
+            AND ${notArchived("orders", "p.order_id")})) cash
       FROM sums`) : [],
     financeAllowed ? rows<Trend>(connection, `
       WITH entries AS (` + actualEntries + `), daily AS (
@@ -50,19 +53,20 @@ export async function staffDashboard(role: EmployeeRole) {
       SELECT CONVERT(varchar(10),d.day,23) day,CONVERT(varchar(24),COALESCE(a.revenue,0)) revenue
       FROM dates d LEFT JOIN daily a ON a.day=d.day ORDER BY d.day`) : [],
     orderAllowed ? rows<Workload>(connection, `
-      SELECT CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders)) orderCount,
-        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status IN (N'PENDING',N'ACCEPTED'))) pending,
-        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status IN (N'PREPARING',N'READY'))) preparing,
-        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status=N'SERVED')) served,
+      WITH currentOrders AS (SELECT * FROM ${operationalRows("orders")} read_orders)
+      SELECT CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM currentOrders)) orderCount,
+        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM currentOrders WHERE status IN (N'PENDING',N'ACCEPTED'))) pending,
+        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM currentOrders WHERE status IN (N'PREPARING',N'READY'))) preparing,
+        CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM currentOrders WHERE status=N'SERVED')) served,
         CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.table_sessions s JOIN dbo.dining_tables t ON t.id=s.table_id
           WHERE s.closed_at IS NULL AND s.expires_at>SYSDATETIMEOFFSET() AND t.active=1)) openSessions,
         CONVERT(varchar(24),(SELECT COUNT_BIG(*) FROM dbo.dining_tables WHERE active=1)) activeTables,
-        CONVERT(varchar(24),(SELECT COUNT_BIG(DISTINCT table_id) FROM dbo.orders
+        CONVERT(varchar(24),(SELECT COUNT_BIG(DISTINCT table_id) FROM currentOrders
           WHERE status IN (N'PENDING',N'ACCEPTED',N'PREPARING',N'READY',N'SERVED'))) busyTables`) : [],
     orderAllowed ? rows<Recent>(connection, `
       SELECT TOP(6) o.code,COALESCE(o.table_code_snapshot,t.code) [table],o.status,
         CONVERT(varchar(24),o.total) total,CONVERT(varchar(35),o.created_at,127) createdAt
-      FROM dbo.orders o LEFT JOIN dbo.dining_tables t ON t.id=o.table_id
+      FROM ${operationalRows("orders")} o LEFT JOIN dbo.dining_tables t ON t.id=o.table_id
       ORDER BY o.created_at DESC,o.id DESC`) : [],
     inventoryAllowed ? rows<LowStock>(connection, `
       SELECT TOP(4) name,CONVERT(varchar(24),on_hand-reserved) available,unit

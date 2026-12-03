@@ -2,6 +2,7 @@
 import "server-only";
 import type { EmployeeRole } from "@/lib/auth/employee";
 import { pool, rows, SqlRule } from "./db";
+import { notArchived, operationalRows } from "./test-archive";
 
 type ReadPage = { columns: string[]; sql: string; roles?: readonly EmployeeRole[] };
 const menuRoles = ["ADMIN", "MANAGER", "STAFF", "CASHIER", "WAREHOUSE"] as const;
@@ -13,7 +14,7 @@ const pages: Record<string, ReadPage> = {
     columns: ["Chỉ số", "Giá trị"],
     sql: `SELECT TOP(10) x.label,CONVERT(varchar(24),x.value) FROM (VALUES
       (1,N'Đơn đang xử lý',(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status IN ('PENDING','ACCEPTED','PREPARING','READY','SERVED'))),
-      (2,N'Đơn hoàn thành',(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status='COMPLETED')),
+      (2,N'Đơn hoàn thành',(SELECT COUNT_BIG(*) FROM ${operationalRows("orders")} o WHERE status='COMPLETED')),
       (3,N'Phiên QR đang mở',(SELECT COUNT_BIG(*) FROM dbo.table_sessions WHERE closed_at IS NULL AND expires_at>SYSDATETIMEOFFSET())),
       (4,N'Nguyên liệu chạm ngưỡng',(SELECT COUNT_BIG(*) FROM dbo.ingredients WHERE active=1 AND on_hand-reserved<=reorder_level))
       ) x(position,label,value) ORDER BY x.position`,
@@ -24,7 +25,7 @@ const pages: Record<string, ReadPage> = {
     sql: `SELECT TOP(300) i.code,i.name,CONVERT(varchar(24),m.qty),CONVERT(varchar(24),i.on_hand),
       CONVERT(varchar(24),r.qty),CONVERT(varchar(24),i.reserved),
       CASE WHEN i.on_hand=m.qty AND i.reserved=r.qty THEN N'Khớp' ELSE N'Chênh lệch' END
-      FROM dbo.ingredients i
+      FROM ${operationalRows("ingredients")} i
       CROSS APPLY (SELECT COALESCE(SUM(qty_signed),0) qty FROM dbo.stock_movements WHERE ingredient_id=i.id) m
       CROSS APPLY (SELECT COALESCE(SUM(qty),0) qty FROM dbo.reservations WHERE ingredient_id=i.id AND status='HELD') r
       ORDER BY i.name`,
@@ -93,7 +94,7 @@ const pages: Record<string, ReadPage> = {
       CONVERT(varchar(26),i.reserved),CONVERT(varchar(26),r.qty),CONVERT(varchar(26),i.on_hand-i.reserved),
       CONVERT(varchar(32),CONVERT(bigint,ROUND(i.on_hand*i.avg_cost,0))),
       CASE WHEN i.on_hand=m.ledger AND i.reserved=r.qty THEN N'Khớp' ELSE N'Chênh lệch' END
-      FROM dbo.ingredients i
+      FROM ${operationalRows("ingredients")} i
       CROSS APPLY (SELECT COALESCE(SUM(CASE WHEN type=N'IN' THEN qty_signed END),0) received,
         COALESCE(SUM(CASE WHEN type=N'OUT' THEN -qty_signed END),0) issued,
         COALESCE(SUM(CASE WHEN type=N'ADJUSTMENT' THEN qty_signed END),0) adjusted,
@@ -106,19 +107,19 @@ const pages: Record<string, ReadPage> = {
     columns: ["Mã", "Nguyên liệu", "Đơn vị", "Tồn thực tế", "Đang giữ", "Khả dụng", "Bình quân (₫)", "Ngưỡng", "Trạng thái"],
     sql: `SELECT TOP(300) code,name,unit,CONVERT(varchar(24),on_hand),CONVERT(varchar(24),reserved),
       CONVERT(varchar(24),on_hand-reserved),CONVERT(varchar(24),avg_cost),CONVERT(varchar(24),reorder_level),
-      CASE WHEN active=1 THEN N'Hoạt động' ELSE N'Ngừng' END FROM dbo.ingredients ORDER BY name`,
+      CASE WHEN active=1 THEN N'Hoạt động' ELSE N'Ngừng' END FROM ${operationalRows("ingredients")} i ORDER BY name`,
   },
   suppliers: {
     roles: stockRoles,
     columns: ["Mã", "Nhà cung cấp", "Điện thoại", "Địa chỉ", "Trạng thái"],
     sql: `SELECT TOP(300) code,name,phone,address,CASE WHEN active=1 THEN N'Hoạt động' ELSE N'Ngừng' END
-      FROM dbo.suppliers ORDER BY name`,
+      FROM ${operationalRows("suppliers")} s ORDER BY name`,
   },
   purchases: {
     roles: stockRoles,
     columns: ["Mã phiếu", "Nhà cung cấp", "Trạng thái", "Tổng tiền (₫)", "Thời điểm ghi sổ"],
     sql: `SELECT TOP(300) r.code,COALESCE(r.supplier_name_snapshot,s.name),r.status,CONVERT(varchar(24),r.total),
-      CONVERT(varchar(35),r.posted_at,127) FROM dbo.purchase_receipts r JOIN dbo.suppliers s ON s.id=r.supplier_id
+      CONVERT(varchar(35),r.posted_at,127) FROM ${operationalRows("purchase_receipts")} r JOIN dbo.suppliers s ON s.id=r.supplier_id
       ORDER BY r.created_at DESC,r.code`,
   },
   movements: {
@@ -130,14 +131,17 @@ const pages: Record<string, ReadPage> = {
       i.unit,m.reason,p.full_name,r.code,CONVERT(varchar(36),m.id),i.code
       FROM dbo.stock_movements m JOIN dbo.ingredients i ON i.id=m.ingredient_id
       LEFT JOIN dbo.orders o ON o.id=m.order_id LEFT JOIN dbo.purchase_receipts r ON r.id=m.receipt_id
-      LEFT JOIN dbo.profiles p ON p.id=m.actor_id ORDER BY m.posted_at DESC,m.id`,
+      LEFT JOIN dbo.profiles p ON p.id=m.actor_id
+      WHERE ${notArchived("ingredients", "m.ingredient_id")} AND ${notArchived("orders", "m.order_id")}
+        AND ${notArchived("purchase_receipts", "m.receipt_id")}
+      ORDER BY m.posted_at DESC,m.id`,
   },
   invoices: {
     roles: financeRoles,
     columns: ["Mã hóa đơn", "Mã đơn", "Tổng tiền (₫)", "Giảm trừ (₫)", "Thời điểm"],
     sql: `SELECT TOP(300) f.code,o.code,CONVERT(varchar(24),f.total),
       CONVERT(varchar(24),COALESCE((SELECT SUM(a.amount) FROM dbo.invoice_adjustments a WHERE a.invoice_id=f.id),0)),
-      CONVERT(varchar(35),f.issued_at,127) FROM dbo.invoices f JOIN dbo.orders o ON o.id=f.order_id
+      CONVERT(varchar(35),f.issued_at,127) FROM dbo.invoices f JOIN ${operationalRows("orders")} o ON o.id=f.order_id
       ORDER BY f.issued_at DESC,f.id`,
   },
   vouchers: {
@@ -147,13 +151,15 @@ const pages: Record<string, ReadPage> = {
       COALESCE(o.code,r.code,e.category,N'—'),CONVERT(varchar(24),v.amount),CONVERT(varchar(35),v.posted_at,127)
       FROM dbo.cash_vouchers v LEFT JOIN dbo.payments p ON p.id=v.payment_id LEFT JOIN dbo.orders o ON o.id=p.order_id
       LEFT JOIN dbo.purchase_receipts r ON r.id=v.receipt_id LEFT JOIN dbo.expenses e ON e.id=v.expense_id
+      WHERE ${notArchived("orders", "p.order_id")} AND ${notArchived("purchase_receipts", "v.receipt_id")}
+        AND ${notArchived("expenses", "v.expense_id")}
       ORDER BY v.posted_at DESC,v.id`,
   },
   expenses: {
     roles: financeRoles,
     columns: ["Mã chi phí", "Nhóm", "Diễn giải", "Số tiền (₫)", "Ngày ghi nhận"],
     sql: `SELECT TOP(300) CONVERT(varchar(36),id),category,description,CONVERT(varchar(24),amount),CONVERT(varchar(35),recognized_at,127)
-      FROM dbo.expenses ORDER BY recognized_at DESC,id`,
+      FROM ${operationalRows("expenses")} e ORDER BY recognized_at DESC,e.id`,
   },
   accounting: {
     roles: financeRoles,
@@ -166,6 +172,7 @@ const pages: Record<string, ReadPage> = {
         x.kind,x.amount
       FROM dbo.accounting_events x LEFT JOIN dbo.invoice_adjustments a ON a.id=x.adjustment_id
       LEFT JOIN dbo.invoices f ON f.id=a.invoice_id
+      WHERE ${notArchived("orders", "COALESCE(x.order_id,f.order_id)")} AND ${notArchived("expenses", "x.expense_id")}
     ), stats AS (
       SELECT day,mode,SUM(CASE WHEN kind='REVENUE' THEN amount ELSE 0 END) revenue,
         SUM(CASE WHEN kind='REVENUE_ADJUSTMENT' THEN amount ELSE 0 END) rebate,

@@ -97,3 +97,10 @@
 - 04/12/2026. Dùng giao diện Next.js của bản sao SQL Server trên tunnel HTTPS. Địa chỉ Vercel dự kiến ghi trong tài liệu dự án cũ trả 404 ở `/menu`. WinForms gọi cổng 3100 cục bộ. Gateway chỉ chuyển tiếp tài nguyên và các API dành cho khách.
 - Build production Next.js và kiểm tra gateway thành công. Trên database thử tách biệt, kiểm tra qua URL HTTPS với Chrome mô phỏng iPhone 13. Giỏ hàng mở thẳng Thanh toán, QR mô phỏng thất bại giữ nguyên đơn, thành công mở trang Theo dõi và chuyển sang Đang pha chế. Kịch bản API qua HTTPS đã kiểm tra tiền mặt, chặn ghi lặp, xuất kho và hóa đơn khi hoàn thành.
 - Web hiện tại đã được khởi động ở chế độ production và nối với `HienCoffeeSqlServer`. Đã mở phiên QR cho bàn thử `QRTEST-94617D` và xác nhận đường dẫn HTTPS mở đúng bàn. Bước xác minh trên dữ liệu hiện tại chỉ đọc phiên, không phát sinh đơn thử. Quick Tunnel đang dùng địa chỉ tạm, có hướng dẫn cấu hình hostname cố định trong README.
+
+## Dọn các lượt kiểm thử khỏi dữ liệu vận hành
+
+- 04/12/2026. Giao dịch `Web/sqlserver/archive-demo-data.sql` đã xóa 2 món, 2 topping, 2 danh mục, 2 kích cỡ và 2 bàn trống của hai lượt kiểm thử V4423F96B và VE612B474. Đã đổi mã 11 nguyên liệu dạng DEMO61 sang mã nghiệp vụ. Các UUID, công thức và số dư kho được giữ để thực đơn và đối chiếu tồn tiếp tục hoạt động.
+- Lưu dấu vết kiểm thử bằng sự kiện `TEST_RECORD_ARCHIVED` trong audit log. Màn đơn, bàn, kho, danh sách chứng từ và báo cáo vận hành loại các bản ghi đã đánh dấu. Đã lưu trữ 5 đơn thử, 4 phiếu nhập, 2 chi phí, 2 nguyên liệu, 3 nhà cung cấp và bàn QRTEST-94617D. Đã đóng phiên QR của bàn thử. Đơn B01 mã H-C0C77034512A45DC được giữ ngoài phạm vi dọn.
+- Chạy thử có hoàn tác trước khi áp dụng. Sau áp dụng, xác nhận còn 4 món, 3 topping, 1 tài khoản và không còn mã nguyên liệu dạng DEMO61. SQL Server vẫn lưu đủ 4 hóa đơn, 12 phiếu thu chi và 4 phiếu nhập đã ghi sổ.
+- Production build, ESLint và TypeScript thành công. Thử luồng đơn và dọn dữ liệu trên database riêng, xác nhận các báo cáo không tính chứng từ kiểm thử đã đánh dấu. Đã kiểm tra thực đơn vẫn giữ trạng thái bán, một chi phí đối chứng vẫn hiện và hồ sơ nguồn vẫn truy được trong SQL Server.

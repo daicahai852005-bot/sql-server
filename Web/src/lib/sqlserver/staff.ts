@@ -7,6 +7,7 @@ import type { StaffIdentity } from "./staff-auth";
 import { qrDestination } from "@/lib/catalog/admin";
 import { pool, rows, SqlRule, transaction } from "./db";
 import { paymentTotals, readSqlOrder, releaseSqlHolds } from "./orders";
+import { operationalRows } from "./test-archive";
 
 type Table = Pick<DiningTable, "id" | "code" | "active">;
 type SessionRow = { id: string; valid: boolean };
@@ -23,8 +24,8 @@ export async function staffTables() {
       CASE WHEN s.id IS NULL THEN 'closed' WHEN s.expires_at <= SYSDATETIMEOFFSET() THEN 'expired' ELSE 'open' END sessionStatus,
       (SELECT COUNT(*) FROM dbo.orders o WHERE o.table_id=t.id AND o.status='PENDING') pendingOrders,
       (SELECT COUNT(*) FROM dbo.orders o WHERE o.table_id=t.id AND o.status IN ('ACCEPTED','PREPARING','READY','SERVED')) activeOrders,
-      (SELECT COUNT(*) FROM dbo.orders o WHERE o.table_id=t.id AND o.status='COMPLETED') completedOrders
-    FROM dbo.dining_tables t LEFT JOIN dbo.table_sessions s ON s.table_id=t.id AND s.closed_at IS NULL ORDER BY t.code`);
+      (SELECT COUNT(*) FROM ${operationalRows("orders")} o WHERE o.table_id=t.id AND o.status='COMPLETED') completedOrders
+    FROM ${operationalRows("dining_tables")} t LEFT JOIN dbo.table_sessions s ON s.table_id=t.id AND s.closed_at IS NULL ORDER BY t.code`);
 }
 
 export async function editSqlSession(staff: StaffIdentity, tableId: string, expected: string | null, action: "open" | "rotate" | "close") {
@@ -74,7 +75,7 @@ export async function staffOrders() {
       CASE WHEN EXISTS(SELECT 1 FROM dbo.payments p WHERE p.order_id=o.id AND p.status='CONFIRMED' AND p.kind='REFUND') THEN 'REFUND'
            WHEN EXISTS(SELECT 1 FROM dbo.payments p WHERE p.order_id=o.id AND p.status='CONFIRMED' AND p.kind='CHARGE') THEN 'PAID'
            ELSE 'UNPAID' END paymentStatus
-    FROM dbo.orders o WHERE o.source=N'QR' ORDER BY o.created_at DESC,o.code`);
+    FROM ${operationalRows("orders")} o WHERE o.source=N'QR' ORDER BY o.created_at DESC,o.code`);
 }
 
 export async function lockedOrder(db: Parameters<typeof readSqlOrder>[0], id: string) {
