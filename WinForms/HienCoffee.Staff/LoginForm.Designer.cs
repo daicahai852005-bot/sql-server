@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -129,7 +129,7 @@ namespace HienCoffee.Staff
             this.descriptionLabel.ForeColor = Color.FromArgb(109, 96, 88);
             this.descriptionLabel.Margin = new Padding(0, 2, 0, 0);
             this.descriptionLabel.Name = "descriptionLabel";
-            this.descriptionLabel.Text = "Sử dụng tài khoản do quản trị viên cấp.";
+            this.descriptionLabel.Text = "Sử dụng tài khoản đã tạo cho bản SQL Server.";
 
             this.emailLabel.Dock = DockStyle.Fill;
             this.emailLabel.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
@@ -208,7 +208,7 @@ namespace HienCoffee.Staff
             this.statusLabel.ForeColor = Color.FromArgb(109, 96, 88);
             this.statusLabel.Margin = new Padding(0, 9, 0, 0);
             this.statusLabel.Name = "statusLabel";
-            this.statusLabel.Text = "Bản xem trước · Chưa kết nối xác thực.";
+            this.statusLabel.Text = "";
 
             this.previewButton.BackColor = Color.FromArgb(251, 248, 243);
             this.previewButton.Cursor = Cursors.Hand;
@@ -235,7 +235,7 @@ namespace HienCoffee.Staff
             this.MinimumSize = new Size(855, 540);
             this.Name = "LoginForm";
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.Text = "Hiên Cà Phê — Đăng nhập nhân viên";
+            this.Text = "Hiên Cà Phê — Đăng nhập SQL Server";
             this.passwordFrame.ResumeLayout(false);
             this.emailFrame.ResumeLayout(false);
             this.fieldsLayout.ResumeLayout(false);

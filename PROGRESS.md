@@ -15,3 +15,8 @@
 - Lưu hai script khởi động dưới dạng UTF-8 có BOM để PowerShell 5.1 đọc đúng tiếng Việt. Kiểm tra email và độ dài mật khẩu trong script trước khi gọi Node. Độ dài sai sẽ được yêu cầu nhập lại.
 - Dùng thông tin mạng .NET để tìm địa chỉ LAN. Nhận diện web bản sao đang chạy trên cổng đã chọn và dùng lại phiên hiện có.
 - Đã kiểm tra phân tích cú pháp, dấu BOM, thông báo tiếng Việt, mật khẩu 11, 129 và 12 ký tự với đầu vào mô phỏng. Xác minh script nhận ra web thật trên cổng 3100. Kiểm tra cấu hình khởi động khi chọn IP tự động hoặc truyền IP bằng lệnh npm mô phỏng.
+
+## Nhận diện cửa sổ đăng nhập SQL Server
+
+- Thông báo “Đăng nhập chưa được kết nối” xuất hiện ở tiến trình WinForms cũ. Bản SQL Server dùng tiêu đề riêng **Hiên Cà Phê — Đăng nhập SQL Server** và bỏ thông báo xem trước đặt sẵn ở màn đăng nhập.
+- Build Debug bằng Visual Studio 2022 MSBuild thành công. Đã mở và xác minh tiêu đề cửa sổ cùng đường dẫn tệp exe của bản sao. API trả trạng thái yêu cầu xác thực và SQL Server xác nhận tài khoản nhân viên đang hoạt động. Việc nhập mật khẩu được thực hiện trong cửa sổ ứng dụng.
