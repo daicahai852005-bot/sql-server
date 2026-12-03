@@ -142,6 +142,7 @@ namespace HienCoffee.Staff
     {
         public string[] Columns { get; set; }
         public string[][] Values { get; set; }
+        internal object[] SampleRows { get; set; }
     }
 
     internal static class SqlDisplay

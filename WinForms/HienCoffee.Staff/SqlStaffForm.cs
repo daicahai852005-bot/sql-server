@@ -14,6 +14,7 @@ namespace HienCoffee.Staff
     internal sealed class SqlStaffForm : Form
     {
         private readonly SqlStaffClient api;
+        private readonly SampleOperations preview;
         private readonly TreeView navigation = new TreeView();
         private readonly Panel workspace = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0) };
         private readonly Label heading = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
@@ -45,6 +46,8 @@ namespace HienCoffee.Staff
         public SqlStaffForm(SqlStaffClient client)
         {
             api = client;
+            if (client == null) preview = new SampleOperations(new MenuPreviewCatalog());
+
             Name = "SqlStaffForm";
             Text = "Hiên Cà Phê — Quản lý SQL Server";
             BackColor = Cream;
@@ -172,7 +175,7 @@ namespace HienCoffee.Staff
             content.Controls.Add(heading, 0, 0);
             content.Controls.Add(new Label
             {
-                Dock = DockStyle.Fill, Text = api.Staff.Name, ForeColor = Color.FromArgb(109, 96, 88)
+                Dock = DockStyle.Fill, Text = preview == null ? api.Staff.Name : "Dữ liệu mẫu", ForeColor = Color.FromArgb(109, 96, 88)
             }, 0, 1);
             content.Controls.Add(workspace, 0, 2);
             content.Controls.Add(notice, 0, 3);
@@ -273,6 +276,13 @@ namespace HienCoffee.Staff
             var selected = grids[page].CurrentRow;
             if (fromRow && selected == null) throw new InvalidOperationException("Chọn dòng trước khi tiếp tục.");
             var values = fromRow ? selected.Cells.Cast<DataGridViewCell>().Select(cell => Convert.ToString(cell.Value)).ToArray() : null;
+            if (preview != null)
+            {
+                preview.OpenStaffEditor(this, key, fromRow ? selected.Tag : null, values);
+                await LoadSelectedPage();
+                return;
+            }
+
             var input = SqlStaffEditors.Show(this, key, values);
             if (input == null) return;
             input["requestKey"] = Guid.NewGuid().ToString();
@@ -337,7 +347,7 @@ namespace HienCoffee.Staff
             {
                 await action();
                 if (!IsDisposed && page == activePage)
-                    notice.Text = "SQL Server · Đã cập nhật lúc " + DateTime.Now.ToString("HH:mm:ss");
+                    notice.Text = (preview == null ? "SQL Server" : "Dữ liệu mẫu") + " · Đã cập nhật lúc " + DateTime.Now.ToString("HH:mm:ss");
             }
             catch (InvalidOperationException issue) { if (!IsDisposed && page == activePage) notice.Text = issue.Message; }
             catch (HttpRequestException) { if (!IsDisposed && page == activePage) notice.Text = "Chưa kết nối được API. Hãy kiểm tra web bản sao đang chạy."; }
@@ -349,7 +359,7 @@ namespace HienCoffee.Staff
             var page = activePage;
             if (page == tablePage)
             {
-                var source = await api.Get<SqlTable[]>("tables");
+                var source = preview != null ? preview.StaffTables() : await api.Get<SqlTable[]>("tables");
                 if (!IsDisposed) Fill(tables, source, table => table.Id, table => new object[]
                 {
                     table.Code, table.Active ? "Có" : "Ngừng", table.SessionStatus == "open" ? "Đang mở" :
@@ -359,7 +369,7 @@ namespace HienCoffee.Staff
             }
             else if (page == orderPage)
             {
-                var source = await api.Get<SqlOrderRow[]>("orders");
+                var source = preview != null ? preview.StaffOrderRows() : await api.Get<SqlOrderRow[]>("orders");
                 if (!IsDisposed) Fill(orders, source, order => order.Id, order => new object[]
                 {
                     order.Code, order.Table, OrderLabels[order.Status], PaymentLabels[order.PaymentStatus],
@@ -368,12 +378,16 @@ namespace HienCoffee.Staff
             }
             else if (page != null && readPages.TryGetValue(page, out string key))
             {
-                var value = await api.Get<SqlDisplayPage>("records/" + key);
+                var value = preview != null ? preview.StaffRecords(key) : await api.Get<SqlDisplayPage>("records/" + key);
                 if (IsDisposed) return;
                 var grid = grids[page];
                 grid.Columns.Clear();
                 AddColumns(grid, value.Columns);
-                foreach (string[] row in value.Values) grid.Rows.Add(row.Cast<object>().ToArray());
+                for (int index = 0; index < value.Values.Length; index++)
+                {
+                    int rowIndex = grid.Rows.Add(value.Values[index].Cast<object>().ToArray());
+                    grid.Rows[rowIndex].Tag = value.SampleRows?[index];
+                }
             }
         }
 
@@ -419,11 +433,13 @@ namespace HienCoffee.Staff
             string intent = close ? "close" : selected.SessionStatus == "open" ? "rotate" : "open";
             if (close && !Confirm("Đóng phiên của bàn " + selected.Code + "?")) return;
             if (intent == "rotate" && !Confirm("Đổi QR của bàn " + selected.Code + "?")) return;
-            var qr = await api.Post<SqlQr>("tables/" + selected.Id + "/session", new { intent, expected = selected.SessionId });
+            var qr = preview != null ? preview.EditStaffSession(selected, close)
+                : await api.Post<SqlQr>("tables/" + selected.Id + "/session", new { intent, expected = selected.SessionId });
             await LoadSelectedPage();
-            if (!IsDisposed && !string.IsNullOrEmpty(qr.Url))
+            if (!IsDisposed && !string.IsNullOrEmpty(qr?.Url))
             {
-                using (var card = new QrCardForm(qr.Code, qr.Url, SqlDisplay.VietnamDate(qr.ExpiresAt), true)) card.ShowDialog(this);
+                using (var card = new QrCardForm(qr.Code, qr.Url, SqlDisplay.VietnamDate(qr.ExpiresAt), preview == null))
+                    card.ShowDialog(this);
             }
         }
 
@@ -434,7 +450,8 @@ namespace HienCoffee.Staff
 
         private async Task ShowOrder()
         {
-            var item = await api.Get<SqlOrderRow>("orders/" + SelectedOrder().Id);
+            var order = SelectedOrder();
+            var item = preview != null ? preview.StaffOrderDetails(order.Id) : await api.Get<SqlOrderRow>("orders/" + order.Id);
             if (IsDisposed) return;
             string title = item.Code + " · Bàn " + item.Table;
             string note = OrderLabels[item.Status] + " · " + PaymentLabels[item.PaymentStatus] + " · " + SqlDisplay.Amount(item.Total);
@@ -464,6 +481,9 @@ namespace HienCoffee.Staff
                 case "SERVED": target = "COMPLETED"; break;
                 default: throw new InvalidOperationException("Đơn đã kết thúc.");
             }
+            if (await UseSampleOrderAction(order, "Tiếp nhận đơn", "Bắt đầu pha chế", "Đã pha chế xong",
+                "Xác nhận đã phục vụ", "Hoàn thành đơn")) return;
+
             if (!Confirm(order.Code + " → " + OrderLabels[target] + "?")) return;
             await api.Post<SqlOrderRow>("orders/" + order.Id + "/transition", new { expected = order.Status, target, reason = "" });
             await LoadSelectedPage();
@@ -472,6 +492,8 @@ namespace HienCoffee.Staff
         private async Task CollectCash()
         {
             var order = SelectedOrder();
+            if (await UseSampleOrderAction(order, "Ghi nhận thu tiền mặt")) return;
+
             if (!Confirm("Đã nhận " + SqlDisplay.Amount(order.Total) + " từ khách cho đơn " + order.Code + "?")) return;
             await api.Post<object>("orders/" + order.Id + "/cash", new { key = Guid.NewGuid().ToString(), confirmed = true });
             await LoadSelectedPage();
@@ -480,6 +502,9 @@ namespace HienCoffee.Staff
         private async Task Refund(bool cancel)
         {
             var order = SelectedOrder();
+            if (await UseSampleOrderAction(order, cancel ? new[] { "Hoàn tiền và hủy đơn" } :
+                new[] { "Hoàn tiền", "Hoàn một phần" })) return;
+
             string[] details = PromptPayment(cancel ? "Hoàn tiền và hủy" : "Hoàn tiền", order.Code, !cancel);
             if (details == null) return;
             await api.Post<object>("orders/" + order.Id + "/refund", new
@@ -492,11 +517,22 @@ namespace HienCoffee.Staff
         private async Task CancelUnpaid()
         {
             var order = SelectedOrder();
+            if (await UseSampleOrderAction(order, "Hủy đơn")) return;
+
             var details = PromptPayment("Hủy đơn chưa thu", order.Code, false);
             if (details == null) return;
             await api.Post<object>("orders/" + order.Id + "/transition",
                 new { expected = order.Status, target = "CANCELLED", reason = details[0] });
             await LoadSelectedPage();
+        }
+
+        private async Task<bool> UseSampleOrderAction(SqlOrderRow order, params string[] labels)
+        {
+            if (preview == null) return false;
+
+            preview.OpenStaffOrderAction(this, order.Id, labels);
+            await LoadSelectedPage();
+            return true;
         }
 
         private string[] PromptPayment(string title, string code, bool amount)

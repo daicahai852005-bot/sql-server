@@ -21,12 +21,6 @@ namespace HienCoffee.Staff
                 authenticated = login.Authenticated;
             }
 
-            if (authenticated == null)
-            {
-                Application.Run(new Form1());
-                return;
-            }
-
             using (authenticated)
             using (var main = new SqlStaffForm(authenticated))
             {

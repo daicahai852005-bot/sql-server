@@ -25,3 +25,9 @@
 
 - Chuyển 17 màn đã kết nối SQL Server sang thanh bên trái với 7 nhóm mở sẵn. Chọn mục trong thanh bên để tải màn tương ứng. Giữ các nút thao tác và nhịp làm mới Tổng quan, Bàn và QR, Đơn hàng.
 - Build Debug bằng Visual Studio 2022 MSBuild thành công. Đã kiểm tra 17 màn với dữ liệu SQL Server ở 1130 × 680 và 860 × 510, chuyển mục nhanh khi đang tải và xem ảnh kết xuất màn Hóa đơn. Đã kiểm tra riêng kích thước cột mã hóa đơn, mã đơn và thời gian Việt Nam ở 860 × 510 trên bản build cuối.
+
+## Dùng chung giao diện quản lý giữa hai chế độ
+
+- Xem thử bảng điều khiển và đăng nhập cùng mở cửa sổ SqlStaffForm với 17 màn, thanh bên và bố cục bảng dùng chung. Chế độ xem thử đọc và thao tác trên dữ liệu mẫu trong bộ nhớ, hiển thị nhãn Dữ liệu mẫu và dùng thẻ QR mẫu.
+- Build Debug và bản xác minh riêng đều thành công. Kiểm tra nút Xem thử qua điểm khởi động Program.Main với cấu hình API không dùng được. Cả 17 màn có dữ liệu, mở được hóa đơn mẫu và đóng mở được phiên QR mẫu.
+- Đăng nhập qua API SQL Server bằng tài khoản xác minh. Đối chiếu 17 màn về cây điều hướng và các tiêu đề cột, xác nhận vẫn đọc được dữ liệu hóa đơn SQL Server trong cửa sổ dùng chung.

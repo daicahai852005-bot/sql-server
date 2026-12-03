@@ -11,7 +11,7 @@ namespace HienCoffee.Staff
         private static readonly string[] OnOff = { "Hoạt động", "Ngừng" };
         private static readonly string[] Units = { "g", "ml", "piece" };
 
-        public static Dictionary<string, object> Show(IWin32Window owner, string key, string[] selected)
+        public static Dictionary<string, object> Show(IWin32Window owner, string key, string[] selected, bool preview = false)
         {
             var fields = new List<SampleField>();
             var names = new List<string>();
@@ -20,7 +20,9 @@ namespace HienCoffee.Staff
             string At(int index) => isEdit && index < selected.Length && selected[index] != "—" ? selected[index] : "";
             var result = new Dictionary<string, object>();
             string title;
-            string description = "Dữ liệu được ghi vào database SQL Server của bản sao.";
+            string description = preview
+                ? "Các thay đổi dùng dữ liệu mẫu của phiên xem thử."
+                : "Dữ liệu được ghi vào cơ sở dữ liệu SQL Server.";
             string[] headers = null;
             string[][] choices = null;
             string[] lineKeys = null;

@@ -144,6 +144,8 @@
       <DependentUpon>ProductSizesForm.cs</DependentUpon>
     </Compile>
     <Compile Include="SampleWorkspace.cs" />
+    <Compile Include="SampleStaffRecords.cs" />
+    <Compile Include="SampleStaffActions.cs" />
     <Compile Include="SampleInventory.cs" />
     <Compile Include="SampleAccounting.cs" />
     <Compile Include="SampleEditorForm.cs">

@@ -223,12 +223,12 @@ namespace HienCoffee.Staff
             };
         }
 
-        private SampleForm DisbursementForm()
+        private SampleForm DisbursementForm(string expenseCode = null)
         {
             return new SampleForm("Ghi phiếu chi", "Chọn nghiệp vụ và nhập mã chứng từ nguồn đã ghi sổ.")
             {
-                Fields = new[] { Choice("Nghiệp vụ", SupplierPayment, new[] { SupplierPayment, OperatingPayment }),
-                    new SampleField("Mã phiếu nhập hoặc chi phí"), new SampleField("Số tiền (₫)", "", 19),
+                Fields = new[] { Choice("Nghiệp vụ", expenseCode == null ? SupplierPayment : OperatingPayment, new[] { SupplierPayment, OperatingPayment }),
+                    new SampleField("Mã phiếu nhập hoặc chi phí", expenseCode ?? ""), new SampleField("Số tiền (₫)", "", 19),
                     Choice("Xác nhận đã chi", "Chưa xác nhận", new[] { "Chưa xác nhận", "Đã chi trả" }) },
                 SaveLabel = "Ghi phiếu chi",
                 Save = values =>
