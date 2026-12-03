@@ -55,4 +55,6 @@
 
 - 03/12/2026. Chuẩn bị bàn riêng `QRTEST-94617D` và mở phiên QR trên bản sao SQL Server. Máy phát triển dùng địa chỉ LAN `192.168.0.101:3100`.
 - Xác minh URL QR trả HTTP 303 về thực đơn, cookie phiên nhận đúng bàn và Cà phê sữa hiển thị trong Chrome với kích thước iPhone 13. Đăng nhập WinForms và xác nhận màn Mã QR hiển thị phiên đang mở của đúng bàn kiểm thử.
-- Chờ quét QR bằng camera điện thoại thật, gửi đơn có ghi chú `KIEMTHUQR` và chọn trả tiền mặt. Sau khi nhận đơn sẽ kiểm tra luồng tới hóa đơn, phiếu thu và xuất kho trong SQL Server.
+- Đã nhận đơn `H-077EE326B16E440B` từ phiên QR bàn kiểm thử sau bước quét điện thoại. Đơn gồm Cà phê sữa, tổng 35.000 ₫, ghi chú `KIEMTHUQR` và yêu cầu trả tiền mặt.
+- Xử lý qua các nút WinForms từ tiếp nhận, xác nhận thu tiền mặt, pha chế, chờ phục vụ, đã phục vụ đến hoàn thành. Xác nhận đơn nằm trong Lịch sử và hóa đơn `HD-H-077EE326B16E440B` xuất hiện ở Kế toán.
+- Đối chiếu đúng mã đơn trong SQL Server. Có một hóa đơn 35.000 ₫, một phiếu thu 35.000 ₫, bảy dòng xuất kho, 0 lượng giữ còn hiệu lực, doanh thu 35.000 ₫ và giá vốn 11.205 ₫. Kiểm tra riêng bằng dữ liệu trong bộ nhớ xác nhận thẻ đã chọn dịch chuyển qua cả năm cột trạng thái của WinForms.
