@@ -10,7 +10,7 @@ import type { CustomerOrder } from "@/lib/ordering/model";
 import type { CustomerPaymentInput, CustomerPaymentResult } from "@/lib/ordering/payment-model";
 import { usePaymentSubmission } from "@/lib/ordering/use-payment-submission";
 
-const qrDemoText = "HIEN CA PHE - MO PHONG - KHONG THANH TOAN";
+const qrDemoText = "Hển Cà Phê - Mô phỏng - Không thanh toán";
 
 export function OrderPayment({ order, refresh }: { order: CustomerOrder; refresh: () => void }) {
   const [showDemo, setShowDemo] = useState(false);

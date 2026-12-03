@@ -336,7 +336,7 @@ namespace HienCoffee.Staff
             this.Name = "ProductEditorForm";
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Text = "Đồ uống — Hiên Cà Phê";
+            this.Text = "Đồ uống — Hển Cà Phê";
             this.footer.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)this.previewImage).EndInit();
             this.imagePanel.ResumeLayout(false);

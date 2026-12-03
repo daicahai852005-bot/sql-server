@@ -27,7 +27,7 @@ namespace HienCoffee.Staff
             this.live = live;
             if (live)
             {
-                Text = "Thẻ đặt món — Hiên Cà Phê";
+                Text = "Thẻ đặt món — Hển Cà Phê";
                 description.Text = "Khách quét mã bằng điện thoại để mở trang đặt món của bàn.";
                 qrPicture.AccessibleName = "Mã QR đặt món";
                 payloadLabel.Text = "Liên kết đặt món";
@@ -68,7 +68,7 @@ namespace HienCoffee.Staff
             {
                 Filter = "Ảnh PNG (*.png)|*.png",
                 DefaultExt = "png",
-                FileName = "hien-ca-phe-" + (live ? "" : "mau-") + tableCode + ".png"
+                FileName = "hen-ca-phe-" + (live ? "" : "mau-") + tableCode + ".png"
             })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK)
@@ -148,7 +148,7 @@ namespace HienCoffee.Staff
                 using (var text = new Font("Segoe UI", 10F))
                 {
                     graphics.DrawRectangle(Pens.Black, 0, 0, 320, 355);
-                    graphics.DrawString("Hiên Cà Phê", brand, Brushes.Black, 160F, 18F, centered);
+                    graphics.DrawString("Hển Cà Phê", brand, Brushes.Black, 160F, 18F, centered);
                     graphics.DrawString(tableLabel.Text, text, Brushes.Black, 160F, 55F, centered);
                     graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
                     graphics.DrawImage(qrImage, new Rectangle(54, 79, 212, 212));

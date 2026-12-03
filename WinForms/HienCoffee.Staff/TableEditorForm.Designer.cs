@@ -153,7 +153,7 @@ namespace HienCoffee.Staff
             this.Name = "TableEditorForm";
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Text = "Thông tin bàn — Hiên Cà Phê";
+            this.Text = "Thông tin bàn — Hển Cà Phê";
             this.footer.ResumeLayout(false);
             this.layout.ResumeLayout(false);
             this.layout.PerformLayout();

@@ -174,7 +174,7 @@ namespace HienCoffee.Staff
             this.Name = "MenuOptionEditorForm";
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Text = "Tùy chọn đồ uống — Hiên Cà Phê";
+            this.Text = "Tùy chọn đồ uống — Hển Cà Phê";
             this.footer.ResumeLayout(false);
             this.layout.ResumeLayout(false);
             this.layout.PerformLayout();

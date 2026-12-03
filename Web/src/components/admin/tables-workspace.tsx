@@ -85,7 +85,7 @@ function QrCard({ qr, close }: { qr: QrResult; close: () => void }) {
         <DialogDescription>Lưu hoặc in mã ngay. Khi đóng cửa sổ, tạo mã mới sẽ làm mã này mất hiệu lực.</DialogDescription>
       </DialogHeader>
       <div data-phase5-print className="mx-auto grid w-fit justify-items-center gap-2 rounded-xl border bg-white px-7 py-4 text-center text-espresso">
-        <p className="font-display text-2xl font-semibold">Hiên Cà Phê</p>
+        <p className="font-display text-2xl font-semibold">Hển Cà Phê</p>
         <p className="font-semibold">Bàn {qr.code}</p>
         <Image src={qr.png} alt={`Mã QR bàn ${qr.code}`} width={208} height={208} unoptimized />
         <p className="text-xs">Quét để mở thực đơn · Hết hạn {displayExpiry(qr.expiresAt)}</p>
@@ -93,7 +93,7 @@ function QrCard({ qr, close }: { qr: QrResult; close: () => void }) {
       <Field label="Đường dẫn thực đơn"><Input ref={linkField} readOnly value={qr.url} /></Field>
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" onClick={copy}><Copy aria-hidden="true" /> Sao chép</Button>
-        <Button variant="outline" asChild><a href={qr.png} download={`hien-ca-phe-${qr.code}.png`}><Download aria-hidden="true" /> Tải PNG</a></Button>
+        <Button variant="outline" asChild><a href={qr.png} download={`hen-ca-phe-${qr.code}.png`}><Download aria-hidden="true" /> Tải PNG</a></Button>
         <Button onClick={() => window.print()}><Printer aria-hidden="true" /> In thẻ QR</Button>
       </div>
     </DialogContent>

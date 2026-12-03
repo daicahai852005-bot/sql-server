@@ -101,7 +101,7 @@ namespace HienCoffee.Staff
             this.brand.Dock = DockStyle.Fill;
             this.brand.Font = new Font("Georgia", 18F, FontStyle.Bold);
             this.brand.Name = "brand";
-            this.brand.Text = "Hiên Cà Phê";
+            this.brand.Text = "Hển Cà Phê";
             this.brand.TextAlign = ContentAlignment.MiddleCenter;
 
             this.tableLabel.Dock = DockStyle.Fill;
@@ -208,7 +208,7 @@ namespace HienCoffee.Staff
             this.Name = "QrCardForm";
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Text = "Thẻ QR mẫu — Hiên Cà Phê";
+            this.Text = "Thẻ QR mẫu — Hển Cà Phê";
             this.footer.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)this.qrPicture).EndInit();
             this.card.ResumeLayout(false);

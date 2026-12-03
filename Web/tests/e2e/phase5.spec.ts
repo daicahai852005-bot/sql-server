@@ -171,12 +171,12 @@ test("manager issues a downloadable QR and rotates, expires and closes table ses
     page.waitForEvent("download"),
     qr.getByRole("link", { name: "Tải PNG" }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("hien-ca-phe-HIEN-12.png");
+  expect(download.suggestedFilename()).toBe("hen-ca-phe-HIEN-12.png");
   const png = await readFile((await download.path())!);
   expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
   await page.screenshot({ path: testInfo.outputPath("the-qr.png"), animations: "disabled", style: screenshotStyle });
   await page.emulateMedia({ media: "print" });
-  await expect(qr.getByText("Hiên Cà Phê", { exact: true })).toBeVisible();
+  await expect(qr.getByText("Hển Cà Phê", { exact: true })).toBeVisible();
   await expect(link).toBeHidden();
   await page.emulateMedia({ media: "screen" });
   await page.keyboard.press("Escape");

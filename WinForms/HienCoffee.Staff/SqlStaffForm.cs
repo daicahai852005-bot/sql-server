@@ -56,7 +56,7 @@ namespace HienCoffee.Staff
             api = client ?? throw new ArgumentNullException(nameof(client));
 
             Name = "SqlStaffForm";
-            Text = "Hiên Cà Phê — Quản lý SQL Server";
+            Text = "Hển Cà Phê — Quản lý SQL Server";
             BackColor = Cream;
             ForeColor = Espresso;
             Font = new Font("Segoe UI", 10F);
@@ -156,7 +156,7 @@ namespace HienCoffee.Staff
             brand.Controls.Add(new Label
             {
                 Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Georgia", 17F, FontStyle.Bold),
-                Margin = new Padding(0), Text = "Hiên Cà Phê"
+                Margin = new Padding(0), Text = "Hển Cà Phê"
             }, 1, 0);
             sidebar.Controls.Add(brand, 0, 0);
 

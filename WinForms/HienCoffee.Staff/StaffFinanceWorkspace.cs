@@ -108,7 +108,7 @@ namespace HienCoffee.Staff
         private void SaveFinancialCsv(StaffFinanceView view)
         {
             if (view.ExportRows.Length == 0) throw new InvalidOperationException("Báo cáo hiện chưa có dòng để xuất.");
-            using (var dialog = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = "hien-coffee-" + view.Section + ".csv" })
+            using (var dialog = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = "hen-coffee-" + view.Section + ".csv" })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
                 try

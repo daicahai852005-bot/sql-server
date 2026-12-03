@@ -124,3 +124,9 @@
 - Các lựa chọn đường, đá thay đổi theo tỷ lệ định lượng mới, giữ lựa chọn 0 và dữ liệu chốt của đơn cũ. Khi ghi sổ phiếu nhập, giá bình quân dùng thành tiền đã làm tròn từng dòng. Chặn bán đồ uống giá 0 và đặt đơn tổng 0 đồng. Đơn 0 đồng đã tồn tại có thông báo nghiệp vụ và có thể hủy.
 - Bảng WinForms hẹp có cột Thao tác ghim bên trái khi cần. Bảng rộng giữ các nút riêng. Các bảng nhiều cột có hướng dẫn cuộn ngang và tiêu đề tự xuống dòng. Mục Cài đặt điều khiển âm báo của bảng Đơn hàng trong phiên đăng nhập.
 - Build Debug WinForms, production build Next.js, ESLint, TypeScript và kiểm tra gateway đạt. Bốn kịch bản SQL Server gốc và ca hồi quy cho cả năm lỗi đạt trên database mới. Đã kiểm tra 22 màn WinForms ở 860 × 510 và 1440 × 900, mở menu thao tác, gọi nút gốc và kiểm tra âm báo đồng bộ hai chiều. Các phiếu, công thức và đơn đã ghi của database đang dùng không bị cập nhật trong đợt sửa mã này.
+
+## Tên hiển thị Hển Cà Phê
+
+- 04/12/2026. Đổi thương hiệu hiển thị trong WinForms và web, gồm đăng nhập, tên cửa sổ, trang khách, tiêu đề trình duyệt, thẻ QR, tên tệp tải xuống và nội dung QR mô phỏng.
+- Build Debug WinForms, production build Next.js kèm kiểm tra TypeScript, ESLint và kiểm tra gateway đạt. Xác nhận tên mới ở màn đăng nhập, cửa sổ quản lý, thẻ QR WinForms và năm trang khách ở kích thước iPhone 13. Playwright Phase 4.1 và Phase 5 đạt 12/12.
+- Địa chỉ QR công khai hiện trả HTTP 200 với tiêu đề của bản đang chạy trước lần đổi tên. Lượt này cập nhật mã nguồn và bản build WinForms.

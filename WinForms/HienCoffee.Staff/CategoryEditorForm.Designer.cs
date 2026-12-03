@@ -153,7 +153,7 @@ namespace HienCoffee.Staff
             this.Name = "CategoryEditorForm";
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Text = "Danh mục thực đơn — Hiên Cà Phê";
+            this.Text = "Danh mục thực đơn — Hển Cà Phê";
             this.footer.ResumeLayout(false);
             this.layout.ResumeLayout(false);
             this.layout.PerformLayout();
