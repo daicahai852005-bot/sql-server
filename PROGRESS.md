@@ -85,3 +85,9 @@
 - 03/12/2026. Dùng chung nút bo góc cho các màn WinForms đang sử dụng, gồm thanh Đơn hàng, nút phân trang và các hộp thoại chỉnh sửa. Ô lọc, ô đăng nhập và trường nhập trong biểu mẫu dùng chung có khung bo góc. Đã kiểm tra chuyển tab bằng nút Đang xử lý và Lịch sử.
 - Bảng Tồn kho giữ cố định cột Nguyên liệu khi cuộn ngang. Chiều rộng được tính theo chữ và số của dữ liệu, tên dài xuống dòng, mã và đơn vị đọc được trên cùng một dòng. Khi cửa sổ hẹp, cuộn ngang để xem các cột còn lại.
 - Visual Studio 2022 MSBuild Debug thành công. Đã đo vùng chữ và chiều cao hàng ở 1440 × 900 và 860 × 510 với 18 dòng Tồn kho đọc từ SQL Server cùng một dòng mẫu trong bộ nhớ có mã, tên và số dài. Đã xác minh cuộn ngang giữ nguyên cột Nguyên liệu và đối chiếu ảnh chụp của bản Debug.
+
+## Viền thao tác và nền trắng trong cột Đơn hàng
+
+- Các thao tác trong bảng dùng nút bo góc có viền và màu nền riêng. Ô lọc dùng viền rõ và có khoảng đệm quanh điều khiển bên trong. Viền của nút bo góc nằm trong vùng vẽ để các cung tròn liền mạch.
+- Nền trắng trong mỗi cột Đơn hàng kéo hết chiều cao. Giữa ô trống hiển thị thông báo, còn danh sách có đơn giữ thanh cuộn. Cửa sổ thấp có thể cuộn vùng cột để xem toàn bộ nội dung.
+- Build Debug ở thư mục kiểm tra riêng thành công. Phiên Visual Studio đang mở giữ tệp chạy của thư mục Debug mặc định. Đã kiểm tra ảnh chụp màn Đơn hàng, Nguyên liệu và Đồ uống, đo bố cục ở 1440 × 900 và 860 × 510, thử cuộn cột có 24 đơn mẫu và dùng phím Space để kích hoạt nút thao tác trong bảng.

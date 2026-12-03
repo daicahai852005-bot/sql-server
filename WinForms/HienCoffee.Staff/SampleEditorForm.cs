@@ -75,7 +75,7 @@ namespace HienCoffee.Staff
             editor.Margin = new Padding(5, 4, 0, 3);
             var frame = StaffStyle.InputFrame(editor);
             frame.Dock = DockStyle.Fill;
-            fieldsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
+            fieldsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 41F));
             fieldsGrid.Controls.Add(new Label
             {
                 Dock = DockStyle.Fill, Text = field.Label, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true

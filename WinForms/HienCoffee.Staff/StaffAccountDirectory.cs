@@ -39,7 +39,7 @@ namespace HienCoffee.Staff
             grid.Columns[4].FillWeight = 116F;
             grid.Columns[5].FillWeight = 96F;
 
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 37, Padding = new Padding(0, 2, 0, 1) };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 43, Padding = new Padding(0, 2, 0, 1) };
             bar.Controls.Add(new Label { Text = "Tên hoặc email", AutoSize = true, Margin = new Padding(0, 5, 5, 0) });
             bar.Controls.Add(StaffStyle.InputFrame(search));
             status.Items.AddRange(new object[] { "Đang hoạt động", "Đã khóa", "Tất cả" });

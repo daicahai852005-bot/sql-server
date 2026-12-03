@@ -205,7 +205,7 @@ namespace HienCoffee.Staff
 
         private void AddFilter(string title, Control input)
         {
-            var container = new Panel { Width = input.Width, Height = 48, Margin = new Padding(0, 0, 8, 0) };
+            var container = new Panel { Width = input.Width, Height = 54, Margin = new Padding(0, 0, 8, 0) };
             var label = StaffStyle.Caption(title, 9F, false, StaffStyle.Muted);
             label.Dock = DockStyle.Top;
             label.Height = 18;
@@ -215,7 +215,7 @@ namespace HienCoffee.Staff
             container.Controls.Add(label);
             filters.Controls.Add(container);
             if (input == search) searchContainer = container;
-            layout.RowStyles[0].Height = 58;
+            layout.RowStyles[0].Height = 64;
             FitSearch();
             FitCard();
         }
@@ -363,10 +363,23 @@ namespace HienCoffee.Staff
         private void PaintAction(object sender, DataGridViewCellPaintingEventArgs args)
         {
             if (args.RowIndex < 0 || args.ColumnIndex < columns.Length || !(args.Value is string label)) return;
-            args.Paint(args.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border | DataGridViewPaintParts.SelectionBackground | DataGridViewPaintParts.Focus);
-            Color ink = (args.State & DataGridViewElementStates.Selected) != 0 ? args.CellStyle.SelectionForeColor : StaffStyle.Espresso;
-            TextRenderer.DrawText(args.Graphics, label, grid.Font, args.CellBounds, ink,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            args.Paint(args.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border | DataGridViewPaintParts.SelectionBackground);
+            var cell = args.CellBounds;
+            var font = args.CellStyle.Font ?? grid.Font;
+            int height = Math.Min(cell.Height - 8, TextRenderer.MeasureText(label, font).Height + 12);
+            int width = cell.Width - 14;
+            if (height <= 0 || width <= 0) return;
+
+            var bounds = new Rectangle(cell.X + 7, cell.Y + (cell.Height - height) / 2, width, height);
+            bool focused = grid.Focused && grid.CurrentCellAddress == new Point(args.ColumnIndex, args.RowIndex);
+            var drawing = args.Graphics.Save();
+            args.Graphics.SetClip(args.ClipBounds, System.Drawing.Drawing2D.CombineMode.Intersect);
+            StaffStyle.PaintFrame(args.Graphics, bounds, 7, focused ? StaffStyle.Cream : Color.White,
+                focused ? StaffStyle.Accent : StaffStyle.ControlBorder);
+            TextRenderer.DrawText(args.Graphics, label, font, bounds, StaffStyle.Espresso,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping);
+            args.Graphics.Restore(drawing);
             args.Handled = true;
         }
 

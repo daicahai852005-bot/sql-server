@@ -18,6 +18,7 @@ namespace HienCoffee.Staff
         };
 
         private readonly FlowLayoutPanel[] lanes = new FlowLayoutPanel[states.Length];
+        private readonly TableLayoutPanel[] emptyLanes = new TableLayoutPanel[states.Length];
         private readonly Label[] laneCounts = new Label[states.Length];
         private readonly TableLayoutPanel activeBoard;
         private readonly TableLayoutPanel historyBoard;
@@ -58,7 +59,7 @@ namespace HienCoffee.Staff
             BackColor = StaffStyle.Paper;
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = new Padding(0) };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 51F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 126F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 132F));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 39F));
 
@@ -111,7 +112,7 @@ namespace HienCoffee.Staff
             apply.AutoSize = false;
             apply.Dock = DockStyle.Bottom;
             apply.Margin = new Padding(0, 0, 8, 3);
-            apply.Height = 26;
+            apply.Height = 32;
             apply.Click += (sender, args) => ApplyFilters();
             filters.Controls.Add(apply, 2, 1);
             filterCard.Controls.Add(filters);
@@ -122,6 +123,13 @@ namespace HienCoffee.Staff
             boardHost.Controls.Add(activeBoard);
             boardHost.Controls.Add(historyBoard);
             historyBoard.Visible = false;
+            boardHost.ClientSizeChanged += (sender, args) =>
+            {
+                // The lanes fill the normal viewport and remain readable in shorter windows.
+                int height = Math.Max(136, boardHost.ClientSize.Height);
+                activeBoard.Height = height;
+                historyBoard.Height = height;
+            };
             layout.Controls.Add(boardHost, 0, 2);
             var paging = new FlowLayoutPanel
             {
@@ -178,7 +186,7 @@ namespace HienCoffee.Staff
         {
             var board = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill, ColumnCount = count, RowCount = 1, Margin = new Padding(0)
+                Dock = DockStyle.Top, ColumnCount = count, RowCount = 1, Margin = new Padding(0), Height = 136
             };
             for (int column = 0; column < count; column++) board.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / count));
             board.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
@@ -191,6 +199,7 @@ namespace HienCoffee.Staff
                     Dock = DockStyle.Fill, Margin = new Padding(0, 0, index == count - 1 ? 0 : 8, 0), Padding = new Padding(9)
                 };
                 var content = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
+                content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
                 int headerHeight = TextRenderer.MeasureText("Chờ tiếp nhận", Font).Height + 12;
                 content.RowStyles.Add(new RowStyle(SizeType.Absolute, headerHeight));
                 content.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
@@ -202,13 +211,19 @@ namespace HienCoffee.Staff
                 badge.Controls.Add(laneCounts[slot]);
                 bar.Controls.Add(name);
                 bar.Controls.Add(badge);
+                var surface = new StaffCard
+                {
+                    Dock = DockStyle.Fill, Margin = new Padding(0, 6, 0, 0), Padding = new Padding(6)
+                };
                 var flow = new FlowLayoutPanel
                 {
                     Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, AutoScroll = true,
-                    WrapContents = false, Margin = new Padding(0), BackColor = Color.Transparent
+                    WrapContents = false, Margin = new Padding(0), Visible = false, BackColor = Color.Transparent
                 };
                 lanes[slot] = flow;
-                flow.Controls.Add(EmptyLane(flow));
+                emptyLanes[slot] = EmptyLaneContent();
+                surface.Controls.Add(flow);
+                surface.Controls.Add(emptyLanes[slot]);
                 flow.SizeChanged += (sender, args) =>
                 {
                     int width = LaneWidth(flow);
@@ -216,7 +231,7 @@ namespace HienCoffee.Staff
                         if (card.Width != width) card.Width = width;
                 };
                 content.Controls.Add(bar, 0, 0);
-                content.Controls.Add(flow, 0, 1);
+                content.Controls.Add(surface, 0, 1);
                 lane.Controls.Add(content);
                 board.Controls.Add(lane, index, 0);
             }
@@ -307,13 +322,15 @@ namespace HienCoffee.Staff
                 var orders = visible.Where(order => BoardStatus(order.Status) == status).ToArray();
                 var flow = lanes[index];
                 laneCounts[index].Text = orders.Length.ToString();
-                if (orders.Length == 0 && flow.Controls.Count == 1 && flow.Controls[0].Name == "emptyLane") continue;
+                bool hasOrders = orders.Length > 0;
+                flow.Visible = hasOrders;
+                emptyLanes[index].Visible = !hasOrders;
+                if (!hasOrders && flow.Controls.Count == 0) continue;
 
                 flow.SuspendLayout();
                 var previousCards = flow.Controls.Cast<Control>().ToArray();
                 flow.Controls.Clear();
                 foreach (var previousCard in previousCards) previousCard.Dispose();
-                if (orders.Length == 0) flow.Controls.Add(EmptyLane(flow));
                 foreach (var order in orders) flow.Controls.Add(CreateOrderCard(order, LaneWidth(flow)));
                 flow.ResumeLayout();
             }
@@ -355,22 +372,24 @@ namespace HienCoffee.Staff
             return card;
         }
 
-        private static StaffCard EmptyLane(FlowLayoutPanel lane)
+        private static TableLayoutPanel EmptyLaneContent()
         {
-            var empty = new StaffCard
+            var hint = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = new Padding(0) };
+            hint.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            hint.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            hint.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            hint.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            var icon = new PictureBox
             {
-                Name = "emptyLane", Size = new Size(LaneWidth(lane), 94), Margin = new Padding(0, 6, 0, 0), Padding = new Padding(4)
+                Image = StaffStyle.SectionIcon("Đơn hàng"), SizeMode = PictureBoxSizeMode.Zoom,
+                Size = new Size(22, 22), Anchor = AnchorStyles.None, Margin = new Padding(0, 0, 0, 9)
             };
-            var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
-            body.RowStyles.Add(new RowStyle(SizeType.Percent, 55F));
-            body.RowStyles.Add(new RowStyle(SizeType.Percent, 45F));
-            var icon = new PictureBox { Image = StaffStyle.SectionIcon("Đơn hàng"), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(22, 22), Anchor = AnchorStyles.None };
-            var label = StaffStyle.Caption("Trống trên trang này", 9F, true, StaffStyle.Espresso);
+            var label = StaffStyle.Caption("Trống trên trang này", 9F, true);
             label.TextAlign = ContentAlignment.MiddleCenter;
-            body.Controls.Add(icon, 0, 0);
-            body.Controls.Add(label, 0, 1);
-            empty.Controls.Add(body);
-            return empty;
+            label.AutoSize = true;
+            hint.Controls.Add(icon, 0, 1);
+            hint.Controls.Add(label, 0, 2);
+            return hint;
         }
 
         private static bool PaymentMatches(SqlOrderRow order, int filter)

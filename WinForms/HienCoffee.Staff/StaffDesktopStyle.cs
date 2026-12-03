@@ -15,6 +15,7 @@ namespace HienCoffee.Staff
         public static readonly Color Cream = Color.FromArgb(243, 232, 219);
         public static readonly Color Muted = Color.FromArgb(109, 96, 88);
         public static readonly Color Border = Color.FromArgb(228, 218, 206);
+        public static readonly Color ControlBorder = Color.FromArgb(158, 133, 113);
         public static readonly Color Accent = Color.FromArgb(156, 75, 52);
 
         private static readonly string[] icons =
@@ -91,17 +92,17 @@ namespace HienCoffee.Staff
                 BackColor = primary ? Espresso : Color.White, ForeColor = primary ? Color.White : Espresso,
                 FlatStyle = FlatStyle.Flat, Padding = new Padding(9, 0, 9, 0), Margin = new Padding(0, 0, 7, 5)
             };
-            button.FlatAppearance.BorderColor = primary ? Espresso : Border;
+            button.FlatAppearance.BorderColor = primary ? Espresso : ControlBorder;
             return button;
         }
 
         public static StaffCard InputFrame(Control input)
         {
-            int height = Math.Max(28, input.Height + 6);
-            var frame = new StaffCard
+            int height = Math.Max(32, input.Height + 8);
+            var frame = new StaffCard(border: ControlBorder)
             {
                 Size = new Size(input.Width, height), Margin = input.Margin,
-                Padding = new Padding(7, 0, 7, 0), CornerRadius = 7
+                Padding = new Padding(8, 3, 8, 3), CornerRadius = 7
             };
 
             if (input is TextBoxBase text) text.BorderStyle = BorderStyle.None;
@@ -159,6 +160,20 @@ namespace HienCoffee.Staff
             grid.RowTemplate.Height = 31;
         }
 
+        public static void PaintFrame(Graphics graphics, Rectangle bounds, int radius, Color background, Color border)
+        {
+            var previous = graphics.SmoothingMode;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var shape = RoundedRectangle(bounds, radius))
+            using (var fill = new SolidBrush(background))
+            using (var outline = new Pen(border))
+            {
+                graphics.FillPath(fill, shape);
+                graphics.DrawPath(outline, shape);
+            }
+            graphics.SmoothingMode = previous;
+        }
+
         public static GraphicsPath RoundedRectangle(Rectangle bounds, int radius)
         {
             var path = new GraphicsPath();
@@ -206,8 +221,9 @@ namespace HienCoffee.Staff
 
             var state = e.Graphics.Save();
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            Color outline = FlatAppearance.BorderColor.IsEmpty ? StaffStyle.Border : FlatAppearance.BorderColor;
-            using (var shape = StaffStyle.RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), ButtonRadius))
+            Color outline = FlatAppearance.BorderColor.IsEmpty ? StaffStyle.ControlBorder : FlatAppearance.BorderColor;
+            // Keep the stroke inside the window region so the rounded corners remain continuous.
+            using (var shape = StaffStyle.RoundedRectangle(new Rectangle(1, 1, Width - 3, Height - 3), ButtonRadius - 1))
             using (var border = new Pen(Enabled ? outline : StaffStyle.Border))
                 e.Graphics.DrawPath(border, shape);
             e.Graphics.Restore(state);
@@ -237,16 +253,7 @@ namespace HienCoffee.Staff
             base.OnPaintBackground(e);
             if (Width < 2 || Height < 2) return;
 
-            var previous = e.Graphics.SmoothingMode;
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var path = StaffStyle.RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), CornerRadius))
-            using (var fill = new SolidBrush(FillColor))
-            using (var outline = new Pen(BorderColor))
-            {
-                e.Graphics.FillPath(fill, path);
-                e.Graphics.DrawPath(outline, path);
-            }
-            e.Graphics.SmoothingMode = previous;
+            StaffStyle.PaintFrame(e.Graphics, new Rectangle(0, 0, Width - 1, Height - 1), CornerRadius, FillColor, BorderColor);
         }
     }
 }
