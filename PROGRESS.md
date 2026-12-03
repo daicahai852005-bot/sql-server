@@ -91,3 +91,9 @@
 - Các thao tác trong bảng dùng nút bo góc có viền và màu nền riêng. Ô lọc dùng viền rõ và có khoảng đệm quanh điều khiển bên trong. Viền của nút bo góc nằm trong vùng vẽ để các cung tròn liền mạch.
 - Nền trắng trong mỗi cột Đơn hàng kéo hết chiều cao. Giữa ô trống hiển thị thông báo, còn danh sách có đơn giữ thanh cuộn. Cửa sổ thấp có thể cuộn vùng cột để xem toàn bộ nội dung.
 - Build Debug ở thư mục kiểm tra riêng thành công. Phiên Visual Studio đang mở giữ tệp chạy của thư mục Debug mặc định. Đã kiểm tra ảnh chụp màn Đơn hàng, Nguyên liệu và Đồ uống, đo bố cục ở 1440 × 900 và 860 × 510, thử cuộn cột có 24 đơn mẫu và dùng phím Space để kích hoạt nút thao tác trong bảng.
+
+## QR gọi món qua HTTPS ngoài mạng LAN
+
+- 04/12/2026. Dùng giao diện Next.js của bản sao SQL Server trên tunnel HTTPS. Địa chỉ Vercel dự kiến ghi trong tài liệu dự án cũ trả 404 ở `/menu`. WinForms gọi cổng 3100 cục bộ. Gateway chỉ chuyển tiếp tài nguyên và các API dành cho khách.
+- Build production Next.js và kiểm tra gateway thành công. Trên database thử tách biệt, kiểm tra qua URL HTTPS với Chrome mô phỏng iPhone 13. Giỏ hàng mở thẳng Thanh toán, QR mô phỏng thất bại giữ nguyên đơn, thành công mở trang Theo dõi và chuyển sang Đang pha chế. Kịch bản API qua HTTPS đã kiểm tra tiền mặt, chặn ghi lặp, xuất kho và hóa đơn khi hoàn thành.
+- Web hiện tại đã được khởi động ở chế độ production và nối với `HienCoffeeSqlServer`. Đã mở phiên QR cho bàn thử `QRTEST-94617D` và xác nhận đường dẫn HTTPS mở đúng bàn. Bước xác minh trên dữ liệu hiện tại chỉ đọc phiên, không phát sinh đơn thử. Quick Tunnel đang dùng địa chỉ tạm, có hướng dẫn cấu hình hostname cố định trong README.

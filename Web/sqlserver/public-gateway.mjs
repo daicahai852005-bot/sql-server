@@ -1,0 +1,93 @@
+import { createServer, request as forward } from "node:http";
+
+const customerPages = new Set(["/", "/menu", "/cart", "/checkout", "/payment", "/order", "/favicon.ico"]);
+const readOnlyApi = new Set(["/api/menu", "/api/menu/session", "/api/cart/session"]);
+const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
+const orderRoute = new RegExp(`^/api/orders/${uuid}$`, "i");
+const paymentRoute = new RegExp(`^/api/orders/${uuid}/payment$`, "i");
+const productImageRoute = new RegExp(`^/api/menu/product-image/${uuid}$`, "i");
+const staticPrefixes = ["/_next/static/", "/images/", "/media/"];
+const forwardedHeaders = [
+  "accept", "accept-language", "cache-control", "content-length", "content-type", "cookie", "if-modified-since",
+  "if-none-match", "origin", "range", "referer", "rsc", "next-router-prefetch", "next-router-segment-prefetch",
+  "next-router-state-tree", "next-url", "user-agent",
+];
+const connectionHeaders = new Set(["connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+  "te", "trailer", "transfer-encoding", "upgrade"]);
+
+function permits(target, method) {
+  const { pathname } = target;
+  if (method === "POST") return pathname === "/api/orders" || paymentRoute.test(pathname);
+  if (method !== "GET" && method !== "HEAD") return false;
+  if (pathname === "/_next/image") {
+    const source = target.searchParams.get("url");
+    if (!source?.startsWith("/") || source.startsWith("//")) return false;
+    const image = new URL(source, target);
+    return image.origin === target.origin && (productImageRoute.test(image.pathname)
+      || staticPrefixes.some((prefix) => image.pathname.startsWith(prefix)));
+  }
+  return customerPages.has(pathname) || readOnlyApi.has(pathname) || orderRoute.test(pathname)
+    || productImageRoute.test(pathname) || staticPrefixes.some((prefix) => pathname.startsWith(prefix));
+}
+
+export function validatePublicOrigin(value) {
+  const origin = new URL(value);
+  if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash ||
+      !origin.hostname.includes(".") || origin.hostname === "localhost" || origin.hostname.endsWith(".localhost") ||
+      /^\d+\.\d+\.\d+\.\d+$/.test(origin.hostname)) {
+    throw new Error("Địa chỉ khách phải là tên miền HTTPS, không kèm đường dẫn.");
+  }
+  return origin;
+}
+
+export function createPublicGateway(origin, upstreamPort) {
+  return createServer((incoming, outgoing) => {
+    const raw = incoming.url ?? "";
+    if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
+      outgoing.writeHead(400).end();
+      return;
+    }
+    let target;
+    let allowed;
+    try {
+      target = new URL(raw, origin);
+      allowed = target.origin === origin.origin && permits(target, incoming.method);
+    } catch {
+      outgoing.writeHead(400, { "Cache-Control": "no-store" }).end();
+      return;
+    }
+    if (!allowed) {
+      outgoing.writeHead(404, { "Cache-Control": "no-store" }).end();
+      return;
+    }
+
+    const headers = Object.fromEntries(forwardedHeaders
+      .filter((name) => incoming.headers[name] !== undefined)
+      .map((name) => [name, incoming.headers[name]]));
+    headers.host = origin.host;
+    headers["x-forwarded-host"] = origin.host;
+    headers["x-forwarded-proto"] = "https";
+    headers["x-forwarded-port"] = origin.port || "443";
+
+    const upstream = forward({
+      hostname: "127.0.0.1", port: upstreamPort,
+      path: target.pathname + target.search, method: incoming.method, headers,
+    }, (response) => {
+      const responseHeaders = Object.fromEntries(Object.entries(response.headers)
+        .filter(([name]) => !connectionHeaders.has(name)));
+      if (!staticPrefixes.some((prefix) => target.pathname.startsWith(prefix))) {
+        responseHeaders["cache-control"] = "private, no-store";
+      }
+      outgoing.writeHead(response.statusCode ?? 502, responseHeaders);
+      response.pipe(outgoing);
+    });
+    upstream.setTimeout(25_000, () => upstream.destroy());
+    upstream.on("error", () => {
+      if (outgoing.headersSent) outgoing.destroy();
+      else outgoing.writeHead(502, { "Cache-Control": "no-store" }).end("Web HIEN COFFEE unavailable");
+    });
+    outgoing.on("close", () => upstream.destroy());
+    incoming.on("aborted", () => upstream.destroy());
+    incoming.pipe(upstream);
+  });
+}

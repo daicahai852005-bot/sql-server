@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { sqlServerMode } from "@/lib/sqlserver/db";
 import { Brand } from "@/components/brand";
 import { CustomerHeader } from "@/components/customer/customer-header";
 import { CartProvider } from "@/components/customer/cart-provider";
@@ -13,7 +14,7 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
       <footer className="border-t border-border bg-muted">
         <div className="content-width flex flex-wrap items-center justify-between gap-3 py-5">
           <Brand prefetch={false} />
-          <Link href="/admin" className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-coffee hover:underline">Cổng nhân viên</Link>
+          {!sqlServerMode && <Link href="/admin" className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-coffee hover:underline">Cổng nhân viên</Link>}
         </div>
       </footer>
     </div>

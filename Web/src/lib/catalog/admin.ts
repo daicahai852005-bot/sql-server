@@ -1,8 +1,7 @@
 import "server-only";
 import { isIP } from "node:net";
 
-export function qrDestination() {
-  const { NEXT_PUBLIC_APP_URL: appUrl } = process.env;
+export function qrDestination(appUrl = process.env.NEXT_PUBLIC_APP_URL) {
   try {
     const url = new URL(appUrl ?? "");
     const host = url.hostname.replace(/\.$/, "");

@@ -12,6 +12,16 @@ Bản sao độc lập dùng **Next.js cho web đặt món**, **C# WinForms cho 
 
 WinForms mặc định gọi `http://127.0.0.1:3100/`. Nếu đổi cổng, đặt biến `HIEN_STAFF_API` cho phiên Visual Studio đang dùng. Lệnh web phát địa chỉ LAN để điện thoại dùng trong buổi demo. Ở máy khác, kiểm tra máy chạy web và điện thoại truy cập được nhau trên mạng nội bộ.
 
+## Quét QR bằng Internet, kể cả khi điện thoại dùng 4G/5G
+
+1. Cài [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/downloads/) hoặc đặt `cloudflared.exe` vào `Web\.sqlserver-logs`. Khi chuyển từ web LAN, dừng cửa sổ đang chạy `Run-SqlCopy.ps1` để giải phóng cổng 3100.
+2. Chạy `.\Run-PublicQr.ps1`. Lệnh build và khởi động Next.js production, đọc SQL Server hiện tại và in địa chỉ HTTPS cho khách. Giữ tiến trình và máy Windows đang bật. Nếu đã có bản build mới nhất, có thể dùng `-SkipBuild`.
+3. Trong WinForms, mở **Bán hàng → Mã QR** rồi mở phiên mới hoặc đổi mã của bàn để in lại. Mã cũ đã in chứa địa chỉ LAN hoặc địa chỉ cũ. Khách đi từ **Giỏ hàng → Xác nhận đơn hàng → Thanh toán → Theo dõi đơn**. Thu ngân xác nhận tiền mặt trên WinForms. QR thanh toán vẫn dùng mô phỏng.
+
+Cổng 3100 chỉ lắng nghe trên máy chạy WinForms. Tunnel dùng cổng chuyển tiếp cục bộ 3110, chỉ chuyển tiếp trang khách, tài nguyên công khai và API đặt món. Trang và API quản lý không được chuyển tiếp.
+
+Quick Tunnel cấp địa chỉ tạm thời và có thể đổi tên miền khi khởi động lại. Muốn in thẻ QR cố định cho quán, cấu hình hostname HTTPS với một tunnel được quản lý, trỏ dịch vụ về `http://127.0.0.1:3110`, rồi chạy `.\Run-PublicQr.ps1 -PublicOrigin https://goimon.tenmiencuaban.vn`. Xem [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) và [cấu hình hostname](https://developers.cloudflare.com/tunnel/get-started/).
+
 ## Quản lý tài khoản
 
 Đăng nhập bằng admin và mở **Hệ thống → Quản lý tài khoản** để thêm tài khoản, quản lý thông tin nhân viên và khóa hoặc mở khóa tài khoản. Màn này hiển thị họ tên, email và vai trò của tài khoản admin ở chế độ chỉ đọc. Thao tác đặt lại mật khẩu dành cho tài khoản nhân viên. Danh sách mặc định hiển thị tài khoản hoạt động. Chọn **Đã khóa** hoặc **Tất cả** để xem các tài khoản cũ. Cột **Nguồn tạo** ghi nơi tạo và người tạo khi có nhật ký. Các email kiểm thử cũ được đánh dấu theo mẫu đã dùng trong các kịch bản xác minh.

@@ -28,7 +28,7 @@ export async function staffTables() {
 }
 
 export async function editSqlSession(staff: StaffIdentity, tableId: string, expected: string | null, action: "open" | "rotate" | "close") {
-  const destination = action === "close" ? null : qrDestination();
+  const destination = action === "close" ? null : qrDestination(process.env.HIEN_QR_PUBLIC_ORIGIN);
   if (action !== "close" && !destination) throw new SqlRule("APP_URL_REQUIRED");
   await releaseSqlHolds();
   return transaction(async (db) => {
