@@ -12,7 +12,6 @@ namespace HienCoffee.Staff
         private TableLayoutPanel centerLayout;
         private TableLayoutPanel fieldsLayout;
         private Label titleLabel;
-        private Label descriptionLabel;
         private Label emailLabel;
         private Panel emailFrame;
         private TextBox emailInput;
@@ -31,7 +30,6 @@ namespace HienCoffee.Staff
             this.centerLayout = new TableLayoutPanel();
             this.fieldsLayout = new TableLayoutPanel();
             this.titleLabel = new Label();
-            this.descriptionLabel = new Label();
             this.emailLabel = new Label();
             this.emailFrame = new Panel();
             this.emailInput = new TextBox();
@@ -93,19 +91,17 @@ namespace HienCoffee.Staff
             this.fieldsLayout.ColumnCount = 1;
             this.fieldsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             this.fieldsLayout.Controls.Add(this.titleLabel, 0, 0);
-            this.fieldsLayout.Controls.Add(this.descriptionLabel, 0, 1);
-            this.fieldsLayout.Controls.Add(this.emailLabel, 0, 2);
-            this.fieldsLayout.Controls.Add(this.emailFrame, 0, 3);
-            this.fieldsLayout.Controls.Add(this.passwordLabel, 0, 4);
-            this.fieldsLayout.Controls.Add(this.passwordFrame, 0, 5);
-            this.fieldsLayout.Controls.Add(this.signInButton, 0, 6);
-            this.fieldsLayout.Controls.Add(this.statusLabel, 0, 7);
+            this.fieldsLayout.Controls.Add(this.emailLabel, 0, 1);
+            this.fieldsLayout.Controls.Add(this.emailFrame, 0, 2);
+            this.fieldsLayout.Controls.Add(this.passwordLabel, 0, 3);
+            this.fieldsLayout.Controls.Add(this.passwordFrame, 0, 4);
+            this.fieldsLayout.Controls.Add(this.signInButton, 0, 5);
+            this.fieldsLayout.Controls.Add(this.statusLabel, 0, 6);
             this.fieldsLayout.Dock = DockStyle.Fill;
             this.fieldsLayout.Margin = new Padding(0);
             this.fieldsLayout.Name = "fieldsLayout";
-            this.fieldsLayout.RowCount = 8;
-            this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
-            this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 47F));
+            this.fieldsLayout.RowCount = 7;
+            this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56F));
             this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 23F));
             this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 53F));
             this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 23F));
@@ -120,12 +116,6 @@ namespace HienCoffee.Staff
             this.titleLabel.Name = "titleLabel";
             this.titleLabel.Text = "Đăng nhập nhân viên";
             this.titleLabel.TextAlign = ContentAlignment.MiddleLeft;
-
-            this.descriptionLabel.Dock = DockStyle.Fill;
-            this.descriptionLabel.ForeColor = Color.FromArgb(109, 96, 88);
-            this.descriptionLabel.Margin = new Padding(0, 2, 0, 0);
-            this.descriptionLabel.Name = "descriptionLabel";
-            this.descriptionLabel.Text = "Sử dụng tài khoản đã tạo cho bản SQL Server.";
 
             this.emailLabel.Dock = DockStyle.Fill;
             this.emailLabel.Font = new Font("Segoe UI", 10F, FontStyle.Bold);

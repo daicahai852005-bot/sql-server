@@ -96,25 +96,42 @@ try {
   await request("orders", { token: reopened.token, status: 401 });
   await change(adminId, "active", { active: false, revision: original.revision, requestKey: randomUUID() }, 409, "ACCOUNT_SELF_RESTRICTED");
   await change(adminId, "update", { name: original.name, email: original.email, role: "STAFF", revision: original.revision,
-    requestKey: randomUUID() }, 409, "ACCOUNT_SELF_RESTRICTED");
+    requestKey: randomUUID() }, 409, "ACCOUNT_ADMIN_PROTECTED");
 
   const events = await db.request().input("id", id).query(`
     SELECT action,metadata FROM dbo.audit_logs WHERE entity_id=@id AND entity=N'staff_accounts'`);
   assert.equal(events.recordset.length, 5);
   assert(!JSON.stringify(events.recordset).includes(employeePassword));
   assert(!JSON.stringify(events.recordset).includes(updatedPassword));
-  const newAdminEmail = "account-admin-edited-" + tag + "@hiencoffee.test";
-  const adminChange = await change(adminId, "update", {
-    name: original.name, email: newAdminEmail, role: "ADMIN", revision: original.revision, requestKey: randomUUID(),
+  await change(adminId, "update", {
+    name: "Tên thử sửa", email: "account-admin-edited-" + tag + "@hiencoffee.test", role: "ADMIN",
+    revision: original.revision, requestKey: randomUUID(),
+  }, 409, "ACCOUNT_ADMIN_PROTECTED");
+  await change(adminId, "password", {
+    password: newPassword(), revision: original.revision, requestKey: randomUUID(),
+  }, 409, "ACCOUNT_ADMIN_PROTECTED");
+  assert.deepEqual(await account(adminId), original);
+  const selfAdmin = await login(adminEmail, administratorPassword);
+  await request("logout", { token: selfAdmin.token, body: {} });
+
+  const current = await account(id);
+  await change(id, "update", {
+    name: current.name, email: current.email, role: "ADMIN", revision: current.revision, requestKey: randomUUID(),
   });
-  assert.equal(adminChange.reauthenticate, true);
+  const otherAdmin = await account(id);
+  assert.equal(otherAdmin.role, "ADMIN");
+  await change(id, "update", {
+    name: "Tên thử sửa", email: otherAdmin.email, role: "ADMIN", revision: otherAdmin.revision, requestKey: randomUUID(),
+  }, 409, "ACCOUNT_ADMIN_PROTECTED");
+  await change(id, "password", {
+    password: newPassword(), revision: otherAdmin.revision, requestKey: randomUUID(),
+  }, 409, "ACCOUNT_ADMIN_PROTECTED");
+  assert.deepEqual(await account(id), otherAdmin);
+  await change(id, "active", { active: false, revision: otherAdmin.revision, requestKey: randomUUID() });
+  assert.equal((await account(id)).active, false);
+  await request("logout", { token, body: {} });
   await request("accounts", { token, status: 401 });
-  await login(adminEmail, administratorPassword, 401);
-  const renamedAdmin = await login(newAdminEmail, administratorPassword);
-  await request("accounts", { token: renamedAdmin.token });
-  await request("logout", { token: renamedAdmin.token, body: {} });
-  await request("accounts", { token: renamedAdmin.token, status: 401 });
-  console.log("PASS account creation, update, source, reset, lock/unlock, logout, role checks, revision, replay and audit");
+  console.log("PASS staff account operations, admin profile protection, login, logout, roles, revision, replay and audit");
 } finally {
   try {
     for (const id of [...owned].reverse()) {

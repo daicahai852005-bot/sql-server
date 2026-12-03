@@ -142,12 +142,19 @@ namespace HienCoffee.Staff
             {
                 var system = AddGroup("Hệ thống");
                 accountsPage = AddPage(system, "Quản lý tài khoản", StaffAccountDirectory.Headers);
-                descriptions[accountsPage] = "Xem nguồn tạo, cấp tài khoản và phân vai trò cho nhân viên.";
+                descriptions[accountsPage] = "Thông tin quản trị viên ở chế độ chỉ đọc.";
                 accountDirectory = new StaffAccountDirectory(grids[accountsPage]);
                 AddAction(accountsPage, "Thêm tài khoản", () => EditAccount(false));
-                AddAction(accountsPage, "Sửa tài khoản", () => EditAccount(true));
-                AddAction(accountsPage, "Đặt lại mật khẩu", ResetAccountPassword);
-                AddAction(accountsPage, "Khóa / Mở khóa", ChangeAccountStatus);
+                var edit = AddAction(accountsPage, "Sửa tài khoản", () => EditAccount(true));
+                var reset = AddAction(accountsPage, "Đặt lại mật khẩu", ResetAccountPassword);
+                var changeStatus = AddAction(accountsPage, "Khóa / Mở khóa", ChangeAccountStatus);
+                edit.Enabled = reset.Enabled = changeStatus.Enabled = false;
+                accountDirectory.SelectionChanged += (sender, args) =>
+                {
+                    var selected = accountDirectory.Selection;
+                    edit.Enabled = reset.Enabled = selected != null && selected.Role != "ADMIN";
+                    changeStatus.Enabled = selected != null && !selected.Current;
+                };
                 AddPlaceholder(system, "Cài đặt", "accounts");
             }
 
@@ -457,15 +464,22 @@ namespace HienCoffee.Staff
         private SqlStaffAccount SelectedAccount() =>
             accountDirectory.Selection ?? throw new InvalidOperationException("Chọn một tài khoản trước khi tiếp tục.");
 
+        private SqlStaffAccount EditableAccount()
+        {
+            var account = SelectedAccount();
+            if (account.Role == "ADMIN") throw new InvalidOperationException("Thông tin quản trị viên ở chế độ chỉ đọc.");
+            return account;
+        }
+
         private Task EditAccount(bool existing)
         {
-            var account = existing ? SelectedAccount() : null;
+            var account = existing ? EditableAccount() : null;
             return SaveAccount(account, "update", StaffAccountDirectory.Edit(this, account));
         }
 
         private Task ResetAccountPassword()
         {
-            var account = SelectedAccount();
+            var account = EditableAccount();
             return SaveAccount(account, "password", StaffAccountDirectory.ResetPassword(this, account));
         }
 
@@ -619,12 +633,13 @@ namespace HienCoffee.Staff
             }
         }
 
-        private void AddAction(Panel page, string text, Func<Task> action)
+        private Button AddAction(Panel page, string text, Func<Task> action)
         {
             var bar = (FlowLayoutPanel)page.Controls.Find("tools", true)[0];
             var button = StaffStyle.ActionButton(text, bar.Controls.Count == 1);
             button.Click += async (sender, args) => await Run(action);
             bar.Controls.Add(button);
+            return button;
         }
 
         private async Task Run(Func<Task> action)

@@ -23,6 +23,7 @@ const messages: Record<string, string> = {
   ACCOUNT_NOT_FOUND: "Không tìm thấy tài khoản.", ACCOUNT_CHANGED: "Tài khoản vừa được cập nhật. Hãy tải lại danh sách.",
   ACCOUNT_EMAIL_IN_USE: "Email này đã được sử dụng.", ACCOUNT_BUSY: "Danh sách tài khoản đang được cập nhật. Hãy thử lại.",
   ACCOUNT_SELF_RESTRICTED: "Bạn không thể tự khóa hoặc bỏ quyền quản trị của tài khoản đang dùng.",
+  ACCOUNT_ADMIN_PROTECTED: "Thông tin quản trị viên ở chế độ chỉ đọc.",
   ACCOUNT_LAST_ADMIN: "Cần giữ ít nhất một quản trị viên đang hoạt động.",
   PRODUCT_NOT_FOUND: "Tên món chưa tồn tại hoặc trùng ở nhiều danh mục.", CATEGORY_NOT_FOUND: "Không tìm thấy danh mục.",
   STOCK_HELD: "Lượng kiểm đếm thấp hơn lượng đang giữ cho đơn.", UNIT_CHANGED: "Chọn đúng đơn vị cơ sở đã lưu.",

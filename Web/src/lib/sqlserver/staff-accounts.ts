@@ -87,6 +87,7 @@ export async function writeStaffAccount(staff: StaffIdentity, id: string | null,
 
     const [before] = id === null ? [] : await rows<Account>(db, accountSelect + " WHERE p.id=@id", { id });
     if (id !== null && !before) throw new SqlRule("ACCOUNT_NOT_FOUND");
+    if (before?.role === "ADMIN" && (editingDetails || writingPassword)) throw new SqlRule("ACCOUNT_ADMIN_PROTECTED");
     if (before && before.revision !== revision) throw new SqlRule("ACCOUNT_CHANGED");
     const target = before?.id ?? randomUUID();
     const nextRole = editingDetails && isEmployeeRole(role) ? role : before?.role ?? "STAFF";

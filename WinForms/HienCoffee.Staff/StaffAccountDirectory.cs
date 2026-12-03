@@ -48,7 +48,10 @@ namespace HienCoffee.Staff
             grid.Parent.Controls.Add(bar);
             search.TextChanged += (sender, args) => Render();
             status.SelectedIndexChanged += (sender, args) => Render();
+            grid.CurrentCellChanged += (sender, args) => SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
+
+        public event EventHandler SelectionChanged;
 
         public SqlStaffAccount Selection => grid.CurrentRow?.Tag as SqlStaffAccount;
 
@@ -76,6 +79,7 @@ namespace HienCoffee.Staff
                 row.Cells[1].ToolTipText = item.Email;
                 if (item.Id == previous) grid.CurrentCell = row.Cells[0];
             }
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public static Dictionary<string, object> Edit(IWin32Window owner, SqlStaffAccount account)
@@ -86,7 +90,7 @@ namespace HienCoffee.Staff
                 new SampleField("Email đăng nhập", account?.Email ?? "", 254),
                 new SampleField("Vai trò", Roles.FirstOrDefault(role => role.Key == (account?.Role ?? "STAFF")).Value)
                 {
-                    Choices = Roles.Select(role => role.Value).ToArray(), Locked = account?.Current == true
+                    Choices = Roles.Select(role => role.Value).ToArray()
                 }
             };
             if (account == null) fields.AddRange(PasswordFields());

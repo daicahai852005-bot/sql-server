@@ -14,7 +14,7 @@ WinForms mặc định gọi `http://127.0.0.1:3100/`. Nếu đổi cổng, đ�
 
 ## Quản lý tài khoản
 
-Đăng nhập bằng admin và mở **Hệ thống → Quản lý tài khoản** để thêm tài khoản, sửa họ tên, email hoặc vai trò, đặt lại mật khẩu và khóa hoặc mở khóa. Danh sách mặc định hiển thị tài khoản hoạt động. Chọn **Đã khóa** hoặc **Tất cả** để xem các tài khoản cũ. Cột **Nguồn tạo** ghi nơi tạo và người tạo khi có nhật ký. Các email kiểm thử cũ được đánh dấu theo mẫu đã dùng trong các kịch bản xác minh.
+Đăng nhập bằng admin và mở **Hệ thống → Quản lý tài khoản** để thêm tài khoản, quản lý thông tin nhân viên và khóa hoặc mở khóa tài khoản. Màn này hiển thị họ tên, email và vai trò của tài khoản admin ở chế độ chỉ đọc. Thao tác đặt lại mật khẩu dành cho tài khoản nhân viên. Danh sách mặc định hiển thị tài khoản hoạt động. Chọn **Đã khóa** hoặc **Tất cả** để xem các tài khoản cũ. Cột **Nguồn tạo** ghi nơi tạo và người tạo khi có nhật ký. Các email kiểm thử cũ được đánh dấu theo mẫu đã dùng trong các kịch bản xác minh.
 
 Admin và nhân viên dùng chung cửa sổ WinForms. API cấp danh sách phân hệ theo vai trò và kiểm quyền trên từng yêu cầu. Chỉ admin mở được toàn bộ mục quản lý, gồm cả quản lý tài khoản. Khi đổi email, vai trò, mật khẩu hoặc khóa tài khoản, các phiên hiện tại của tài khoản đó được thu hồi. Khóa tài khoản giữ liên kết với đơn hàng và chứng từ.
 

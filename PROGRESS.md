@@ -45,3 +45,8 @@
 - Cấp tài khoản, sửa tên, email và vai trò, đặt lại mật khẩu, khóa và mở khóa qua API. Dùng bảng audit hiện có để ghi nguồn tạo và lịch sử thay đổi. Giữ hồ sơ liên kết chứng từ, chặn admin tự khóa hoặc tự bỏ quyền và thu hồi phiên sau các thay đổi đăng nhập. Thêm nút Đăng xuất và dùng quyền đọc API hiện có để lọc thanh điều hướng theo vai trò.
 - Kiểm tra TypeScript, ESLint, production build Next.js và build Debug WinForms thành công. Kịch bản `node sqlserver/verify-accounts.mjs` xác minh tạo, sửa, đặt lại mật khẩu, khóa/mở khóa, đổi email admin, phân quyền, phiên hết hiệu lực, gửi lại đồng thời, từ chối lưu từ phiên bản cũ và audit trên SQL Server thật. Kịch bản dọn đúng các tài khoản do nó tạo.
 - Kiểm tra bằng WinForms Debug việc tạo tài khoản từ nút thật, trường mật khẩu được che, nguồn tạo hiển thị, tìm/lọc tài khoản, đăng xuất và thanh bên khi đăng nhập với vai trò STAFF.
+
+## Bảo vệ thông tin quản trị viên
+
+- 03/12/2026. Bỏ dòng giới thiệu bên dưới tiêu đề đăng nhập và thu gọn bố cục. Màn quản lý tắt hai nút sửa và đặt lại mật khẩu khi chọn admin. API từ chối hai thao tác này với mọi tài khoản mang vai trò ADMIN.
+- Build Debug WinForms, ESLint và production build Next.js kèm kiểm tra TypeScript thành công. Đăng nhập WinForms bằng tài khoản tạm, xác nhận dòng hướng dẫn đã bỏ, các nút của admin bị tắt và các nút tương ứng của nhân viên dùng được. Kiểm tra API trên SQL Server xác nhận chặn sửa và đặt lại mật khẩu của admin đang dùng và một admin khác, đồng thời kiểm tra hồi quy thao tác với tài khoản nhân viên.
