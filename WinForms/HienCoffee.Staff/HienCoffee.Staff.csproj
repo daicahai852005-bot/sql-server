@@ -68,16 +68,30 @@
     <None Include="Assets\login-coffee.jpg" />
     <Compile Include="PreviewOrder.cs" />
     <Compile Include="SqlStaffClient.cs" />
-    <Compile Include="SqlStaffForm.cs" />
-    <Compile Include="SqlStaffWorkspaces.cs" />
-    <Compile Include="SqlStaffWorkspaceDialogs.cs" />
+    <Compile Include="SqlStaffForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="SqlStaffWorkspaces.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="SqlStaffWorkspaceDialogs.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="StaffRecordView.cs" />
     <Compile Include="StaffDesktopStyle.cs" />
     <Compile Include="StaffAccountDirectory.cs" />
-    <Compile Include="StaffDashboardView.cs" />
-    <Compile Include="StaffOrderBoard.cs" />
-    <Compile Include="SqlOrderDetailForm.cs" />
-    <Compile Include="StaffFinanceWorkspace.cs" />
+    <Compile Include="StaffDashboardView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="StaffOrderBoard.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="SqlOrderDetailForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="StaffFinanceWorkspace.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <EmbeddedResource Include="Assets\staff-icons.png">
       <LogicalName>HienCoffee.Staff.Assets.staff-icons.png</LogicalName>
     </EmbeddedResource>
