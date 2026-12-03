@@ -28,6 +28,19 @@ Quick Tunnel cấp địa chỉ tạm thời và có thể đổi tên miền kh
 
 Admin và nhân viên dùng chung cửa sổ WinForms. API cấp danh sách phân hệ theo vai trò và kiểm quyền trên từng yêu cầu. Chỉ admin mở được toàn bộ mục quản lý, gồm cả quản lý tài khoản. Khi đổi email, vai trò, mật khẩu hoặc khóa tài khoản, các phiên hiện tại của tài khoản đó được thu hồi. Khóa tài khoản giữ liên kết với đơn hàng và chứng từ.
 
+Khi thêm tài khoản, chọn vai trò theo công việc trong **Hệ thống → Quản lý tài khoản**.
+
+| Vai trò | Quyền trong bản SQL Server |
+|---|---|
+| Quản trị viên | Toàn bộ phân hệ, gồm quản lý và phân quyền tài khoản. |
+| Quản lý ca | Bàn và QR, thực đơn và công thức, xem kho và báo cáo, hủy hoặc hoàn tiền, hoàn thành đơn sau phục vụ. |
+| Pha chế / Phục vụ | Xem đơn, món, tùy chọn và trạng thái thanh toán. Chuyển sang pha chế khi đủ điều kiện và xác nhận đã phục vụ. |
+| Thu ngân | Xem đơn và hóa đơn, ghi nhận tiền mặt khi khách đã yêu cầu. |
+| Nhân viên kho | Nhà cung cấp, nguyên liệu, phiếu nhập, kiểm kê, biến động kho và đối chiếu tồn. |
+| Kế toán | Hóa đơn, phiếu thu chi, chi phí, báo cáo tài chính và đối chiếu tồn kho. |
+
+Đơn đã phục vụ do quản lý ca hoặc admin hoàn thành để lập hóa đơn và ghi nhận doanh thu. Admin hoặc quản lý ca thực hiện hoàn tiền kèm lý do.
+
 ## Dữ liệu và chức năng của bản sao
 
 - Tạo các bảng nghiệp vụ trong SQL Server cùng tài khoản và phiên nhân viên cục bộ. Dữ liệu khởi tạo dùng seed của dự án. Mật khẩu nhân viên được băm và các mã phiên được kiểm tra quyền ở API.

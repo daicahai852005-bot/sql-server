@@ -2,8 +2,8 @@
 import "server-only";
 import type { EmployeeRole } from "@/lib/auth/employee";
 import { pool, rows } from "./db";
-import { financeRoles, stockRoles } from "./records";
-import { orderReaders } from "./staff";
+import { reportReaders } from "@/lib/accounting/model";
+import { canReadOrderAmounts, inventoryReportReaders, orderReaders } from "./staff-access";
 import { notArchived, operationalRows } from "./test-archive";
 
 type FinancialTotals = { revenue: string; cash: string; cost: string; grossProfit: string };
@@ -24,9 +24,9 @@ const actualEntries = `
     )`;
 
 export async function staffDashboard(role: EmployeeRole) {
-  const financeAllowed = (financeRoles as readonly EmployeeRole[]).includes(role);
-  const inventoryAllowed = (stockRoles as readonly EmployeeRole[]).includes(role);
-  const orderAllowed = (orderReaders as readonly EmployeeRole[]).includes(role);
+  const financeAllowed = reportReaders.some(reader => reader === role);
+  const inventoryAllowed = inventoryReportReaders.includes(role);
+  const orderAllowed = orderReaders.includes(role);
   const connection = await pool();
   const [totals, trends, workload, recent, lowStock] = await Promise.all([
     financeAllowed ? rows<FinancialTotals>(connection, `
@@ -75,6 +75,7 @@ export async function staffDashboard(role: EmployeeRole) {
   ]);
 
   return {
-    finance: totals[0] ?? null, trends, workload: workload[0] ?? null, recent, lowStock, inventoryAllowed,
+    finance: totals[0] ?? null, trends, workload: workload[0] ?? null, lowStock, inventoryAllowed,
+    recent: canReadOrderAmounts(role) ? recent : recent.map(({ code, table, status, createdAt }) => ({ code, table, status, createdAt })),
   };
 }

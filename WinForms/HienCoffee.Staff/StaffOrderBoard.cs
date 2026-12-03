@@ -46,6 +46,7 @@ namespace HienCoffee.Staff
         private bool audio;
         private readonly Func<SqlOrderRow, Task> openOrder;
         private readonly bool canManageOrders;
+        private readonly bool showOrderAmounts;
         private SqlOrderRow[] entries = new SqlOrderRow[0];
         private Func<SqlOrderRow, bool> matchesFilters = order => true;
         private bool oldestFirst;
@@ -66,9 +67,10 @@ namespace HienCoffee.Staff
             }
         }
 
-        public StaffOrderBoard(bool canManageOrders, Func<SqlOrderRow, Task> openOrder, Func<Task> refresh)
+        public StaffOrderBoard(string role, Func<SqlOrderRow, Task> openOrder, Func<Task> refresh)
         {
-            this.canManageOrders = canManageOrders;
+            canManageOrders = SqlOrderDetailForm.CanManageOrders(role);
+            showOrderAmounts = SqlOrderDetailForm.CanReadOrderAmounts(role);
             this.openOrder = openOrder;
             Dock = DockStyle.Fill;
             BackColor = StaffStyle.Paper;
@@ -362,8 +364,12 @@ namespace HienCoffee.Staff
 
             string paymentText = order.CashRequested && order.PaymentStatus == "UNPAID"
                 ? "Chờ thu tiền mặt" : SqlStaffForm.PaymentLabel(order.PaymentStatus);
-            if (order.SimulatedPayment) paymentText += " · Tiền mô phỏng";
-            var paymentCaption = StaffStyle.Caption(paymentText + "  ·  " + SqlDisplay.Amount(order.Total), 9F, false, StaffStyle.Accent);
+            if (showOrderAmounts)
+            {
+                if (order.SimulatedPayment) paymentText += " · Tiền mô phỏng";
+                paymentText += "  ·  " + SqlDisplay.Amount(order.Total);
+            }
+            var paymentCaption = StaffStyle.Caption(paymentText, 9F, false, StaffStyle.Accent);
             paymentCaption.AutoEllipsis = true;
             content.Controls.Add(paymentCaption, 0, 1);
             string quantity = order.Quantity > 0 ? order.Quantity + " ly  ·  " : "";

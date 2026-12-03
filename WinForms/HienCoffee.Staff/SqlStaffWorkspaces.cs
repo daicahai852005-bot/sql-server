@@ -236,7 +236,7 @@ namespace HienCoffee.Staff
             AddRecordWorkspace(group, "Công thức", "recipes-ui", "Định lượng trên một ly hoặc một phần topping, theo đơn vị cơ sở.",
                 "Chưa có món hoặc topping", 0, new[] { "Món hoặc topping", "Định lượng đang dùng" },
                 ProjectRows(row => new[] { row[0] + "\n" + row[1], row[2] }),
-                RowAction("Định lượng", row => EditRecipe(row.Source), row => CanReadStock));
+                RowAction("Định lượng", row => EditRecipe(row.Source), row => CanEditCatalog));
         }
 
         private void AddStockReport(TreeNode group)

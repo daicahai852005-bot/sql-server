@@ -12,7 +12,7 @@ namespace HienCoffee.Staff
     internal sealed partial class SqlStaffForm : Form
     {
         private readonly SqlStaffClient api;
-        private readonly StaffDashboardView overview = new StaffDashboardView();
+        private readonly StaffDashboardView overview;
         private readonly Label breadcrumb = StaffStyle.Caption("", 10F, true);
         private readonly Label description = StaffStyle.Caption("", 10F, false, StaffStyle.Muted);
         private readonly Dictionary<Panel, string> descriptions = new Dictionary<Panel, string>();
@@ -54,6 +54,7 @@ namespace HienCoffee.Staff
         public SqlStaffForm(SqlStaffClient client)
         {
             api = client ?? throw new ArgumentNullException(nameof(client));
+            overview = new StaffDashboardView(api.Staff.Role);
 
             Name = "SqlStaffForm";
             Text = "Hển Cà Phê — Quản lý SQL Server";
@@ -71,20 +72,26 @@ namespace HienCoffee.Staff
             pageTitles[dashboardPage] = "Tổng quan";
             dashboardPage.Controls.Add(overview);
 
-            var salesGroup = AddGroup("Bán hàng");
-            orderPage = AddWorkspacePage(salesGroup, "Đơn hàng", "Theo dõi và xử lý đơn tại quán.");
-            orderBoard = new StaffOrderBoard(SqlOrderDetailForm.CanMoveOrders(api.Staff.Role),
-                order => Run(() => ShowOrder(order)), () => Run(LoadSelectedPage));
-            orderPage.Controls.Add(orderBoard);
+            if (SqlOrderDetailForm.CanReadOrders(api.Staff.Role))
+            {
+                var salesGroup = AddGroup("Bán hàng");
+                orderPage = AddWorkspacePage(salesGroup, "Đơn hàng", "Theo dõi và xử lý đơn tại quán.");
+                orderBoard = new StaffOrderBoard(api.Staff.Role,
+                    order => Run(() => ShowOrder(order)), () => Run(LoadSelectedPage));
+                orderPage.Controls.Add(orderBoard);
 
-            tablePage = AddTablesWorkspace(salesGroup, false);
-            qrPage = AddTablesWorkspace(salesGroup, true);
+                if (CanEditCatalog)
+                {
+                    tablePage = AddTablesWorkspace(salesGroup, false);
+                    qrPage = AddTablesWorkspace(salesGroup, true);
+                }
+            }
 
             var menuGroup = AddGroup("Thực đơn");
             if (CanEditCatalog) AddCatalogWorkspaces(menuGroup);
             if (CanReadStock)
             {
-                AddRecipeWorkspace(menuGroup);
+                if (CanEditCatalog) AddRecipeWorkspace(menuGroup);
                 AddInventoryWorkspaces(AddGroup("Kho"));
             }
 
@@ -336,7 +343,7 @@ namespace HienCoffee.Staff
                     var page = (Panel)node.Tag;
                     string section = null;
                     if (page == orderPage) section = "orders";
-                    else if (page == tablePage || page == qrPage) section = CanEditCatalog ? "tables" : "";
+                    else if (page == tablePage || page == qrPage) section = "tables";
                     else if (page == accountsPage) section = "accounts";
                     else if (readPages.TryGetValue(page, out string key)) section = "records/" + key;
 
@@ -529,12 +536,12 @@ namespace HienCoffee.Staff
                 var result = await api.Get<SqlDashboard>("dashboard");
                 if (!IsDisposed) overview.Bind(result);
             }
-            else if (page == tablePage || page == qrPage)
+            else if (page != null && (page == tablePage || page == qrPage))
             {
                 var source = await api.Get<SqlTable[]>("tables");
                 if (!IsDisposed) BindTables(page, source);
             }
-            else if (page == orderPage)
+            else if (page != null && page == orderPage)
             {
                 var source = await api.Get<SqlOrderRow[]>("orders");
                 if (!IsDisposed) orderBoard.Bind(source);

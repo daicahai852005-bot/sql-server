@@ -15,26 +15,34 @@ namespace HienCoffee.Staff
         private readonly Label stock;
         private readonly Label tables;
         private readonly Label pending;
-        private readonly DataGridView recent = new DataGridView();
-        private readonly RevenueChart chart = new RevenueChart { Dock = DockStyle.Fill };
+        private readonly DataGridView recent;
+        private readonly RevenueChart chart;
 
-        public StaffDashboardView()
+        public StaffDashboardView(string role)
         {
             Dock = DockStyle.Fill;
             AutoScroll = true;
             BackColor = StaffStyle.Paper;
-            var metrics = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Margin = new Padding(0, 0, 0, 14) };
+            bool showFinance = SqlOrderDetailForm.CanManageOrders(role) || role == "ACCOUNTANT";
+            bool showOrders = SqlOrderDetailForm.CanReadOrders(role);
+            bool showInventory = showFinance || role == "WAREHOUSE";
+            var metricIndices = Enumerable.Range(0, values.Length).Where(index => index == 2 ? showOrders : showFinance).ToArray();
+            var metrics = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, ColumnCount = Math.Max(1, metricIndices.Length), RowCount = 1, Margin = new Padding(0, 0, 0, 14)
+            };
             var names = new[] { "Doanh thu ghi nhận", "Tiền thực thu", "Số đơn hàng", "Giá vốn hàng bán", "Lợi nhuận gộp" };
             var icons = new[] { "TrendingUp", "Banknote", "Receipt", "Package", "Wallet" };
             var descriptions = new[] { "Theo đơn đã hoàn thành", "Theo giao dịch xác nhận", "Trong phạm vi được phép xem",
                 "Theo đơn đã hoàn thành", "Doanh thu thuần trừ giá vốn" };
-            for (int i = 0; i < names.Length; i++)
+            for (int column = 0; column < metricIndices.Length; column++)
             {
-                bool first = i == 0;
-                metrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
+                int i = metricIndices[column];
+                bool first = column == 0;
+                metrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / metricIndices.Length));
                 var card = new StaffCard(first ? StaffStyle.Espresso : Color.White)
                 {
-                    Dock = DockStyle.Fill, Margin = new Padding(0, 0, i == 4 ? 0 : 9, 0),
+                    Dock = DockStyle.Fill, Margin = new Padding(0, 0, column == metricIndices.Length - 1 ? 0 : 9, 0),
                     Padding = new Padding(10, 8, 8, 8)
                 };
                 Color ink = first ? Color.White : StaffStyle.Espresso;
@@ -48,47 +56,69 @@ namespace HienCoffee.Staff
                 stack.Controls.Add(values[i], 0, 2);
                 stack.Controls.Add(StaffStyle.Caption(descriptions[i], 8F, false, first ? Color.FromArgb(248, 231, 218) : StaffStyle.Muted), 0, 3);
                 card.Controls.Add(stack);
-                metrics.Controls.Add(card, i, 0);
+                metrics.Controls.Add(card, column, 0);
             }
 
-            var columns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
-            columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
-            columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
-            var main = Stack(210);
-            var aside = Stack(134, 151);
-            main.Margin = new Padding(0, 0, 10, 0);
-            recent.Dock = DockStyle.Fill;
-            recent.ReadOnly = true;
-            recent.AllowUserToAddRows = false;
-            recent.AllowUserToDeleteRows = false;
-            recent.RowHeadersVisible = false;
-            recent.MultiSelect = false;
-            recent.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            recent.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
-            recent.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            recent.Columns.Add("code", "Mã đơn");
-            recent.Columns["code"].MinimumWidth = 160;
-            recent.Columns["code"].FillWeight = 150F;
-            recent.Columns.Add("status", "Trạng thái");
-            recent.Columns.Add("total", "Tổng tiền");
-            StaffStyle.StyleGrid(recent);
-            main.Controls.Add(Section("Doanh thu theo thời gian", chart, "7 ngày gần nhất · Sau giảm trừ"), 0, 0);
-            main.Controls.Add(Section("Đơn gần đây", recent), 0, 1);
+            bool hasMain = showFinance || showOrders;
+            var columns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = hasMain ? 2 : 1, RowCount = 1, Margin = new Padding(0) };
+            columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, hasMain ? 66F : 100F));
+            if (hasMain) columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
+            var aside = showInventory && showOrders ? Stack(134, 151) : showOrders ? Stack(151) : Stack();
+            if (hasMain)
+            {
+                var main = showFinance && showOrders ? Stack(210) : Stack();
+                main.Margin = new Padding(0, 0, 10, 0);
+                if (showFinance)
+                {
+                    chart = new RevenueChart { Dock = DockStyle.Fill };
+                    main.Controls.Add(Section("Doanh thu theo thời gian", chart, "7 ngày gần nhất · Sau giảm trừ"), 0, 0);
+                }
+                if (showOrders)
+                {
+                    recent = CreateRecentGrid(role);
+                    main.Controls.Add(Section("Đơn gần đây", recent), 0, showFinance ? 1 : 0);
+                }
+                columns.Controls.Add(main, 0, 0);
+            }
 
-            stock = StaffStyle.Caption("Đang tải…", 9F, false, StaffStyle.Muted);
-            tables = StaffStyle.Caption("Đang tải…", 9F, false, StaffStyle.Muted);
-            pending = StaffStyle.Caption("Đang tải…", 9F, false, StaffStyle.Muted);
-            aside.Controls.Add(Section("Cảnh báo tồn kho", stock), 0, 0);
-            aside.Controls.Add(Section("Đơn đang xử lý", pending), 0, 1);
-            aside.Controls.Add(Section("Trạng thái bàn", tables), 0, 2);
+            if (showInventory)
+            {
+                stock = StaffStyle.Caption("Đang tải…", 9F, false, StaffStyle.Muted);
+                aside.Controls.Add(Section("Cảnh báo tồn kho", stock), 0, 0);
+            }
+            if (showOrders)
+            {
+                tables = StaffStyle.Caption("Đang tải…", 9F, false, StaffStyle.Muted);
+                pending = StaffStyle.Caption("Đang tải…", 9F, false, StaffStyle.Muted);
+                int firstOrderRow = showInventory ? 1 : 0;
+                aside.Controls.Add(Section("Đơn đang xử lý", pending), 0, firstOrderRow);
+                aside.Controls.Add(Section("Trạng thái bàn", tables), 0, firstOrderRow + 1);
+            }
 
-            columns.Controls.Add(main, 0, 0);
-            columns.Controls.Add(aside, 1, 0);
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 137F));
+            columns.Controls.Add(aside, hasMain ? 1 : 0, 0);
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, metricIndices.Length > 0 ? 137F : 0F));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             layout.Controls.Add(metrics, 0, 0);
             layout.Controls.Add(columns, 0, 1);
             Controls.Add(layout);
+        }
+
+        private static DataGridView CreateRecentGrid(string role)
+        {
+            var grid = new DataGridView
+            {
+                Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
+                RowHeadersVisible = false, MultiSelect = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells, SelectionMode = DataGridViewSelectionMode.FullRowSelect
+            };
+            grid.Columns.Add("code", "Mã đơn");
+            grid.Columns["code"].MinimumWidth = 160;
+            grid.Columns["code"].FillWeight = 150F;
+            grid.Columns.Add("status", "Trạng thái");
+            grid.Columns.Add("total", "Tổng tiền");
+            grid.Columns["total"].Visible = SqlOrderDetailForm.CanReadOrderAmounts(role);
+            StaffStyle.StyleGrid(grid);
+            return grid;
         }
 
         private static TableLayoutPanel Stack(params int[] fixedRows)
@@ -112,32 +142,37 @@ namespace HienCoffee.Staff
 
         public void Bind(SqlDashboard result)
         {
-            values[0].Text = SqlDisplay.Amount(result.Finance?.Revenue);
-            values[1].Text = SqlDisplay.Amount(result.Finance?.Cash);
-            values[2].Text = result.Workload?.OrderCount ?? "—";
-            values[3].Text = SqlDisplay.Amount(result.Finance?.Cost);
-            values[4].Text = SqlDisplay.Amount(result.Finance?.GrossProfit);
-            chart.Trend = result.Trends;
-            chart.Invalidate();
-
-            recent.Rows.Clear();
-            foreach (var order in result.Recent)
+            var metrics = new[] { SqlDisplay.Amount(result.Finance?.Revenue), SqlDisplay.Amount(result.Finance?.Cash),
+                result.Workload?.OrderCount ?? "—", SqlDisplay.Amount(result.Finance?.Cost), SqlDisplay.Amount(result.Finance?.GrossProfit) };
+            for (int index = 0; index < values.Length; index++)
+                if (values[index] != null) values[index].Text = metrics[index];
+            if (chart != null)
             {
-                recent.Rows.Add(order.Code + Environment.NewLine + (order.Table ?? "POS"), SqlStaffForm.OrderLabel(order.Status), SqlDisplay.Amount(order.Total));
+                chart.Trend = result.Trends;
+                chart.Invalidate();
             }
-            if (result.Recent.Length == 0)
-                recent.Rows.Add(result.Workload == null ? "Không có quyền xem" : "Chưa có đơn");
-            recent.ClearSelection();
+            if (recent != null)
+            {
+                recent.Rows.Clear();
+                foreach (var order in result.Recent)
+                {
+                    recent.Rows.Add(order.Code + Environment.NewLine + (order.Table ?? "POS"),
+                        SqlStaffForm.OrderLabel(order.Status), recent.Columns["total"].Visible ? SqlDisplay.Amount(order.Total) : "");
+                }
+                if (result.Recent.Length == 0)
+                    recent.Rows.Add(result.Workload == null ? "Không có quyền xem" : "Chưa có đơn");
+                recent.ClearSelection();
+            }
 
-            stock.Text = !result.InventoryAllowed ? "Không có quyền xem tồn kho." :
+            if (stock != null) stock.Text = !result.InventoryAllowed ? "Không có quyền xem tồn kho." :
                 result.LowStock.Length == 0 ? "Tồn kho đang trên ngưỡng cảnh báo." :
                 string.Join(Environment.NewLine, result.LowStock.Select(item => item.Name + " · " +
                     decimal.Parse(item.Available, CultureInfo.InvariantCulture).ToString("0.######", PreviewOrder.Vietnamese) + " " + item.Unit));
             var work = result.Workload;
-            tables.Text = work == null ? "Không có quyền xem." :
+            if (tables != null) tables.Text = work == null ? "Không có quyền xem." :
                 work.ActiveTables + " bàn hoạt động" + Environment.NewLine +
                 work.OpenSessions + " phiên QR đang mở" + Environment.NewLine + work.BusyTables + " bàn có đơn đang xử lý";
-            pending.Text = work == null ? "Không có quyền xem." :
+            if (pending != null) pending.Text = work == null ? "Không có quyền xem." :
                 string.Join(Environment.NewLine, new[]
                 {
                     "Chờ tiếp nhận · " + work.Pending, "Đang pha chế · " + work.Preparing, "Đã phục vụ · " + work.Served

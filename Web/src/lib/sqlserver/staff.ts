@@ -4,6 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 import type { DiningTable } from "@/lib/catalog/types";
 import type { CustomerOrder } from "@/lib/ordering/model";
 import type { StaffIdentity } from "./staff-auth";
+import type { EmployeeRole } from "@/lib/auth/employee";
+import { canReadOrderAmounts, canTransitionStaffOrder } from "./staff-access";
 import { qrDestination } from "@/lib/catalog/admin";
 import { pool, rows, SqlRule, transaction } from "./db";
 import { paymentTotals, readSqlOrder, releaseSqlHolds } from "./orders";
@@ -12,10 +14,6 @@ import { operationalRows } from "./test-archive";
 type Table = Pick<DiningTable, "id" | "code" | "active">;
 type SessionRow = { id: string; valid: boolean };
 type SqlOrder = Pick<CustomerOrder, "id" | "code" | "status" | "total"> & { cashRequestedAt: string | null; expired: boolean };
-export const orderReaders = ["ADMIN", "MANAGER", "STAFF", "CASHIER"] as const;
-export const orderOperators = ["ADMIN", "MANAGER", "STAFF"] as const;
-export const tableOperators = ["ADMIN", "MANAGER"] as const;
-export const paymentOperators = ["ADMIN", "MANAGER", "CASHIER"] as const;
 
 export async function staffTables() {
   return rows<DiningTable>(await pool(), `
@@ -62,9 +60,12 @@ export async function editSqlSession(staff: StaffIdentity, tableId: string, expe
   });
 }
 
-export async function staffOrders() {
+export async function staffOrders(role: EmployeeRole) {
   await releaseSqlHolds();
-  return rows<{ id: string; code: string; table: string; status: string; total: string; createdAt: string; cashRequested: boolean; quantity: number }>(
+  const orders = await rows<{
+    id: string; code: string; table: string; status: string; total: string; createdAt: string;
+    cashRequested: boolean; quantity: number; simulatedPayment: boolean; paymentStatus: string;
+  }>(
     await pool(), `
     SELECT CONVERT(varchar(36),o.id) id,o.code,o.table_code_snapshot [table],o.status,
       CONVERT(varchar(24),o.total) total,CONVERT(varchar(35),o.created_at,127) createdAt,
@@ -76,6 +77,9 @@ export async function staffOrders() {
            WHEN EXISTS(SELECT 1 FROM dbo.payments p WHERE p.order_id=o.id AND p.status='CONFIRMED' AND p.kind='CHARGE') THEN 'PAID'
            ELSE 'UNPAID' END paymentStatus
     FROM ${operationalRows("orders")} o WHERE o.source=N'QR' ORDER BY o.created_at DESC,o.code`);
+  if (canReadOrderAmounts(role)) return orders;
+  return orders.map(({ id, code, table, status, createdAt, quantity, paymentStatus }) =>
+    ({ id, code, table, status, createdAt, quantity, paymentStatus }));
 }
 
 export async function lockedOrder(db: Parameters<typeof readSqlOrder>[0], id: string) {
@@ -115,6 +119,7 @@ export async function startSqlPreparation(db: Parameters<typeof readSqlOrder>[0]
 }
 
 export async function transitionSqlOrder(staff: StaffIdentity, id: string, expected: string, target: string, reason: string) {
+  if (!canTransitionStaffOrder(staff.role, target)) throw new SqlRule("FORBIDDEN");
   await releaseSqlHolds();
   return transaction(async (db) => {
     const order = await lockedOrder(db, id);

@@ -12,7 +12,8 @@ import { staffFinance } from "@/lib/sqlserver/staff-finance";
 import { writeSqlRecord } from "@/lib/sqlserver/manage";
 import { readSqlOrder } from "@/lib/sqlserver/orders";
 import { refundSqlOrder, staffSqlCash } from "@/lib/sqlserver/payments";
-import { editSqlSession, orderOperators, orderReaders, paymentOperators, staffOrders, staffTables, tableOperators, transitionSqlOrder } from "@/lib/sqlserver/staff";
+import { editSqlSession, staffOrders, staffTables, transitionSqlOrder } from "@/lib/sqlserver/staff";
+import { orderReaders, orderSupervisors, staffOrderDetail } from "@/lib/sqlserver/staff-access";
 
 type Route = { params: Promise<{ path: string[] }> };
 const noStore = { "Cache-Control": "private, no-store" };
@@ -88,11 +89,14 @@ export async function GET(request: NextRequest, { params }: Route) {
     if (section === "finance" && id) return data(await staffFinance(id, request.nextUrl.searchParams, staff.role));
     if (section === "accounts" && !id) return data(await staffAccounts(staff));
     if (section === "dashboard" && !id) return data(await staffDashboard(staff.role));
-    if (section === "tables" || section === "orders") {
-      if (!(orderReaders as readonly string[]).includes(staff.role)) return error(403, "FORBIDDEN", "Bạn chưa có quyền truy cập.");
-      if (!id && section === "tables") return data(await staffTables());
-      if (!id) return data(await staffOrders());
-      if (section === "orders" && isUuid(id)) return data(await readSqlOrder(await pool(), id));
+    if (section === "tables" && !id) {
+      if (!orderSupervisors.includes(staff.role)) throw new SqlRule("FORBIDDEN");
+      return data(await staffTables());
+    }
+    if (section === "orders") {
+      if (!orderReaders.includes(staff.role)) throw new SqlRule("FORBIDDEN");
+      if (!id) return data(await staffOrders(staff.role));
+      if (isUuid(id)) return data(staffOrderDetail(staff.role, await readSqlOrder(await pool(), id)));
     }
     return error(404, "NOT_FOUND", "Không tìm thấy chức năng.");
   } catch (reason) { return handleFailure(reason); }
@@ -120,7 +124,8 @@ export async function POST(request: NextRequest, { params }: Route) {
       const staff = await loginStaff(email, password);
       if (!staff) return error(401, "UNAUTHENTICATED", "Email hoặc mật khẩu không đúng.");
       const sections = staffReadableRecords(staff.role);
-      if ((orderReaders as readonly string[]).includes(staff.role)) sections.push("orders", "tables");
+      if (orderReaders.includes(staff.role)) sections.push("orders");
+      if (orderSupervisors.includes(staff.role)) sections.push("tables");
       if (staff.role === "ADMIN") sections.push("accounts");
       return data({ ...staff, sections });
     }
@@ -140,27 +145,23 @@ export async function POST(request: NextRequest, { params }: Route) {
     if (section === "manage" && id && !action) return data(await writeSqlRecord(id, staff, body));
     if (!isUuid(id)) return error(400, "INVALID_INPUT", "Mã không hợp lệ.");
     if (section === "tables" && action === "session") {
-      if (!(tableOperators as readonly string[]).includes(staff.role)) return error(403, "FORBIDDEN", "Bạn chưa có quyền đổi phiên.");
+      if (!orderSupervisors.includes(staff.role)) return error(403, "FORBIDDEN", "Bạn chưa có quyền đổi phiên.");
       const { expected, intent } = body;
       if ((expected === null || isUuid(expected)) && (intent === "open" || intent === "rotate" || intent === "close"))
         return data(await editSqlSession(staff, id, expected, intent));
     }
     if (section === "orders" && action === "transition") {
-      if (!(orderOperators as readonly string[]).includes(staff.role)) return error(403, "FORBIDDEN", "Bạn chưa có quyền xử lý đơn.");
       const { expected, target, reason } = body;
       if (typeof expected === "string" && typeof target === "string" && typeof reason === "string" && reason.length <= 250)
-        return data(await transitionSqlOrder(staff, id, expected, target, reason.trim()));
+        return data(staffOrderDetail(staff.role, await transitionSqlOrder(staff, id, expected, target, reason.trim())));
     }
     if (section === "orders" && action === "cash" && isUuid(body.key) && body.confirmed === true) {
-      if (!(paymentOperators as readonly string[]).includes(staff.role)) return error(403, "FORBIDDEN", "Bạn chưa có quyền thu tiền.");
       return data(await staffSqlCash(staff, id, body.key));
     }
     if (section === "orders" && action === "refund" && isUuid(body.key) && body.confirmed === true) {
       const { reason, cancel, amount } = body;
       if (typeof cancel !== "boolean" || typeof reason !== "string" || !reason.trim() || reason.length > 250 ||
         typeof amount !== "string" || !/^\d{1,16}$/.test(amount)) return error(400, "INVALID_INPUT", "Thông tin hoàn tiền không hợp lệ.");
-      const allowed = cancel ? tableOperators : paymentOperators;
-      if (!(allowed as readonly string[]).includes(staff.role)) return error(403, "FORBIDDEN", "Bạn chưa có quyền hoàn tiền.");
       return data(await refundSqlOrder(staff, id, body.key, BigInt(amount).toString(), reason.trim(), cancel));
     }
     return error(400, "INVALID_INPUT", "Dữ liệu thao tác chưa hợp lệ.");

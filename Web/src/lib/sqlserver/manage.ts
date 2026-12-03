@@ -2,7 +2,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { isUuid } from "@/lib/ordering/model";
-import { isBusinessDate } from "@/lib/accounting/model";
+import { accountingOperators, isBusinessDate } from "@/lib/accounting/model";
+import { orderSupervisors, stockOperators } from "./staff-access";
 import type { StaffIdentity } from "./staff-auth";
 import { rows, SqlRule, transaction } from "./db";
 import { sqlMenuPhoto } from "./menu-image";
@@ -38,14 +39,13 @@ function reference(input: Record<string, unknown>, key: string) {
 }
 
 const catalogKeys = ["categories", "menu", "options", "tables"];
-const stockKeys = ["suppliers", "inventory", "stock-count", "purchase-draft", "purchase-post", "purchase-cancel", "recipes"];
+const stockKeys = ["suppliers", "inventory", "stock-count", "purchase-draft", "purchase-post", "purchase-cancel"];
 const financeKeys = ["expense", "disbursement"];
-const contains = (set: string[], role: string) => set.includes(role);
 
 export async function writeSqlRecord(key: string, staff: StaffIdentity, input: Record<string, unknown>) {
-  const permitted = catalogKeys.includes(key) ? contains(["ADMIN", "MANAGER"], staff.role) :
-    stockKeys.includes(key) ? (contains(["ADMIN", "WAREHOUSE"], staff.role) || (key === "recipes" && staff.role === "MANAGER")) :
-    financeKeys.includes(key) ? contains(["ADMIN", "ACCOUNTANT"], staff.role) : false;
+  const permitted = catalogKeys.includes(key) || key === "recipes" ? orderSupervisors.includes(staff.role) :
+    stockKeys.includes(key) ? stockOperators.includes(staff.role) :
+    financeKeys.includes(key) && accountingOperators.some(operator => operator === staff.role);
   if (!permitted) throw new SqlRule("FORBIDDEN");
   if (!isUuid(input.requestKey)) throw new SqlRule("INVALID_INPUT");
   const requestKey = input.requestKey;

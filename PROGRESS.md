@@ -130,3 +130,8 @@
 - 04/12/2026. Đổi thương hiệu hiển thị trong WinForms và web, gồm đăng nhập, tên cửa sổ, trang khách, tiêu đề trình duyệt, thẻ QR, tên tệp tải xuống và nội dung QR mô phỏng.
 - Build Debug WinForms, production build Next.js kèm kiểm tra TypeScript, ESLint và kiểm tra gateway đạt. Xác nhận tên mới ở màn đăng nhập, cửa sổ quản lý, thẻ QR WinForms và năm trang khách ở kích thước iPhone 13. Playwright Phase 4.1 và Phase 5 đạt 12/12.
 - Địa chỉ QR công khai hiện trả HTTP 200 với tiêu đề của bản đang chạy trước lần đổi tên. Lượt này cập nhật mã nguồn và bản build WinForms.
+
+## Phân quyền nhân viên WinForms và SQL Server
+
+- 04/12/2026. Áp dụng sáu vai trò Admin, Quản lý ca, Pha chế/Phục vụ, Thu ngân, Nhân viên kho và Kế toán cho điều hướng, thao tác và API. Admin quản lý tài khoản. Quản lý ca hoàn thành đơn và xử lý hủy hoặc hoàn tiền. Thu ngân xác nhận tiền mặt. Pha chế cập nhật đến Đã phục vụ và đọc món, tùy chọn, ghi chú, trạng thái thanh toán. API bỏ số tiền, phiếu và hóa đơn khỏi danh sách, chi tiết và phản hồi chuyển bước cho vai trò Pha chế.
+- Build WinForms Debug và production build Next.js trên bản cô lập đã đạt, kèm kiểm tra TypeScript, ESLint phần mã nguồn và gateway. Kiểm tra WinForms đủ sáu vai trò, đối chiếu quyền đọc/ghi API, thử luồng QR và xác nhận tiền mặt đến hóa đơn rồi hoàn tiền. Dùng hồ sơ và phiên trong database thử với 0 tài khoản đăng nhập, không phát sinh tài khoản trong database đang dùng.

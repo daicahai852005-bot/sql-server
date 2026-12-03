@@ -3,13 +3,13 @@ import "server-only";
 import { isUuid } from "@/lib/ordering/model";
 import type { EmployeeRole } from "@/lib/auth/employee";
 import { pool, rows, SqlRule } from "./db";
-import { financeRoles, stockRoles } from "./records";
+import { invoiceReaders } from "@/lib/accounting/model";
+import { orderSupervisors, stockReaders } from "./staff-access";
 import { readSqlOrder } from "./orders";
 
 export async function staffWorkspace(kind: string, reference: string, role: EmployeeRole, params: URLSearchParams) {
-  const catalog = role === "ADMIN" || role === "MANAGER";
-  const stock = (stockRoles as readonly string[]).includes(role);
-  const finance = (financeRoles as readonly string[]).includes(role);
+  const catalog = orderSupervisors.includes(role);
+  const stock = stockReaders.includes(role);
   const db = await pool();
 
   if (kind === "product") {
@@ -28,7 +28,7 @@ export async function staffWorkspace(kind: string, reference: string, role: Empl
   }
 
   if (kind === "recipe") {
-    if (!stock) throw new SqlRule("FORBIDDEN");
+    if (!catalog) throw new SqlRule("FORBIDDEN");
     const variant = params.get("variant") || null, topping = params.get("kind") === "topping";
     if (!isUuid(reference) || (variant !== null && !isUuid(variant))) throw new SqlRule("INVALID_INPUT");
     const [recipe] = topping ? [] : await rows<{ id: string; version: string }>(db, `
@@ -62,7 +62,7 @@ export async function staffWorkspace(kind: string, reference: string, role: Empl
   }
 
   if (kind === "invoice") {
-    if (!finance) throw new SqlRule("FORBIDDEN");
+    if (!invoiceReaders.some(reader => reader === role)) throw new SqlRule("FORBIDDEN");
     if (!reference || reference.length > 160) throw new SqlRule("INVALID_INPUT");
     const [found] = await rows<{ orderId: string; id: string }>(db, `
       SELECT CONVERT(varchar(36),id) id,CONVERT(varchar(36),order_id) orderId FROM dbo.invoices WHERE code=@code`, { code: reference });

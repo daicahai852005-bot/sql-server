@@ -12,11 +12,11 @@ namespace HienCoffee.Staff
 
         private static readonly KeyValuePair<string, string>[] Roles =
         {
-            new KeyValuePair<string, string>("STAFF", "Nhân viên bán hàng / pha chế"),
+            new KeyValuePair<string, string>("STAFF", "Pha chế / Phục vụ"),
             new KeyValuePair<string, string>("CASHIER", "Thu ngân"),
             new KeyValuePair<string, string>("WAREHOUSE", "Nhân viên kho"),
             new KeyValuePair<string, string>("ACCOUNTANT", "Kế toán"),
-            new KeyValuePair<string, string>("MANAGER", "Quản lý"),
+            new KeyValuePair<string, string>("MANAGER", "Quản lý ca"),
             new KeyValuePair<string, string>("ADMIN", "Quản trị viên")
         };
 

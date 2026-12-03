@@ -1,16 +1,16 @@
 
 import "server-only";
 import type { EmployeeRole } from "@/lib/auth/employee";
+import { accountingOperators, invoiceReaders, reportReaders } from "@/lib/accounting/model";
+import { inventoryReportReaders, orderSupervisors, stockReaders } from "./staff-access";
 import { pool, rows, SqlRule } from "./db";
 import { notArchived, operationalRows } from "./test-archive";
 
-type ReadPage = { columns: string[]; sql: string; roles?: readonly EmployeeRole[] };
-const menuRoles = ["ADMIN", "MANAGER", "STAFF", "CASHIER", "WAREHOUSE"] as const;
-export const stockRoles = ["ADMIN", "MANAGER", "WAREHOUSE", "ACCOUNTANT"] as const;
-export const financeRoles = ["ADMIN", "MANAGER", "ACCOUNTANT", "CASHIER"] as const;
+type ReadPage = { columns: string[]; sql: string; roles: readonly EmployeeRole[] };
 
 const pages: Record<string, ReadPage> = {
   dashboard: {
+    roles: orderSupervisors,
     columns: ["Chỉ số", "Giá trị"],
     sql: `SELECT TOP(10) x.label,CONVERT(varchar(24),x.value) FROM (VALUES
       (1,N'Đơn đang xử lý',(SELECT COUNT_BIG(*) FROM dbo.orders WHERE status IN ('PENDING','ACCEPTED','PREPARING','READY','SERVED'))),
@@ -20,7 +20,7 @@ const pages: Record<string, ReadPage> = {
       ) x(position,label,value) ORDER BY x.position`,
   },
   reconciliation: {
-    roles: stockRoles,
+    roles: inventoryReportReaders,
     columns: ["Mã", "Nguyên liệu", "Theo sổ", "Tồn thực tế", "Theo đơn", "Đang giữ", "Đối chiếu"],
     sql: `SELECT TOP(300) i.code,i.name,CONVERT(varchar(24),m.qty),CONVERT(varchar(24),i.on_hand),
       CONVERT(varchar(24),r.qty),CONVERT(varchar(24),i.reserved),
@@ -31,18 +31,18 @@ const pages: Record<string, ReadPage> = {
       ORDER BY i.name`,
   },
   categories: {
-    roles: menuRoles, columns: ["Tên danh mục", "Trạng thái"],
+    roles: orderSupervisors, columns: ["Tên danh mục", "Trạng thái"],
     sql: "SELECT TOP(200) name,CASE WHEN active=1 THEN N'Hoạt động' ELSE N'Ngừng' END FROM dbo.categories ORDER BY name",
   },
   menu: {
-    roles: menuRoles,
+    roles: orderSupervisors,
     columns: ["Danh mục", "Đồ uống", "Giá bán (₫)", "Trạng thái", "Mô tả", "Mã nội bộ"],
     sql: `SELECT TOP(200) c.name,p.name,CONVERT(varchar(24),p.base_price),
       CASE WHEN p.active=0 THEN N'Ngừng' WHEN p.available=0 THEN N'Tạm hết' ELSE N'Đang phục vụ' END,p.description,CONVERT(varchar(36),p.id)
       FROM dbo.products p JOIN dbo.categories c ON c.id=p.category_id ORDER BY c.name,p.name`,
   },
   options: {
-    roles: menuRoles,
+    roles: orderSupervisors,
     columns: ["Loại", "Món", "Tên", "Phụ thu (₫)", "Trạng thái", "Mã đồ uống"],
     sql: `SELECT TOP(500) result.kind,result.product,result.name,result.price,result.status,result.productId
       FROM (
@@ -56,7 +56,7 @@ const pages: Record<string, ReadPage> = {
       ) result ORDER BY result.kind,result.product,result.name`,
   },
   recipes: {
-    roles: stockRoles,
+    roles: orderSupervisors,
     columns: ["Món", "Kích cỡ", "Phiên bản", "Nguyên liệu", "Định lượng", "Đơn vị"],
     sql: `SELECT TOP(300) p.name,COALESCE(v.name,N'Mặc định'),CONVERT(varchar(12),r.version),
       i.name,CONVERT(varchar(24),ri.quantity),i.unit
@@ -66,7 +66,7 @@ const pages: Record<string, ReadPage> = {
       WHERE r.active=1 ORDER BY p.name,v.name,i.name`,
   },
   "recipes-ui": {
-    roles: stockRoles,
+    roles: orderSupervisors,
     columns: ["Tên", "Phân loại", "Định lượng", "Mã nội bộ", "Mã kích cỡ", "Loại"],
     sql: `SELECT TOP(400) a.name,a.variant+CASE WHEN a.version IS NULL THEN N'' ELSE N' · v'+CONVERT(nvarchar(12),a.version) END,
       COALESCE(x.quantities,N'Chưa có định lượng'),CONVERT(varchar(36),a.target),CONVERT(varchar(36),a.size),a.kind
@@ -87,7 +87,7 @@ const pages: Record<string, ReadPage> = {
       ) x ORDER BY a.name,a.kind,a.variant`,
   },
   "inventory-report-ui": {
-    roles: stockRoles,
+    roles: inventoryReportReaders,
     columns: ["Mã","Nguyên liệu","Đơn vị","Nhập","Xuất","Điều chỉnh","Tồn theo sổ","Tồn thực tế","Đang giữ","Theo đơn","Khả dụng","Giá trị tồn","Đối chiếu"],
     sql: `SELECT TOP(400) i.code,i.name,i.unit,CONVERT(varchar(26),m.received),CONVERT(varchar(26),m.issued),
       CONVERT(varchar(26),m.adjusted),CONVERT(varchar(26),m.ledger),CONVERT(varchar(26),i.on_hand),
@@ -103,27 +103,27 @@ const pages: Record<string, ReadPage> = {
       ORDER BY i.name,i.code`,
   },
   inventory: {
-    roles: stockRoles,
+    roles: stockReaders,
     columns: ["Mã", "Nguyên liệu", "Đơn vị", "Tồn thực tế", "Đang giữ", "Khả dụng", "Bình quân (₫)", "Ngưỡng", "Trạng thái"],
     sql: `SELECT TOP(300) code,name,unit,CONVERT(varchar(24),on_hand),CONVERT(varchar(24),reserved),
       CONVERT(varchar(24),on_hand-reserved),CONVERT(varchar(24),avg_cost),CONVERT(varchar(24),reorder_level),
       CASE WHEN active=1 THEN N'Hoạt động' ELSE N'Ngừng' END FROM ${operationalRows("ingredients")} i ORDER BY name`,
   },
   suppliers: {
-    roles: stockRoles,
+    roles: stockReaders,
     columns: ["Mã", "Nhà cung cấp", "Điện thoại", "Địa chỉ", "Trạng thái"],
     sql: `SELECT TOP(300) code,name,phone,address,CASE WHEN active=1 THEN N'Hoạt động' ELSE N'Ngừng' END
       FROM ${operationalRows("suppliers")} s ORDER BY name`,
   },
   purchases: {
-    roles: stockRoles,
+    roles: stockReaders,
     columns: ["Mã phiếu", "Nhà cung cấp", "Trạng thái", "Tổng tiền (₫)", "Thời điểm ghi sổ"],
     sql: `SELECT TOP(300) r.code,COALESCE(r.supplier_name_snapshot,s.name),r.status,CONVERT(varchar(24),r.total),
       CONVERT(varchar(35),r.posted_at,127) FROM ${operationalRows("purchase_receipts")} r JOIN dbo.suppliers s ON s.id=r.supplier_id
       ORDER BY r.created_at DESC,r.code`,
   },
   movements: {
-    roles: stockRoles,
+    roles: stockReaders,
     columns: ["Nguồn", "Nguyên liệu", "Loại", "Lượng", "Đơn giá (₫)", "Thành tiền (₫)", "Thời điểm",
       "Đơn vị", "Lý do", "Người ghi", "Mã phiếu nhập", "Mã biến động", "Mã nguyên liệu"],
     sql: `SELECT TOP(300) COALESCE(o.code,r.code,m.event_key),i.name,m.type,CONVERT(varchar(24),m.qty_signed),
@@ -137,7 +137,7 @@ const pages: Record<string, ReadPage> = {
       ORDER BY m.posted_at DESC,m.id`,
   },
   invoices: {
-    roles: financeRoles,
+    roles: invoiceReaders,
     columns: ["Mã hóa đơn", "Mã đơn", "Tổng tiền (₫)", "Giảm trừ (₫)", "Thời điểm"],
     sql: `SELECT TOP(300) f.code,o.code,CONVERT(varchar(24),f.total),
       CONVERT(varchar(24),COALESCE((SELECT SUM(a.amount) FROM dbo.invoice_adjustments a WHERE a.invoice_id=f.id),0)),
@@ -145,7 +145,7 @@ const pages: Record<string, ReadPage> = {
       ORDER BY f.issued_at DESC,f.id`,
   },
   vouchers: {
-    roles: financeRoles,
+    roles: accountingOperators,
     columns: ["Mã phiếu", "Thu/Chi", "Loại", "Nguồn", "Số tiền (₫)", "Thời điểm"],
     sql: `SELECT TOP(300) v.code,CASE WHEN v.direction='IN' THEN N'Thu' ELSE N'Chi' END,v.category,
       COALESCE(o.code,r.code,e.category,N'—'),CONVERT(varchar(24),v.amount),CONVERT(varchar(35),v.posted_at,127)
@@ -156,13 +156,13 @@ const pages: Record<string, ReadPage> = {
       ORDER BY v.posted_at DESC,v.id`,
   },
   expenses: {
-    roles: financeRoles,
+    roles: accountingOperators,
     columns: ["Mã chi phí", "Nhóm", "Diễn giải", "Số tiền (₫)", "Ngày ghi nhận"],
     sql: `SELECT TOP(300) CONVERT(varchar(36),id),category,description,CONVERT(varchar(24),amount),CONVERT(varchar(35),recognized_at,127)
       FROM ${operationalRows("expenses")} e ORDER BY recognized_at DESC,e.id`,
   },
   accounting: {
-    roles: financeRoles,
+    roles: reportReaders,
     columns: ["Ngày Việt Nam", "Phạm vi", "Doanh thu (₫)", "Giảm trừ (₫)", "Giá vốn (₫)", "Hao tổn (₫)", "Chi phí (₫)", "Lãi sau chi phí (₫)"],
     sql: `WITH entries AS (
       SELECT CONVERT(date,SWITCHOFFSET(x.recognized_at,'+07:00')) day,
@@ -193,14 +193,14 @@ const pages: Record<string, ReadPage> = {
 };
 
 export function staffReadableRecords(role: EmployeeRole) {
-  return Object.entries(pages).filter(([, page]) => !page.roles || page.roles.includes(role))
+  return Object.entries(pages).filter(([, page]) => page.roles.includes(role))
     .map(([key]) => "records/" + key);
 }
 
 export async function sqlReadPage(key: string, role: EmployeeRole) {
   const page = Object.hasOwn(pages, key) ? pages[key] : null;
   if (!page) throw new SqlRule("SECTION_NOT_FOUND");
-  if (page.roles && !page.roles.includes(role)) throw new SqlRule("FORBIDDEN");
+  if (!page.roles.includes(role)) throw new SqlRule("FORBIDDEN");
 
   // Use a separate ordinal alias for repeated names such as invoice and order code.
   const columnNames = page.columns.map((_, index) => "c" + index);

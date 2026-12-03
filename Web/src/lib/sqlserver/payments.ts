@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { CustomerPaymentInput, CustomerPaymentResult, PaymentMethod, PaymentReceipt } from "@/lib/ordering/payment-model";
 import type { StaffIdentity } from "./staff-auth";
+import { cashOperators, orderSupervisors } from "./staff-access";
 import { sessionByHash, type SqlConnection } from "./catalog";
 import { rows, SqlRule, transaction } from "./db";
 import { paymentTotals, releaseSqlHolds } from "./orders";
@@ -81,6 +82,7 @@ export async function customerSqlPayment(hash: string, id: string, input: Custom
 }
 
 export async function staffSqlCash(staff: StaffIdentity, id: string, key: string) {
+  if (!cashOperators.includes(staff.role)) throw new SqlRule("FORBIDDEN");
   await releaseSqlHolds();
   return transaction(async (db) => {
     const order = await lockedOrder(db, id);
@@ -100,6 +102,7 @@ export async function staffSqlCash(staff: StaffIdentity, id: string, key: string
 }
 
 export async function refundSqlOrder(staff: StaffIdentity, id: string, key: string, amount: string, reason: string, cancel: boolean) {
+  if (!orderSupervisors.includes(staff.role)) throw new SqlRule("FORBIDDEN");
   return transaction(async (db) => {
     const order = await lockedOrder(db, id);
     const operation = cancel ? "CANCEL_REFUND" : "REFUND";

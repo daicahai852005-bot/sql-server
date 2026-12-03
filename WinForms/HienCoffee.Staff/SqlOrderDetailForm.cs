@@ -28,7 +28,14 @@ namespace HienCoffee.Staff
         private SqlOrderRow order;
         private bool loading;
 
-        public static bool CanMoveOrders(string role) => role == "ADMIN" || role == "MANAGER" || role == "STAFF";
+        public static bool CanManageOrders(string role) => role == "ADMIN" || role == "MANAGER";
+
+        public static bool CanReadOrderAmounts(string role) => CanManageOrders(role) || role == "CASHIER";
+
+        public static bool CanReadOrders(string role) => CanReadOrderAmounts(role) || role == "STAFF";
+
+        private bool CanMoveTo(string target) => CanManageOrders(role) ||
+            (role == "STAFF" && (target == "PREPARING" || target == "SERVED"));
 
         public SqlOrderDetailForm(SqlOrderRow order, string role, Func<Task<SqlOrderRow>> reload,
             Func<IWin32Window, SqlOrderRow, StaffOrderOperation, string, Task<bool>> execute)
@@ -95,36 +102,27 @@ namespace HienCoffee.Staff
             body.RowStyles.Clear();
             body.RowCount = 0;
 
+            bool showAmounts = CanReadOrderAmounts(role);
             var items = AddSection("Món trong đơn");
             AddLine(items, SqlStaffForm.OrderLabel(order.Status) + "  ·  " + SqlStaffForm.PaymentLabel(order.PaymentStatus), true);
             foreach (var line in order.Lines ?? new SqlLine[0])
             {
                 string size = string.IsNullOrWhiteSpace(line.Variant) ? "" : " (" + line.Variant + ")";
-                AddLine(items, line.Quantity + " × " + line.Name + size + "  ·  " + SqlDisplay.Amount(line.LineTotal));
-                var notes = (line.Toppings ?? new SqlTopping[0]).Select(topping => topping.Name + " × " + topping.Quantity);
+                string amount = showAmounts ? "  ·  " + SqlDisplay.Amount(line.LineTotal) : "";
+                AddLine(items, line.Quantity + " × " + line.Name + size + amount);
+                var notes = new[] { SugarLabel(line.Sugar), IceLabel(line.Ice) }.Where(label => !string.IsNullOrEmpty(label))
+                    .Concat((line.Toppings ?? new SqlTopping[0]).Select(topping => topping.Name + " × " + topping.Quantity));
                 if (!string.IsNullOrWhiteSpace(line.Note)) notes = notes.Concat(new[] { "Ghi chú " + line.Note });
                 string extra = string.Join(" · ", notes);
                 if (extra.Length > 0) AddLine(items, extra, false, StaffStyle.Muted);
             }
-            AddLine(items, "Tổng tiền đơn  " + SqlDisplay.Amount(order.Total), true);
-
-            var payment = AddSection("Thu và hoàn tiền");
-            var confirmed = (order.Payment?.Entries ?? new SqlPaymentEntry[0]).Where(item => item.Status == "CONFIRMED").ToArray();
-            foreach (var item in confirmed)
+            var confirmed = showAmounts
+                ? (order.Payment?.Entries ?? new SqlPaymentEntry[0]).Where(item => item.Status == "CONFIRMED").ToArray()
+                : new SqlPaymentEntry[0];
+            if (showAmounts)
             {
-                string direction = item.Kind == "REFUND" ? "Hoàn tiền" : "Đã thu";
-                string method = item.Method == "CASH" ? "Tiền mặt" : "QR mô phỏng";
-                string voucher = string.IsNullOrEmpty(item.Voucher) ? "" : "  ·  " + item.Voucher;
-                AddLine(payment, direction + "  ·  " + method + "  ·  " + SqlDisplay.Amount(item.Amount) + voucher);
-            }
-            if (confirmed.Length == 0) AddLine(payment, "Chưa có giao dịch xác nhận.", false, StaffStyle.Muted);
-            AddPaymentActions(payment, confirmed);
-
-            if (order.Invoice != null)
-            {
-                var invoice = AddSection("Hóa đơn nội bộ");
-                AddLine(invoice, order.Invoice.Code + "  ·  " + SqlDisplay.Amount(order.Invoice.Total), true);
-                AddLine(invoice, SqlDisplay.Date(order.Invoice.IssuedAt), false, StaffStyle.Muted);
+                AddLine(items, "Tổng tiền đơn  " + SqlDisplay.Amount(order.Total), true);
+                AddPaymentDetails(confirmed);
             }
 
             if (order.Timeline != null && order.Timeline.Length > 0)
@@ -142,10 +140,29 @@ namespace HienCoffee.Staff
             body.ResumeLayout();
         }
 
+        private void AddPaymentDetails(SqlPaymentEntry[] confirmed)
+        {
+            var payment = AddSection("Thu và hoàn tiền");
+            foreach (var item in confirmed)
+            {
+                string direction = item.Kind == "REFUND" ? "Hoàn tiền" : "Đã thu";
+                string method = item.Method == "CASH" ? "Tiền mặt" : "QR mô phỏng";
+                string voucher = string.IsNullOrEmpty(item.Voucher) ? "" : "  ·  " + item.Voucher;
+                AddLine(payment, direction + "  ·  " + method + "  ·  " + SqlDisplay.Amount(item.Amount) + voucher);
+            }
+            if (confirmed.Length == 0) AddLine(payment, "Chưa có giao dịch xác nhận.", false, StaffStyle.Muted);
+            AddPaymentActions(payment, confirmed);
+
+            if (order.Invoice == null) return;
+            var invoice = AddSection("Hóa đơn nội bộ");
+            AddLine(invoice, order.Invoice.Code + "  ·  " + SqlDisplay.Amount(order.Invoice.Total), true);
+            AddLine(invoice, SqlDisplay.Date(order.Invoice.IssuedAt), false, StaffStyle.Muted);
+        }
+
         private void AddPaymentActions(TableLayoutPanel panel, SqlPaymentEntry[] confirmed)
         {
-            bool paymentOperator = role == "ADMIN" || role == "MANAGER" || role == "CASHIER";
-            bool canCancelPaid = role == "ADMIN" || role == "MANAGER";
+            bool canConfirmCash = role == "ADMIN" || role == "CASHIER";
+            bool canRefund = CanManageOrders(role);
             bool beforePreparation = order.Status == "PENDING" || order.Status == "ACCEPTED";
             bool completed = order.Status == "COMPLETED";
             bool cashRequested = order.Payment?.CashRequested ?? order.CashRequested;
@@ -154,20 +171,19 @@ namespace HienCoffee.Staff
             if (cashRequested && beforePreparation && (order.PaymentStatus == "UNPAID" || order.PaymentStatus == "FAILED"))
             {
                 AddLine(panel, "Khách chọn trả tiền mặt.", false, StaffStyle.Muted);
-                if (paymentOperator && charges.Length == 0)
+                if (canConfirmCash && charges.Length == 0)
                     AddOperation(panel, "Ghi nhận thu tiền mặt", true, StaffOrderOperation.Cash);
             }
 
             long remaining = charges.Length == 1 ? RemainingBalance(confirmed) : 0;
-            if (paymentOperator && remaining > 0 && (completed || (beforePreparation && remaining > 1)))
+            if (canRefund && remaining > 0 && (completed || (beforePreparation && remaining > 1)))
                 AddOperation(panel, completed ? "Hoàn tiền" : "Hoàn một phần", false, StaffOrderOperation.Refund);
-            if (canCancelPaid && remaining > 0 && !completed && order.Status != "CANCELLED")
+            if (canRefund && remaining > 0 && !completed && order.Status != "CANCELLED")
                 AddOperation(panel, "Hoàn tiền và hủy đơn", false, StaffOrderOperation.RefundAndCancel);
         }
 
         private void AddWorkflowActions(SqlPaymentEntry[] confirmed)
         {
-            if (!CanMoveOrders(role)) return;
             string title;
             string target;
             switch (order.Status)
@@ -180,14 +196,43 @@ namespace HienCoffee.Staff
                 default: return;
             }
 
+            if (!CanMoveTo(target)) return;
             var workflow = AddSection("Xử lý đơn");
             if (order.PaymentStatus != "PAID")
                 AddLine(workflow, "Cần xác nhận đủ tiền trước khi chuyển trạng thái.", false, StaffStyle.Muted);
             else
                 AddOperation(workflow, title, true, StaffOrderOperation.Transition, target);
 
-            if ((order.Status == "PENDING" || order.Status == "ACCEPTED") && RemainingBalance(confirmed) <= 0)
+            if (CanManageOrders(role) && (order.Status == "PENDING" || order.Status == "ACCEPTED") &&
+                RemainingBalance(confirmed) <= 0)
                 AddOperation(workflow, "Hủy đơn chưa thu", false, StaffOrderOperation.Cancel);
+        }
+
+        private static string SugarLabel(string choice)
+        {
+            switch (choice)
+            {
+                case "NONE": return "Không thêm đường";
+                case "PCT_30": return "Đường 30%";
+                case "PCT_50": return "Đường 50%";
+                case "PCT_70": return "Đường 70%";
+                case "PCT_100": return "Đường 100%";
+                case "LESS": return "Ít đường";
+                case "MORE": return "Thêm đường";
+                default: return "";
+            }
+        }
+
+        private static string IceLabel(string choice)
+        {
+            switch (choice)
+            {
+                case "NONE": return "Không đá";
+                case "LESS": return "Ít đá";
+                case "REGULAR": return "Đá thường";
+                case "MORE": return "Thêm đá";
+                default: return "";
+            }
         }
 
         private static long RemainingBalance(SqlPaymentEntry[] confirmed)
