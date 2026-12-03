@@ -1,0 +1,23 @@
+@media print {
+  body:has([data-phase5-print]) * {
+    visibility: hidden;
+  }
+
+  body:has([data-phase5-print]) [data-phase5-print],
+  body:has([data-phase5-print]) [data-phase5-print] * {
+    visibility: visible;
+  }
+
+  [data-phase5-print] {
+    position: fixed;
+    inset: 12mm auto auto 12mm;
+    print-color-adjust: exact;
+  }
+
+  [role="dialog"]:has([data-phase5-print]) {
+    position: static !important;
+    overflow: visible !important;
+    transform: none !important;
+    translate: none !important;
+  }
+}

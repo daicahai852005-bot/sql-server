@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-cream: #F5F0E8;
+  --color-beige: #D8C3A5;
+  --color-coffee: #795548;
+  --color-espresso: #3E2723;
+  --color-charcoal: #222222;
+  --font-sans: "Be Vietnam Pro", Arial, sans-serif;
+  --font-display: "Playfair Display Variable", Georgia, serif;
+}
+
+:root {
+  color-scheme: light;
+  --background: #fbf8f3;
+  --foreground: #222222;
+  --card: #ffffff;
+  --card-foreground: #222222;
+  --popover: #ffffff;
+  --popover-foreground: #222222;
+  --primary: #3e2723;
+  --primary-foreground: #ffffff;
+  --secondary: #f0e5d6;
+  --secondary-foreground: #3e2723;
+  --muted: #f5f0e8;
+  --muted-foreground: #6d6058;
+  --accent: #f4e8dc;
+  --accent-foreground: #3e2723;
+  --border: #e4d9cb;
+  --input: #9d8671;
+  --ring: #795548;
+  --success: #285b41;
+  --success-surface: #eaf3eb;
+  --warning: #805023;
+  --warning-surface: #faeedb;
+  --destructive: #a03431;
+  --destructive-surface: #faeae7;
+  --info: #2e546d;
+  --info-surface: #eaf0f5;
+  --terracotta: #a64e35;
+  --radius: 0.625rem;
+  --panel-shadow: 0 2px 3px rgb(62 39 35 / 0.035);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-destructive: var(--destructive);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
+  --color-terracotta: var(--terracotta);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --shadow-panel: var(--panel-shadow);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  ::selection {
+    @apply bg-beige text-espresso;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--ring) !important;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility content-width {
+  @apply mx-auto w-full max-w-[86rem] px-5 sm:px-8 lg:px-12;
+}
+
+@utility chart-paper {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(25% - 1px), var(--border) calc(25% - 1px), var(--border) 25%);
+}

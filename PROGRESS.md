@@ -1,0 +1,11 @@
+# Tiến độ bản sao SQL Server
+
+## Chuyển hệ thống sang SQL Server cục bộ
+
+- 03/12/2026. Sao chép các tệp đã commit của web `631b2a5` và WinForms `13c88cc` vào hai thư mục con. Giữ nguyên hai thư mục dự án nguồn. Dùng 12 migration PostgreSQL và các script seed làm nguồn để tạo script T-SQL.
+- Tạo database `HienCoffeeSqlServer` trên SQL Server `16.0.1000.6`, gồm 30 bảng nghiệp vụ, 2 bảng xác thực và 295 dòng seed ban đầu. Dùng Windows Authentication cho kết nối từ Next.js. Tài khoản WinForms được tạo cho bản sao và phân quyền tại API.
+- Nối web khách và WinForms với SQL Server. Thử giao dịch đặt đơn và giữ tồn, gửi lại đồng thời bằng cùng khóa, ghi tiền mặt, xuất kho khi pha chế, hoàn thành, hóa đơn, giá vốn và hoàn tiền. Phiên QR dùng URL nội bộ đã kiểm tra.
+- Kiểm tra các chức năng quản lý thêm và sửa danh mục, đồ uống, kích cỡ, topping, công thức, nhà cung cấp, nguyên liệu, kiểm kê, phiếu nhập, chi phí và phiếu chi. Xác minh quy đổi 0,5 kg thành 500 g, giữ phiên bản định lượng cũ, từ chối chi vượt số dư và gửi lại chỉ tạo một chứng từ chi phí.
+- `npm run typecheck`, `npm run lint` và production build Next.js đều chạy thành công. Build Visual Studio 2022 MSBuild cho WinForms .NET Framework 4.7.2 thành công.
+- Kiểm tra từ `Program.Main` đến đăng nhập WinForms, danh sách bàn SQL Server và bảng đơn thật. Chạy kiểm tra API qua địa chỉ LAN và dùng Chrome giả lập kích thước iPhone để thao tác từ QR qua giỏ hàng, xác nhận đặt món và đối chiếu đơn trong API nhân viên.
+- Dữ liệu cloud, tài khoản Supabase, ảnh Storage và tác vụ hết hạn nền liên tục chưa chuyển vào bản sao. Chưa quét bằng camera điện thoại vật lý. Những chứng từ kiểm tra đã ghi được giữ trong database cục bộ. Tài khoản dùng trong kiểm tra được đánh dấu ngừng hoạt động sau mỗi lượt.

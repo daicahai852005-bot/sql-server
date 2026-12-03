@@ -1,0 +1,8 @@
+/.sqlserver-logs/
+/Web/.sqlserver-logs/
+/Web/.next-npm-cache/
+/Web/.next/
+**/bin/
+**/obj/
+**/.vs/
+*.zip

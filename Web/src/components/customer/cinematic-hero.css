@@ -1,0 +1,115 @@
+.cinematic-runway {
+  --ring: var(--color-beige);
+  background: #211411;
+}
+
+.cinematic-stage {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow: clip;
+  color: var(--color-cream);
+}
+
+.cinematic-runway[data-cinematic-mode="sequence"] {
+  height: 270svh;
+}
+
+.cinematic-runway[data-cinematic-mode="sequence"] .cinematic-stage {
+  position: sticky;
+  top: 0;
+}
+
+.cinematic-media {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cinematic-frame {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+}
+
+.cinematic-frame:not(:first-child), .cinematic-caption:not(:first-child) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.cinematic-scrim {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(26 15 11 / 0.84) 0%, transparent 21%, transparent 72%, rgb(26 15 11 / 0.91) 100%),
+    linear-gradient(90deg, rgb(28 16 11 / 0.84) 0%, rgb(28 16 11 / 0.73) 34%, rgb(28 16 11 / 0.23) 64%, rgb(28 16 11 / 0.03) 100%);
+  pointer-events: none;
+}
+
+.cinematic-content {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  padding-top: 7.5rem;
+  padding-bottom: max(1.2rem, env(safe-area-inset-bottom));
+}
+
+.cinematic-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-block: 1.25rem 2rem;
+}
+
+.cinematic-caption-stack {
+  display: grid;
+}
+
+.cinematic-caption {
+  grid-area: 1 / 1;
+}
+
+.cinematic-scene-index {
+  display: none;
+}
+
+.cinematic-runway[data-cinematic-mode="sequence"] .cinematic-scene-index {
+  display: inline;
+}
+
+.cinematic-progress {
+  display: flex;
+  visibility: hidden;
+}
+
+.cinematic-runway[data-cinematic-mode="sequence"] .cinematic-progress {
+  visibility: visible;
+}
+
+.cinematic-progress-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+@media (min-width: 768px) {
+  .cinematic-runway[data-cinematic-mode="sequence"] { height: 310svh; }
+  .cinematic-content { padding-top: 6.25rem; padding-bottom: 2rem; }
+}
+
+@media (max-width: 767px) {
+  .cinematic-scrim {
+    background:
+      linear-gradient(180deg, rgb(25 14 10 / 0.89) 0%, rgb(25 14 10 / 0.29) 28%, rgb(25 14 10 / 0.64) 54%, rgb(25 14 10 / 0.91) 100%),
+      linear-gradient(90deg, rgb(25 14 10 / 0.42), transparent 88%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-runway[data-cinematic-mode="sequence"] { height: auto; }
+  .cinematic-runway[data-cinematic-mode="sequence"] .cinematic-stage { position: relative; }
+}
