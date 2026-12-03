@@ -21,7 +21,6 @@ namespace HienCoffee.Staff
         private TextBox passwordInput;
         private Button signInButton;
         private Label statusLabel;
-        private Button previewButton;
 
         private void InitializeComponent()
         {
@@ -41,7 +40,6 @@ namespace HienCoffee.Staff
             this.passwordInput = new TextBox();
             this.signInButton = new Button();
             this.statusLabel = new Label();
-            this.previewButton = new Button();
             this.splitLayout.SuspendLayout();
             this.photoPanel.SuspendLayout();
             this.centerLayout.SuspendLayout();
@@ -102,11 +100,10 @@ namespace HienCoffee.Staff
             this.fieldsLayout.Controls.Add(this.passwordFrame, 0, 5);
             this.fieldsLayout.Controls.Add(this.signInButton, 0, 6);
             this.fieldsLayout.Controls.Add(this.statusLabel, 0, 7);
-            this.fieldsLayout.Controls.Add(this.previewButton, 0, 8);
             this.fieldsLayout.Dock = DockStyle.Fill;
             this.fieldsLayout.Margin = new Padding(0);
             this.fieldsLayout.Name = "fieldsLayout";
-            this.fieldsLayout.RowCount = 9;
+            this.fieldsLayout.RowCount = 8;
             this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
             this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 47F));
             this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 23F));
@@ -115,7 +112,6 @@ namespace HienCoffee.Staff
             this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 55F));
             this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45F));
             this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
-            this.fieldsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 41F));
             this.fieldsLayout.TabIndex = 0;
 
             this.titleLabel.Dock = DockStyle.Fill;
@@ -209,20 +205,6 @@ namespace HienCoffee.Staff
             this.statusLabel.Margin = new Padding(0, 9, 0, 0);
             this.statusLabel.Name = "statusLabel";
             this.statusLabel.Text = "";
-
-            this.previewButton.BackColor = Color.FromArgb(251, 248, 243);
-            this.previewButton.Cursor = Cursors.Hand;
-            this.previewButton.DialogResult = DialogResult.OK;
-            this.previewButton.Dock = DockStyle.Fill;
-            this.previewButton.FlatAppearance.BorderColor = Color.FromArgb(157, 134, 113);
-            this.previewButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(244, 232, 220);
-            this.previewButton.FlatStyle = FlatStyle.Flat;
-            this.previewButton.ForeColor = Color.FromArgb(62, 39, 35);
-            this.previewButton.Margin = new Padding(0);
-            this.previewButton.Name = "previewButton";
-            this.previewButton.TabIndex = 5;
-            this.previewButton.Text = "Xem thử bảng điều khiển";
-            this.previewButton.UseVisualStyleBackColor = false;
 
             this.AcceptButton = this.signInButton;
             this.AutoScaleDimensions = new SizeF(96F, 96F);

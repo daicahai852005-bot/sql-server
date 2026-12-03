@@ -11,7 +11,7 @@ namespace HienCoffee.Staff
         private static readonly string[] OnOff = { "Hoạt động", "Ngừng" };
         private static readonly string[] Units = { "g", "ml", "piece" };
 
-        public static Dictionary<string, object> Show(IWin32Window owner, string key, string[] selected, bool preview = false)
+        public static Dictionary<string, object> Show(IWin32Window owner, string key, string[] selected, string optionKind = null, string product = null)
         {
             var fields = new List<SampleField>();
             var names = new List<string>();
@@ -20,9 +20,7 @@ namespace HienCoffee.Staff
             string At(int index) => isEdit && index < selected.Length && selected[index] != "—" ? selected[index] : "";
             var result = new Dictionary<string, object>();
             string title;
-            string description = preview
-                ? "Các thay đổi dùng dữ liệu mẫu của phiên xem thử."
-                : "Dữ liệu được ghi vào cơ sở dữ liệu SQL Server.";
+            string description = "Dữ liệu được ghi vào cơ sở dữ liệu SQL Server.";
             string[] headers = null;
             string[][] choices = null;
             string[] lineKeys = null;
@@ -65,11 +63,12 @@ namespace HienCoffee.Staff
                     Status("available", !isEdit || At(3) == "Đang phục vụ");
                     break;
                 case "options":
-                    title = isEdit ? "Sửa tùy chọn" : "Thêm tùy chọn";
+                    string kind = optionKind ?? (At(0) == "Topping" ? "topping" : "size");
+                    title = (isEdit ? "Sửa " : "Thêm ") + (kind == "topping" ? "topping" : "kích cỡ");
                     result["previous"] = At(2);
-                    Add("kind", "Loại", At(0) == "Topping" ? "topping" : "size", new[] { "size", "topping" }, isEdit);
-                    Add("product", "Tên đồ uống", At(1), null, isEdit && At(0) == "Kích cỡ");
-                    Add("name", "Tên kích cỡ hoặc topping", At(2));
+                    result["kind"] = kind;
+                    Add("product", "Tên đồ uống", product ?? At(1), null, kind == "size" && (isEdit || product != null));
+                    Add("name", kind == "topping" ? "Tên topping" : "Tên kích cỡ", At(2));
                     Add("price", "Phụ thu (₫)", At(3));
                     Status("active", !isEdit || At(4) == OnOff[0]);
                     break;

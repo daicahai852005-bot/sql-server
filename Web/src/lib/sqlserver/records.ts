@@ -5,8 +5,8 @@ import { pool, rows, SqlRule } from "./db";
 
 type ReadPage = { columns: string[]; sql: string; roles?: readonly EmployeeRole[] };
 const menuRoles = ["ADMIN", "MANAGER", "STAFF", "CASHIER", "WAREHOUSE"] as const;
-const stockRoles = ["ADMIN", "MANAGER", "WAREHOUSE", "ACCOUNTANT"] as const;
-const financeRoles = ["ADMIN", "MANAGER", "ACCOUNTANT", "CASHIER"] as const;
+export const stockRoles = ["ADMIN", "MANAGER", "WAREHOUSE", "ACCOUNTANT"] as const;
+export const financeRoles = ["ADMIN", "MANAGER", "ACCOUNTANT", "CASHIER"] as const;
 
 const pages: Record<string, ReadPage> = {
   dashboard: {

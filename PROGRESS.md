@@ -31,3 +31,10 @@
 - Xem thử bảng điều khiển và đăng nhập cùng mở cửa sổ SqlStaffForm với 17 màn, thanh bên và bố cục bảng dùng chung. Chế độ xem thử đọc và thao tác trên dữ liệu mẫu trong bộ nhớ, hiển thị nhãn Dữ liệu mẫu và dùng thẻ QR mẫu.
 - Build Debug và bản xác minh riêng đều thành công. Kiểm tra nút Xem thử qua điểm khởi động Program.Main với cấu hình API không dùng được. Cả 17 màn có dữ liệu, mở được hóa đơn mẫu và đóng mở được phiên QR mẫu.
 - Đăng nhập qua API SQL Server bằng tài khoản xác minh. Đối chiếu 17 màn về cây điều hướng và các tiêu đề cột, xác nhận vẫn đọc được dữ liệu hóa đơn SQL Server trong cửa sổ dùng chung.
+
+## Bố cục quản lý theo dự án cũ
+
+- 03/12/2026. Dựng WinForms theo bố cục quản lý web Hiên Cà Phê, với thanh bên 7 nhóm mở sẵn và 23 mục. Tách Quản lý bàn và Mã QR, Phiếu thu và Phiếu chi, cùng các báo cáo Doanh thu, Giá vốn, Lợi nhuận và Tồn kho. Bán tại quầy và Cài đặt là các mục chờ.
+- Bảng điều khiển đọc SQL Server qua API có xác thực. Doanh thu ghi nhận, tiền thực thu, đơn hàng, giá vốn và lợi nhuận gộp được hiển thị riêng. Biểu đồ dùng doanh thu sau giảm trừ trong 7 ngày theo giờ Việt Nam. Màn Đơn hàng có 5 cột trạng thái, lịch sử và bộ lọc. Màn hình quản lý mở sau khi đăng nhập, đã bỏ nút Xem thử bảng điều khiển khỏi form đăng nhập.
+- Visual Studio 2022 MSBuild build Debug thành công. Next.js lint, typecheck và production build đều thành công. Đã thử đăng nhập qua nút Đăng nhập bằng tài khoản kiểm tra, duyệt 23 mục, kiểm tra số liệu bảng điều khiển, lịch sử và lọc đơn, danh sách bàn cho QR, báo cáo lợi nhuận và kích thước 860 × 510.
+- Kiểm tra thẻ và chọn đơn ở 5 cột bằng dữ liệu kiểm tra trong bộ nhớ. Xác nhận API trả 401 khi chưa đăng nhập và ẩn số liệu tài chính, tồn kho với vai trò STAFF. Các tài khoản kiểm tra được khóa sau khi xác minh.

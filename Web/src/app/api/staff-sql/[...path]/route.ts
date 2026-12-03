@@ -5,6 +5,7 @@ import { readCheckoutBody, sameOrderOrigin } from "@/lib/ordering/server";
 import { authenticateStaff, loginStaff } from "@/lib/sqlserver/staff-auth";
 import { pool, SqlRule, sqlServerMode } from "@/lib/sqlserver/db";
 import { sqlReadPage } from "@/lib/sqlserver/records";
+import { staffDashboard } from "@/lib/sqlserver/dashboard";
 import { writeSqlRecord } from "@/lib/sqlserver/manage";
 import { readSqlOrder } from "@/lib/sqlserver/orders";
 import { refundSqlOrder, staffSqlCash } from "@/lib/sqlserver/payments";
@@ -68,6 +69,7 @@ export async function GET(request: NextRequest, { params }: Route) {
     const [section, id, extra] = (await params).path;
     if (extra) return error(404, "NOT_FOUND", "Không tìm thấy chức năng.");
     if (section === "records" && id) return data(await sqlReadPage(id, staff.role));
+    if (section === "dashboard" && !id) return data(await staffDashboard(staff.role));
     if (section === "tables" || section === "orders") {
       if (!(orderReaders as readonly string[]).includes(staff.role)) return error(403, "FORBIDDEN", "Bạn chưa có quyền truy cập.");
       if (!id && section === "tables") return data(await staffTables());

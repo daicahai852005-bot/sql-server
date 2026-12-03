@@ -69,6 +69,16 @@
     <Compile Include="PreviewOrder.cs" />
     <Compile Include="SqlStaffClient.cs" />
     <Compile Include="SqlStaffForm.cs" />
+    <Compile Include="StaffDesktopStyle.cs" />
+    <Compile Include="StaffDashboardView.cs" />
+    <Compile Include="StaffOrderBoard.cs" />
+    <Compile Include="StaffReportView.cs" />
+    <EmbeddedResource Include="Assets\staff-icons.png">
+      <LogicalName>HienCoffee.Staff.Assets.staff-icons.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\staff-icons.LICENSE.txt">
+      <LogicalName>HienCoffee.Staff.Assets.staff-icons.LICENSE.txt</LogicalName>
+    </EmbeddedResource>
     <Compile Include="SqlStaffEditors.cs" />
     <Compile Include="OrderDetailForm.cs">
       <SubType>Form</SubType>
@@ -144,8 +154,6 @@
       <DependentUpon>ProductSizesForm.cs</DependentUpon>
     </Compile>
     <Compile Include="SampleWorkspace.cs" />
-    <Compile Include="SampleStaffRecords.cs" />
-    <Compile Include="SampleStaffActions.cs" />
     <Compile Include="SampleInventory.cs" />
     <Compile Include="SampleAccounting.cs" />
     <Compile Include="SampleEditorForm.cs">

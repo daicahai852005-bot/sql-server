@@ -32,7 +32,7 @@ namespace HienCoffee.Staff
 
             var password = passwordInput.Text;
             passwordInput.Clear();
-            signInButton.Enabled = previewButton.Enabled = false;
+            signInButton.Enabled = false;
             statusLabel.Text = "Đang xác thực…";
             SqlStaffClient pending = null;
             try
@@ -50,7 +50,7 @@ namespace HienCoffee.Staff
             finally
             {
                 pending?.Dispose();
-                if (!IsDisposed) signInButton.Enabled = previewButton.Enabled = true;
+                if (!IsDisposed) signInButton.Enabled = true;
             }
         }
     }

@@ -7,8 +7,8 @@ Bản sao độc lập dùng **Next.js cho web đặt món**, **C# WinForms cho 
 1. Trong **SQL Server Management Studio**, kết nối `localhost` bằng **Windows Authentication**. Mở **Databases → HienCoffeeSqlServer → Tables**. Database này đã được tạo trên máy phát triển.
 2. Mở PowerShell tại thư mục này. Tạo tài khoản nhân viên của bạn một lần bằng `.\New-Staff.ps1 -Email ban@hiencoffee.test`. Nhập mật khẩu từ 12 đến 128 ký tự khi PowerShell yêu cầu.
 3. Chạy `.\Run-SqlCopy.ps1` và giữ cửa sổ PowerShell mở nếu lệnh khởi động web. Nếu web bản sao đã chạy, lệnh sẽ báo để bạn mở WinForms. Lệnh tìm địa chỉ IPv4 nội bộ và dùng cổng 3100. Có thể chỉ định địa chỉ bằng `-LanIp`.
-4. Mở [solution WinForms](WinForms/Coffee-Management-System-WinForms.sln) trong Visual Studio, nhấn **F5**, rồi bấm **Đăng nhập** bằng tài khoản đã tạo. Cửa sổ đúng có tiêu đề **Hiên Cà Phê — Đăng nhập SQL Server**. Nút **Xem thử bảng điều khiển** mở cùng giao diện quản lý với dữ liệu mẫu trong bộ nhớ.
-5. Trong thanh bên, chọn **Bán hàng → Bàn và QR**, chọn một bàn rồi bấm **Mở hoặc đổi QR**. Điện thoại cùng Wi‑Fi mở camera để quét mã. Sau khi đặt món, xem đơn trong **Bán hàng → Đơn hàng**. Màn này làm mới định kỳ và có nút **Tải lại**.
+4. Mở [solution WinForms](WinForms/Coffee-Management-System-WinForms.sln) trong Visual Studio, nhấn **F5**, rồi bấm **Đăng nhập** bằng tài khoản đã tạo. Cửa sổ đúng có tiêu đề **Hiên Cà Phê — Đăng nhập SQL Server**.
+5. Trong thanh bên, chọn **Bán hàng → Mã QR**, chọn một bàn rồi bấm **Mở hoặc đổi QR**. Điện thoại cùng Wi‑Fi mở camera để quét mã. Sau khi đặt món, xem đơn trong **Bán hàng → Đơn hàng**. Màn này làm mới định kỳ và có nút **Tải lại**.
 
 WinForms mặc định gọi `http://127.0.0.1:3100/`. Nếu đổi cổng, đặt biến `HIEN_STAFF_API` cho phiên Visual Studio đang dùng. Lệnh web phát địa chỉ LAN để điện thoại dùng trong buổi demo. Ở máy khác, kiểm tra máy chạy web và điện thoại truy cập được nhau trên mạng nội bộ.
 
@@ -16,7 +16,7 @@ WinForms mặc định gọi `http://127.0.0.1:3100/`. Nếu đổi cổng, đ�
 
 - Tạo các bảng nghiệp vụ trong SQL Server cùng tài khoản và phiên nhân viên cục bộ. Dữ liệu khởi tạo dùng seed của dự án. Mật khẩu nhân viên được băm và các mã phiên được kiểm tra quyền ở API.
 - Khách dùng giao diện web hiện có để xem thực đơn, tạo báo giá, đặt món và theo dõi đơn. SQL Server lưu đơn, dòng món, giá, định lượng và lượng giữ cho từng đơn qua một giao dịch.
-- WinForms quản lý bàn, mã QR, xử lý đơn, ghi nhận tiền mặt, hoàn tiền và hóa đơn nội bộ. Có thao tác lưu danh mục, đồ uống, kích cỡ, topping, định lượng, nhà cung cấp, nguyên liệu, kiểm kê, ghi sổ phiếu nhập, chi phí và phiếu chi. Báo cáo cho xem doanh thu, giá vốn và đối chiếu tồn. Báo cáo tài chính xuất được CSV.
+- WinForms quản lý bàn, mã QR, xử lý đơn, ghi nhận tiền mặt, hoàn tiền và hóa đơn nội bộ. Có thao tác lưu danh mục, đồ uống, kích cỡ, topping, định lượng, nhà cung cấp, nguyên liệu, kiểm kê, ghi sổ phiếu nhập, chi phí và phiếu chi. Thanh bên theo nhóm của giao diện quản lý cũ. Báo cáo **Doanh thu**, **Giá vốn** và **Lợi nhuận** có bộ lọc thời gian, phạm vi thực tế hoặc mô phỏng và xuất CSV. Màn **Tồn kho** đối chiếu số liệu tồn và giữ hàng.
 - Bản sao dùng giao dịch QR mô phỏng của web. Web quản trị viên cũ, tài khoản Supabase, ảnh tải lên Storage và dữ liệu thật trên cloud nằm ngoài cấu hình bản sao SQL Server. Dữ liệu mẫu và người dùng kiểm tra nằm trong database cục bộ.
 - Đơn hết thời hạn giữ được xử lý khi tải bảng đơn, đổi phiên, đặt món hoặc đọc trạng thái. WinForms chủ động làm mới tab đơn. Công việc hết hạn định kỳ khi hệ thống hoàn toàn vắng yêu cầu chưa được chuyển sang SQL Server Agent.
 

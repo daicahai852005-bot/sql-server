@@ -5,16 +5,17 @@ Giao diện quản lý bằng Windows Forms và C#, dùng project `HienCoffee.St
 ## Mở ứng dụng
 
 1. Mở `Coffee-Management-System-WinForms.sln` trong Visual Studio 2022. Nếu nút **Start** chưa hiện tên project, bấm phải `HienCoffee.Staff` rồi chọn **Set as Startup Project**.
-2. Nhấn **F5**. Bấm **Xem thử bảng điều khiển** để mở giao diện quản lý với dữ liệu mẫu. Để dùng dữ liệu SQL Server, chạy web và tạo tài khoản theo [hướng dẫn bản sao](../README.md), rồi bấm **Đăng nhập**.
+2. Khởi động web theo [hướng dẫn bản sao](../README.md), nhấn **F5**, rồi chọn **Đăng nhập** bằng tài khoản nhân viên SQL Server.
 3. Cuộn thanh bên trái để xem các nhóm đã mở sẵn.
 
 Khi chuyển sang máy khác, cài workload **.NET desktop development** và targeting pack **.NET Framework 4.7.2**. Visual Studio khôi phục gói QRCoder qua NuGet khi build.
 
-## Thao tác với dữ liệu mẫu
+## Các màn quản lý
 
-- Chọn **Bán hàng → Đơn hàng**, chọn `H-DEMO01` rồi bấm **Chi tiết**. Dùng các nút trên bảng đơn để tiếp nhận, thu tiền mặt và chuyển trạng thái đến **Hoàn thành**. Hóa đơn của đơn đã hoàn thành xuất hiện trong **Kế toán → Hóa đơn**.
-- Chọn **Bán hàng → Bàn và QR** để thử mở hoặc đóng phiên mẫu. Thẻ của chế độ **Dữ liệu mẫu** chứa nội dung QR dùng để xem thử.
-- Chọn **Kho → Phiếu nhập**, chọn `PN-MAU01` và bấm **Ghi sổ phiếu**. Xem dòng nhập tương ứng trong **Kho → Biến động kho**.
-- Chọn **Báo cáo → Báo cáo tài chính** để xem và xuất CSV.
+- **Tổng quan → Bảng điều khiển** có chỉ số doanh thu, tiền thực thu, đơn hàng, giá vốn và lợi nhuận gộp. Biểu đồ hiển thị doanh thu sau giảm trừ trong bảy ngày theo giờ Việt Nam.
+- **Bán hàng → Đơn hàng** có bảng trạng thái và lịch sử. Chọn một đơn trước khi mở chi tiết hoặc thực hiện thao tác.
+- **Bán hàng → Quản lý bàn** để thêm hoặc sửa bàn. **Bán hàng → Mã QR** để mở, đổi hoặc đóng phiên đang dùng trên điện thoại khách.
+- **Thực đơn → Đồ uống → Quản lý kích cỡ** để chỉnh kích cỡ của món đã chọn. Topping nằm ở mục riêng.
+- **Báo cáo → Doanh thu**, **Giá vốn** và **Lợi nhuận** có bộ lọc thời gian, phạm vi và nút xuất CSV.
 
-Thay đổi ở chế độ **Dữ liệu mẫu** tồn tại trong bộ nhớ đến khi đóng cửa sổ quản lý. Kết quả kiểm tra của bản sao nằm trong [PROGRESS.md](../PROGRESS.md).
+Kết quả kiểm tra nằm trong [PROGRESS.md](../PROGRESS.md).
