@@ -73,6 +73,7 @@
     <Compile Include="StaffAccountDirectory.cs" />
     <Compile Include="StaffDashboardView.cs" />
     <Compile Include="StaffOrderBoard.cs" />
+    <Compile Include="SqlOrderDetailForm.cs" />
     <Compile Include="StaffReportView.cs" />
     <EmbeddedResource Include="Assets\staff-icons.png">
       <LogicalName>HienCoffee.Staff.Assets.staff-icons.png</LogicalName>

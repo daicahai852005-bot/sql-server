@@ -76,20 +76,10 @@ namespace HienCoffee.Staff
 
             var salesGroup = AddGroup("Bán hàng");
             AddPlaceholder(salesGroup, "Bán tại quầy", "orders");
-            orderPage = AddPage(salesGroup, "Đơn hàng", "Mã đơn", "Bàn", "Trạng thái", "Thanh toán", "Tổng tiền", "Thời gian");
-            var orders = grids[orderPage];
-            AddAction(orderPage, "Chi tiết", ShowOrder);
-            AddAction(orderPage, "Chuyển trạng thái", MoveOrder);
-            AddAction(orderPage, "Xác nhận thu tiền mặt", CollectCash);
-            AddAction(orderPage, "Hoàn tiền", () => Refund(false));
-            AddAction(orderPage, "Hoàn tiền và hủy", () => Refund(true));
-            AddAction(orderPage, "Hủy đơn chưa thu", CancelUnpaid);
-            descriptions[orderPage] = "Theo dõi đơn tại bàn theo từng bước phục vụ và xem lịch sử.";
-            orderBoard = new StaffOrderBoard(orders, () => Run(ShowOrder));
-            var orderLayout = (TableLayoutPanel)orderPage.Controls[0];
-            var orderGridCard = (StaffCard)orderLayout.GetControlFromPosition(0, 1);
-            orderGridCard.Controls.Remove(orders);
-            orderGridCard.Controls.Add(orderBoard);
+            orderPage = AddWorkspacePage(salesGroup, "Đơn hàng");
+            orderBoard = new StaffOrderBoard(SqlOrderDetailForm.CanMoveOrders(api.Staff.Role),
+                order => Run(() => ShowOrder(order)), () => Run(LoadSelectedPage));
+            orderPage.Controls.Add(orderBoard);
 
             string[] tableHeaders = { "Bàn", "Hoạt động", "Phiên QR", "Hạn phiên", "Đơn chờ", "Đang xử lý" };
             tablePage = AddPage(salesGroup, "Quản lý bàn", tableHeaders);
@@ -321,6 +311,7 @@ namespace HienCoffee.Staff
             heading.Text = node.Text;
             breadcrumb.Text = node.Parent.Text + "  /  " + node.Text;
             description.Text = descriptions.TryGetValue(page, out string caption) ? caption : "";
+            ((TableLayoutPanel)description.Parent).RowStyles[1].Height = page == orderPage ? 8F : 34F;
             notice.Text = "";
             navigation.Invalidate();
         }
@@ -776,84 +767,56 @@ namespace HienCoffee.Staff
             }
         }
 
-        private SqlOrderRow SelectedOrder()
+        private async Task ShowOrder(SqlOrderRow order)
         {
-            return orderBoard.Selected ?? throw new InvalidOperationException("Chọn một đơn hàng trước khi tiếp tục.");
+            Task<SqlOrderRow> ReadOrder() => api.Get<SqlOrderRow>("orders/" + order.Id);
+            var detail = await ReadOrder();
+            if (IsDisposed || activePage != orderPage) return;
+
+            using (var dialog = new SqlOrderDetailForm(detail, api.Staff.Role, ReadOrder, ApplyOrderOperation))
+                dialog.ShowDialog(this);
+
+            if (!IsDisposed && activePage == orderPage) await LoadSelectedPage();
         }
 
-        private async Task ShowOrder()
+        private async Task<bool> ApplyOrderOperation(IWin32Window owner, SqlOrderRow order, StaffOrderOperation operation, string target)
         {
-            var order = SelectedOrder();
-            var item = await api.Get<SqlOrderRow>("orders/" + order.Id);
-            if (IsDisposed) return;
-            string title = item.Code + " · Bàn " + item.Table;
-            string note = OrderLabel(item.Status) + " · " + PaymentLabel(item.PaymentStatus) + " · " + SqlDisplay.Amount(item.Total);
-            if (item.Invoice != null) note += Environment.NewLine + "Hóa đơn " + item.Invoice.Code + " · " + SqlDisplay.Date(item.Invoice.IssuedAt);
-            SampleDialogs.Open(this, new SampleForm(title, note)
+            string path = "orders/" + order.Id;
+            switch (operation)
             {
-                Columns = new[] { "Món", "Kích cỡ", "Số lượng", "Topping và ghi chú", "Thành tiền" },
-                Rows = item.Lines.Select(line => new[]
-                {
-                    line.Name, line.Variant ?? "—", line.Quantity.ToString(),
-                    string.Join(", ", (line.Toppings ?? new SqlTopping[0]).Select(topping => topping.Name + " × " + topping.Quantity)) +
-                    (string.IsNullOrWhiteSpace(line.Note) ? "" : " · " + line.Note), SqlDisplay.Amount(line.LineTotal)
-                }).ToArray()
-            });
-        }
-
-        private async Task MoveOrder()
-        {
-            var order = SelectedOrder();
-            string target;
-            switch (order.Status)
-            {
-                case "PENDING": target = "ACCEPTED"; break;
-                case "ACCEPTED": target = "PREPARING"; break;
-                case "PREPARING": target = "READY"; break;
-                case "READY": target = "SERVED"; break;
-                case "SERVED": target = "COMPLETED"; break;
-                default: throw new InvalidOperationException("Đơn đã kết thúc.");
+                case StaffOrderOperation.Transition:
+                    if (!Confirm(order.Code + " → " + OrderLabel(target) + "?", owner)) return false;
+                    await api.Post<SqlOrderRow>(path + "/transition", new { expected = order.Status, target, reason = "" });
+                    return true;
+                case StaffOrderOperation.Cash:
+                    if (!Confirm("Đã nhận " + SqlDisplay.Amount(order.Total) + " từ khách cho đơn " + order.Code + "?", owner)) return false;
+                    await api.Post<object>(path + "/cash", new { key = Guid.NewGuid().ToString(), confirmed = true });
+                    return true;
+                case StaffOrderOperation.Refund:
+                case StaffOrderOperation.RefundAndCancel:
+                    bool cancel = operation == StaffOrderOperation.RefundAndCancel;
+                    var refund = PromptPayment(owner, cancel ? "Hoàn tiền và hủy" : "Hoàn tiền", order.Code, !cancel);
+                    if (refund == null) return false;
+                    await api.Post<object>(path + "/refund", new
+                    {
+                        key = Guid.NewGuid().ToString(), confirmed = true, reason = refund[0], amount = cancel ? "0" : refund[1], cancel
+                    });
+                    return true;
+                case StaffOrderOperation.Cancel:
+                    var reason = PromptPayment(owner, "Hủy đơn chưa thu", order.Code, false);
+                    if (reason == null) return false;
+                    await api.Post<object>(path + "/transition", new { expected = order.Status, target = "CANCELLED", reason = reason[0] });
+                    return true;
+                default:
+                    throw new InvalidOperationException("Thao tác đơn hàng chưa hợp lệ.");
             }
-            if (!Confirm(order.Code + " → " + OrderLabels[target] + "?")) return;
-            await api.Post<SqlOrderRow>("orders/" + order.Id + "/transition", new { expected = order.Status, target, reason = "" });
-            await LoadSelectedPage();
         }
 
-        private async Task CollectCash()
-        {
-            var order = SelectedOrder();
-            if (!Confirm("Đã nhận " + SqlDisplay.Amount(order.Total) + " từ khách cho đơn " + order.Code + "?")) return;
-            await api.Post<object>("orders/" + order.Id + "/cash", new { key = Guid.NewGuid().ToString(), confirmed = true });
-            await LoadSelectedPage();
-        }
-
-        private async Task Refund(bool cancel)
-        {
-            var order = SelectedOrder();
-            string[] details = PromptPayment(cancel ? "Hoàn tiền và hủy" : "Hoàn tiền", order.Code, !cancel);
-            if (details == null) return;
-            await api.Post<object>("orders/" + order.Id + "/refund", new
-            {
-                key = Guid.NewGuid().ToString(), confirmed = true, reason = details[0], amount = cancel ? "0" : details[1], cancel
-            });
-            await LoadSelectedPage();
-        }
-
-        private async Task CancelUnpaid()
-        {
-            var order = SelectedOrder();
-            var details = PromptPayment("Hủy đơn chưa thu", order.Code, false);
-            if (details == null) return;
-            await api.Post<object>("orders/" + order.Id + "/transition",
-                new { expected = order.Status, target = "CANCELLED", reason = details[0] });
-            await LoadSelectedPage();
-        }
-
-        private string[] PromptPayment(string title, string code, bool amount)
+        private static string[] PromptPayment(IWin32Window owner, string title, string code, bool amount)
         {
             string[] result = null;
             var reason = new SampleField("Lý do", "", 250);
-            SampleDialogs.Open(this, new SampleForm(title, "Đơn " + code)
+            SampleDialogs.Open(owner, new SampleForm(title, "Đơn " + code)
             {
                 Fields = amount ? new[] { reason, new SampleField("Số tiền hoàn (₫)", "", 16) } : new[] { reason },
                 SaveLabel = "Xác nhận",
@@ -869,6 +832,7 @@ namespace HienCoffee.Staff
             return result;
         }
 
-        private bool Confirm(string text) => MessageBox.Show(this, text, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        private bool Confirm(string text, IWin32Window owner = null) =>
+            MessageBox.Show(owner ?? this, text, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
     }
 }

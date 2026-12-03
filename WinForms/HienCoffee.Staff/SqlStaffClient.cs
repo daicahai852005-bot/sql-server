@@ -116,8 +116,33 @@ namespace HienCoffee.Staff
         public string PaymentStatus { get; set; }
         public string CreatedAt { get; set; }
         public bool CashRequested { get; set; }
+        public int Quantity { get; set; }
         public SqlLine[] Lines { get; set; }
+        public SqlOrderPayment Payment { get; set; }
+        public SqlOrderStep[] Timeline { get; set; }
         public SqlInvoice Invoice { get; set; }
+    }
+
+    internal sealed class SqlOrderPayment
+    {
+        public bool CashRequested { get; set; }
+        public SqlPaymentEntry[] Entries { get; set; }
+    }
+
+    internal sealed class SqlPaymentEntry
+    {
+        public string Kind { get; set; }
+        public string Method { get; set; }
+        public string Status { get; set; }
+        public string Amount { get; set; }
+        public string Voucher { get; set; }
+    }
+
+    internal sealed class SqlOrderStep
+    {
+        public string Status { get; set; }
+        public string At { get; set; }
+        public bool Expired { get; set; }
     }
 
     internal sealed class SqlInvoice

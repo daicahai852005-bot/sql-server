@@ -13,7 +13,7 @@ Khi chuyển sang máy khác, cài workload **.NET desktop development** và tar
 ## Các màn quản lý
 
 - **Tổng quan → Bảng điều khiển** có chỉ số doanh thu, tiền thực thu, đơn hàng, giá vốn và lợi nhuận gộp. Biểu đồ hiển thị doanh thu sau giảm trừ trong bảy ngày theo giờ Việt Nam.
-- **Bán hàng → Đơn hàng** có bảng trạng thái và lịch sử. Chọn một đơn trước khi mở chi tiết hoặc thực hiện thao tác.
+- **Bán hàng → Đơn hàng** có hai chế độ **Đang xử lý** và **Lịch sử**. Bấm **Xem để tiếp nhận** hoặc **Chi tiết đơn** trên thẻ để mở đơn. Các thao tác phục vụ và thanh toán nằm trong chi tiết của đơn đó.
 - **Bán hàng → Quản lý bàn** để thêm hoặc sửa bàn. **Bán hàng → Mã QR** để mở, đổi hoặc đóng phiên đang dùng trên điện thoại khách.
 - **Thực đơn → Đồ uống → Quản lý kích cỡ** để chỉnh kích cỡ của món đã chọn. Topping nằm ở mục riêng.
 - **Báo cáo → Doanh thu**, **Giá vốn** và **Lợi nhuận** có bộ lọc thời gian, phạm vi và nút xuất CSV.

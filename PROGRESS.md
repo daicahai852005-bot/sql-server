@@ -58,3 +58,9 @@
 - Đã nhận đơn `H-077EE326B16E440B` từ phiên QR bàn kiểm thử sau bước quét điện thoại. Đơn gồm Cà phê sữa, tổng 35.000 ₫, ghi chú `KIEMTHUQR` và yêu cầu trả tiền mặt.
 - Xử lý qua các nút WinForms từ tiếp nhận, xác nhận thu tiền mặt, pha chế, chờ phục vụ, đã phục vụ đến hoàn thành. Xác nhận đơn nằm trong Lịch sử và hóa đơn `HD-H-077EE326B16E440B` xuất hiện ở Kế toán.
 - Đối chiếu đúng mã đơn trong SQL Server. Có một hóa đơn 35.000 ₫, một phiếu thu 35.000 ₫, bảy dòng xuất kho, 0 lượng giữ còn hiệu lực, doanh thu 35.000 ₫ và giá vốn 11.205 ₫. Kiểm tra riêng bằng dữ liệu trong bộ nhớ xác nhận thẻ đã chọn dịch chuyển qua cả năm cột trạng thái của WinForms.
+
+## Bố cục bảng đơn theo dự án cũ
+
+- 03/12/2026. Bỏ thanh nút thao tác chung và dòng mô tả phía trên bảng đơn. Bảng đơn có vùng chuyển Đang xử lý/Lịch sử, bộ lọc và thẻ đơn với nút Xem để tiếp nhận hoặc Chi tiết đơn.
+- Chi tiết hiển thị món, trạng thái, thanh toán, hóa đơn và lịch sử. Các nút tiếp nhận, chuyển bước phục vụ, hủy, thu tiền và hoàn tiền hiển thị trong chi tiết theo trạng thái và quyền hiện có.
+- Visual Studio 2022 MSBuild build Debug thành công. ESLint, kiểm tra TypeScript và production build Next.js thành công. Đã mở đơn QR đã hoàn thành từ thẻ lịch sử để đối chiếu hóa đơn, kiểm tra bộ lọc ở kích thước 860 × 510 và thử nút tiếp nhận cập nhật tại chỗ bằng dữ liệu trong bộ nhớ.

@@ -63,11 +63,12 @@ export async function editSqlSession(staff: StaffIdentity, tableId: string, expe
 
 export async function staffOrders() {
   await releaseSqlHolds();
-  return rows<{ id: string; code: string; table: string; status: string; total: string; createdAt: string; cashRequested: boolean }>(
+  return rows<{ id: string; code: string; table: string; status: string; total: string; createdAt: string; cashRequested: boolean; quantity: number }>(
     await pool(), `
     SELECT TOP(100) CONVERT(varchar(36),o.id) id,o.code,o.table_code_snapshot [table],o.status,
       CONVERT(varchar(24),o.total) total,CONVERT(varchar(35),o.created_at,127) createdAt,
       CAST(CASE WHEN o.cash_requested_at IS NOT NULL THEN 1 ELSE 0 END AS bit) cashRequested,
+      COALESCE((SELECT SUM(i.qty) FROM dbo.order_items i WHERE i.order_id=o.id),0) quantity,
       CASE WHEN EXISTS(SELECT 1 FROM dbo.payments p WHERE p.order_id=o.id AND p.status='CONFIRMED' AND p.kind='REFUND') THEN 'REFUND'
            WHEN EXISTS(SELECT 1 FROM dbo.payments p WHERE p.order_id=o.id AND p.status='CONFIRMED' AND p.kind='CHARGE') THEN 'PAID'
            ELSE 'UNPAID' END paymentStatus
