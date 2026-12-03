@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace HienCoffee.Staff
@@ -17,7 +17,7 @@ namespace HienCoffee.Staff
             this.titleLabel = new Label();
             this.previewLabel = new Label();
             this.sizesView = new MenuOptionsView();
-            this.closeButton = new Button();
+            this.closeButton = new StaffButton();
             this.SuspendLayout();
             this.layout.SuspendLayout();
 

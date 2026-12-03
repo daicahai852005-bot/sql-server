@@ -70,16 +70,17 @@ namespace HienCoffee.Staff
             }
 
             editor.Enabled = !field.Locked || editor is TextBox;
-            editor.Dock = DockStyle.Fill;
             editor.Name = "field" + index;
             editor.AccessibleName = field.Label;
             editor.Margin = new Padding(5, 4, 0, 3);
-            fieldsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
+            var frame = StaffStyle.InputFrame(editor);
+            frame.Dock = DockStyle.Fill;
+            fieldsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
             fieldsGrid.Controls.Add(new Label
             {
                 Dock = DockStyle.Fill, Text = field.Label, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true
             }, 0, index);
-            fieldsGrid.Controls.Add(editor, 1, index);
+            fieldsGrid.Controls.Add(frame, 1, index);
             editors.Add(editor);
         }
 

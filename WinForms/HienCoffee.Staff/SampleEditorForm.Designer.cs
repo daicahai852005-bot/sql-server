@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace HienCoffee.Staff
@@ -28,8 +28,8 @@ namespace HienCoffee.Staff
             this.detailGrid = new DataGridView();
             this.messageLabel = new Label();
             this.footer = new FlowLayoutPanel();
-            this.saveButton = new Button();
-            this.closeButton = new Button();
+            this.saveButton = new StaffButton();
+            this.closeButton = new StaffButton();
             this.SuspendLayout();
             this.layout.SuspendLayout();
             this.scroll.SuspendLayout();

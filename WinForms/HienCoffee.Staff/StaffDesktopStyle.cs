@@ -85,7 +85,7 @@ namespace HienCoffee.Staff
 
         public static Button ActionButton(string text, bool primary = false)
         {
-            var button = new Button
+            var button = new StaffButton
             {
                 AutoSize = true, Height = 31, Text = text, UseVisualStyleBackColor = false,
                 BackColor = primary ? Espresso : Color.White, ForeColor = primary ? Color.White : Espresso,
@@ -93,6 +93,47 @@ namespace HienCoffee.Staff
             };
             button.FlatAppearance.BorderColor = primary ? Espresso : Border;
             return button;
+        }
+
+        public static StaffCard InputFrame(Control input)
+        {
+            int height = Math.Max(28, input.Height + 6);
+            var frame = new StaffCard
+            {
+                Size = new Size(input.Width, height), Margin = input.Margin,
+                Padding = new Padding(7, 0, 7, 0), CornerRadius = 7
+            };
+
+            if (input is TextBoxBase text) text.BorderStyle = BorderStyle.None;
+            if (input is ComboBox combo) combo.FlatStyle = FlatStyle.Flat;
+            if (input is DateTimePicker)
+            {
+                input.SizeChanged += TrimDateBorder;
+                TrimDateBorder(input, EventArgs.Empty);
+            }
+            input.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            input.Margin = new Padding(0);
+            var slot = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, Margin = new Padding(0)
+            };
+            slot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            slot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            slot.Controls.Add(input, 0, 0);
+            frame.Controls.Add(slot);
+            return frame;
+        }
+
+        private static void TrimDateBorder(object sender, EventArgs args)
+        {
+            var date = (DateTimePicker)sender;
+            var inside = date.ClientRectangle;
+            inside.Inflate(-2, -2);
+            if (inside.Width <= 0 || inside.Height <= 0) return;
+
+            var previous = date.Region;
+            date.Region = new Region(inside);
+            previous?.Dispose();
         }
 
         public static void StyleGrid(DataGridView grid)
@@ -137,6 +178,44 @@ namespace HienCoffee.Staff
         }
     }
 
+    internal sealed class StaffButton : Button
+    {
+        public StaffButton()
+        {
+            FlatStyle = FlatStyle.Flat;
+            FlatAppearance.BorderSize = 0;
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            if (Width <= 0 || Height <= 0) return;
+
+            using (var shape = StaffStyle.RoundedRectangle(ClientRectangle, ButtonRadius))
+            {
+                var previous = Region;
+                Region = new Region(shape);
+                previous?.Dispose();
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            if (Width < 4 || Height < 4) return;
+
+            var state = e.Graphics.Save();
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Color outline = FlatAppearance.BorderColor.IsEmpty ? StaffStyle.Border : FlatAppearance.BorderColor;
+            using (var shape = StaffStyle.RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), ButtonRadius))
+            using (var border = new Pen(Enabled ? outline : StaffStyle.Border))
+                e.Graphics.DrawPath(border, shape);
+            e.Graphics.Restore(state);
+        }
+
+        private int ButtonRadius => Math.Max(6, (int)Math.Round(8 * DeviceDpi / 96.0));
+    }
+
     internal sealed class StaffCard : Panel
     {
         public StaffCard(Color? color = null, Color? border = null)
@@ -149,6 +228,7 @@ namespace HienCoffee.Staff
             Padding = new Padding(12);
         }
 
+        public int CornerRadius { get; set; } = 11;
         public Color FillColor { get; }
         public Color BorderColor { get; }
 
@@ -159,7 +239,7 @@ namespace HienCoffee.Staff
 
             var previous = e.Graphics.SmoothingMode;
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var path = StaffStyle.RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), 11))
+            using (var path = StaffStyle.RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), CornerRadius))
             using (var fill = new SolidBrush(FillColor))
             using (var outline = new Pen(BorderColor))
             {

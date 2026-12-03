@@ -13,10 +13,10 @@ namespace HienCoffee.Staff
         private TableLayoutPanel fieldsLayout;
         private Label titleLabel;
         private Label emailLabel;
-        private Panel emailFrame;
+        private StaffCard emailFrame;
         private TextBox emailInput;
         private Label passwordLabel;
-        private Panel passwordFrame;
+        private StaffCard passwordFrame;
         private TextBox passwordInput;
         private Button signInButton;
         private Label statusLabel;
@@ -31,12 +31,12 @@ namespace HienCoffee.Staff
             this.fieldsLayout = new TableLayoutPanel();
             this.titleLabel = new Label();
             this.emailLabel = new Label();
-            this.emailFrame = new Panel();
+            this.emailFrame = new StaffCard();
             this.emailInput = new TextBox();
             this.passwordLabel = new Label();
-            this.passwordFrame = new Panel();
+            this.passwordFrame = new StaffCard();
             this.passwordInput = new TextBox();
-            this.signInButton = new Button();
+            this.signInButton = new StaffButton();
             this.statusLabel = new Label();
             this.splitLayout.SuspendLayout();
             this.photoPanel.SuspendLayout();
@@ -124,8 +124,7 @@ namespace HienCoffee.Staff
             this.emailLabel.TabIndex = 0;
             this.emailLabel.Text = "&Email công việc";
 
-            this.emailFrame.BackColor = Color.White;
-            this.emailFrame.BorderStyle = BorderStyle.FixedSingle;
+            this.emailFrame.CornerRadius = 8;
             this.emailFrame.Controls.Add(this.emailInput);
             this.emailFrame.Dock = DockStyle.Fill;
             this.emailFrame.Margin = new Padding(0, 0, 0, 13);
@@ -152,8 +151,7 @@ namespace HienCoffee.Staff
             this.passwordLabel.TabIndex = 2;
             this.passwordLabel.Text = "&Mật khẩu";
 
-            this.passwordFrame.BackColor = Color.White;
-            this.passwordFrame.BorderStyle = BorderStyle.FixedSingle;
+            this.passwordFrame.CornerRadius = 8;
             this.passwordFrame.Controls.Add(this.passwordInput);
             this.passwordFrame.Dock = DockStyle.Fill;
             this.passwordFrame.Margin = new Padding(0, 0, 0, 15);

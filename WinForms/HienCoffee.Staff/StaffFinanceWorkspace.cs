@@ -290,13 +290,14 @@ namespace HienCoffee.Staff
 
         private static void AddFilter(FlowLayoutPanel layout, string title, Control input)
         {
-            var panel = new Panel { Width = input.Width, Height = 44, Margin = new Padding(0, 0, 8, 0) };
+            var panel = new Panel { Width = input.Width, Height = 48, Margin = new Padding(0, 0, 8, 0) };
             var label = StaffStyle.Caption(title, 9F, false, StaffStyle.Muted);
             label.Dock = DockStyle.Top;
             label.Height = 18;
-            input.Dock = DockStyle.Bottom;
             input.AccessibleName = title;
-            panel.Controls.Add(input);
+            var frame = StaffStyle.InputFrame(input);
+            frame.Dock = DockStyle.Bottom;
+            panel.Controls.Add(frame);
             panel.Controls.Add(label);
             layout.Controls.Add(panel);
         }

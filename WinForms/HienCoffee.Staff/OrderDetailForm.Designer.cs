@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace HienCoffee.Staff
@@ -57,9 +57,9 @@ namespace HienCoffee.Staff
             this.paymentSummary = new Label();
             this.timelineCard = new GroupBox();
             this.footer = new FlowLayoutPanel();
-            this.closeButton = new Button();
+            this.closeButton = new StaffButton();
             this.orderActionInput = new ComboBox();
-            this.applyActionButton = new Button();
+            this.applyActionButton = new StaffButton();
             this.linesGrid = new DataGridView();
             this.productColumn = new DataGridViewTextBoxColumn();
             this.optionsColumn = new DataGridViewTextBoxColumn();

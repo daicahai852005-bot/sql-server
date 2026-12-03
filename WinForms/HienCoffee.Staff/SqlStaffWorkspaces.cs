@@ -248,6 +248,7 @@ namespace HienCoffee.Staff
                 ProjectRows(row => new[] { row[1] + "\n" + row[0] + " · " + ShowUnit(row[2]) }
                     .Concat(row.Skip(3).Take(8).Select(value => Quantity(value)))
                     .Concat(new[] { SqlDisplay.Amount(row[11]), row[12] }).ToArray()));
+            recordViews[report].UseStockLayout();
             AddMetricStrip(report, data =>
             {
                 int differences = data.Values.Count(row => row[12] != "Khớp");

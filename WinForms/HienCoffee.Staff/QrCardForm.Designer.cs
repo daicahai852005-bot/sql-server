@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace HienCoffee.Staff
@@ -36,10 +36,10 @@ namespace HienCoffee.Staff
             this.payloadInput = new TextBox();
             this.feedback = new Label();
             this.footer = new FlowLayoutPanel();
-            this.copyButton = new Button();
-            this.saveButton = new Button();
-            this.printButton = new Button();
-            this.closeButton = new Button();
+            this.copyButton = new StaffButton();
+            this.saveButton = new StaffButton();
+            this.printButton = new StaffButton();
+            this.closeButton = new StaffButton();
             this.SuspendLayout();
             this.layout.SuspendLayout();
             this.card.SuspendLayout();

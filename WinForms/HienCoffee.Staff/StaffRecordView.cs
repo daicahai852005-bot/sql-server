@@ -70,8 +70,10 @@ namespace HienCoffee.Staff
         private int page = 1;
         private bool binding;
         private bool compact;
+        private bool stockLayout;
         private int bodyHeight = 112;
         private TextBox search;
+        private Panel searchContainer;
 
         public StaffRecordView(int pageSize, string emptyText, params StaffTableAction[] actions)
         {
@@ -128,6 +130,14 @@ namespace HienCoffee.Staff
             FitCard();
         }
 
+        public void UseStockLayout()
+        {
+            stockLayout = true;
+            grid.ScrollBars = ScrollBars.Both;
+            grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+        }
+
         public void AddSearch(string title, Func<StaffRecord, string> value)
         {
             search = new TextBox { Width = 240, AccessibleName = title };
@@ -169,7 +179,8 @@ namespace HienCoffee.Staff
                 SetColumns();
             }
             records = source.ToArray();
-            SizeTextColumns();
+            if (stockLayout) SizeStockColumns();
+            else SizeTextColumns();
             binding = true;
             try
             {
@@ -194,25 +205,27 @@ namespace HienCoffee.Staff
 
         private void AddFilter(string title, Control input)
         {
-            var container = new Panel { Width = input.Width, Height = 44, Margin = new Padding(0, 0, 8, 0) };
+            var container = new Panel { Width = input.Width, Height = 48, Margin = new Padding(0, 0, 8, 0) };
             var label = StaffStyle.Caption(title, 9F, false, StaffStyle.Muted);
             label.Dock = DockStyle.Top;
             label.Height = 18;
-            input.Dock = DockStyle.Bottom;
-            container.Controls.Add(input);
+            var frame = StaffStyle.InputFrame(input);
+            frame.Dock = DockStyle.Bottom;
+            container.Controls.Add(frame);
             container.Controls.Add(label);
             filters.Controls.Add(container);
-            layout.RowStyles[0].Height = 55;
+            if (input == search) searchContainer = container;
+            layout.RowStyles[0].Height = 58;
             FitSearch();
             FitCard();
         }
 
         private void FitSearch()
         {
-            if (search == null) return;
-            int rest = filters.Controls.Cast<Control>().Where(control => control != search.Parent)
+            if (searchContainer == null) return;
+            int rest = filters.Controls.Cast<Control>().Where(control => control != searchContainer)
                 .Sum(control => control.Width + control.Margin.Horizontal);
-            search.Parent.Width = Math.Max(110, filters.ClientSize.Width - rest - filters.Padding.Horizontal - 10);
+            searchContainer.Width = Math.Max(110, filters.ClientSize.Width - rest - filters.Padding.Horizontal - 10);
         }
 
         private void SetColumns()
@@ -246,6 +259,42 @@ namespace HienCoffee.Staff
                 int textWidth = words.Append(header).Max(word => TextRenderer.MeasureText(word, grid.Font).Width);
                 column.MinimumWidth = Math.Max(105, Math.Min(340, textWidth + grid.DefaultCellStyle.Padding.Horizontal + 14));
                 column.FillWeight = header == "Liên kết nghiệp vụ" ? 145 : 195;
+            }
+        }
+
+        private void SizeStockColumns()
+        {
+            var nameColumn = grid.Columns[0];
+            if (nameColumn.AutoSizeMode != DataGridViewAutoSizeColumnMode.None)
+            {
+                nameColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+                nameColumn.Frozen = true;
+            }
+
+            using (var graphics = grid.CreateGraphics())
+            {
+                int padding = grid.DefaultCellStyle.Padding.Horizontal + 16;
+                for (int index = 0; index < columns.Length; index++)
+                {
+                    var column = grid.Columns[index];
+                    Font font = column.InheritedStyle.Font ?? grid.Font;
+                    Font headingFont = grid.ColumnHeadersDefaultCellStyle.Font ?? grid.Font;
+                    int headingWidth = TextRenderer.MeasureText(graphics, columns[index], headingFont).Width;
+                    var values = records.Select(row => row.Values[index] ?? "");
+                    // Keep each ingredient code and unit together, and allow its name to wrap.
+                    if (index == 0) values = values.Select(value => value.Split('\n').Last());
+                    int textWidth = values.Select(value => TextRenderer.MeasureText(graphics, value, font).Width)
+                        .DefaultIfEmpty(0).Max();
+
+                    int minimum = index == 0 ? 208 : 62;
+                    if (index == columns.Length - 1) textWidth += 12;
+                    column.MinimumWidth = Math.Max(minimum, Math.Max(headingWidth, textWidth) + padding);
+                    if (index == 0) column.Width = column.MinimumWidth;
+                    else column.FillWeight = column.MinimumWidth;
+
+                    if (index > 0 && index < columns.Length - 1)
+                        column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                }
             }
         }
 
@@ -290,7 +339,8 @@ namespace HienCoffee.Staff
             pageLabel.Text = "Trang " + page + " / " + last;
             layout.RowStyles[2].Height = last > 1 ? 39F : 0F;
             footer.Visible = last > 1;
-            bodyHeight = visible.Length == 0 ? 112 : grid.ColumnHeadersHeight + grid.Rows.Cast<DataGridViewRow>().Sum(row => row.Height) + 4;
+            int scrollbar = stockLayout ? SystemInformation.HorizontalScrollBarHeight : 0;
+            bodyHeight = visible.Length == 0 ? 112 : grid.ColumnHeadersHeight + grid.Rows.Cast<DataGridViewRow>().Sum(row => row.Height) + scrollbar + 4;
             FitCard();
         }
 

@@ -58,7 +58,7 @@ namespace HienCoffee.Staff
             BackColor = StaffStyle.Paper;
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = new Padding(0) };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 51F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 126F));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 39F));
 
@@ -265,9 +265,10 @@ namespace HienCoffee.Staff
             var label = StaffStyle.Caption(title, 8.5F, true, StaffStyle.Muted);
             label.Dock = DockStyle.Top;
             label.Height = 17;
-            field.Dock = DockStyle.Bottom;
             field.AccessibleName = title;
-            block.Controls.Add(field);
+            var frame = StaffStyle.InputFrame(field);
+            frame.Dock = DockStyle.Bottom;
+            block.Controls.Add(frame);
             block.Controls.Add(label);
             filters.Controls.Add(block, column, row);
         }

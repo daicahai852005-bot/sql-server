@@ -41,10 +41,10 @@ namespace HienCoffee.Staff
 
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 37, Padding = new Padding(0, 2, 0, 1) };
             bar.Controls.Add(new Label { Text = "Tên hoặc email", AutoSize = true, Margin = new Padding(0, 5, 5, 0) });
-            bar.Controls.Add(search);
+            bar.Controls.Add(StaffStyle.InputFrame(search));
             status.Items.AddRange(new object[] { "Đang hoạt động", "Đã khóa", "Tất cả" });
             status.SelectedIndex = 0;
-            bar.Controls.Add(status);
+            bar.Controls.Add(StaffStyle.InputFrame(status));
             grid.Parent.Controls.Add(bar);
             search.TextChanged += (sender, args) => Render();
             status.SelectedIndexChanged += (sender, args) => Render();
