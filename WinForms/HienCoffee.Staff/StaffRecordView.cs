@@ -281,8 +281,7 @@ namespace HienCoffee.Staff
                     Font headingFont = grid.ColumnHeadersDefaultCellStyle.Font ?? grid.Font;
                     int headingWidth = TextRenderer.MeasureText(graphics, columns[index], headingFont).Width;
                     var values = records.Select(row => row.Values[index] ?? "");
-                    // Keep each ingredient code and unit together, and allow its name to wrap.
-                    if (index == 0) values = values.Select(value => value.Split('\n').Last());
+                    if (index == 0) values = values.SelectMany(value => value.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
                     int textWidth = values.Select(value => TextRenderer.MeasureText(graphics, value, font).Width)
                         .DefaultIfEmpty(0).Max();
 

@@ -104,3 +104,8 @@
 - Lưu dấu vết kiểm thử bằng sự kiện `TEST_RECORD_ARCHIVED` trong audit log. Màn đơn, bàn, kho, danh sách chứng từ và báo cáo vận hành loại các bản ghi đã đánh dấu. Đã lưu trữ 5 đơn thử, 4 phiếu nhập, 2 chi phí, 2 nguyên liệu, 3 nhà cung cấp và bàn QRTEST-94617D. Đã đóng phiên QR của bàn thử. Đơn B01 mã H-C0C77034512A45DC được giữ ngoài phạm vi dọn.
 - Chạy thử có hoàn tác trước khi áp dụng. Sau áp dụng, xác nhận còn 4 món, 3 topping, 1 tài khoản và không còn mã nguyên liệu dạng DEMO61. SQL Server vẫn lưu đủ 4 hóa đơn, 12 phiếu thu chi và 4 phiếu nhập đã ghi sổ.
 - Production build, ESLint và TypeScript thành công. Thử luồng đơn và dọn dữ liệu trên database riêng, xác nhận các báo cáo không tính chứng từ kiểm thử đã đánh dấu. Đã kiểm tra thực đơn vẫn giữ trạng thái bán, một chi phí đối chứng vẫn hiện và hồ sơ nguồn vẫn truy được trong SQL Server.
+
+## Hiển thị tên nguyên liệu trong WinForms
+
+- 04/12/2026. Bỏ dòng mã nguyên liệu trong cột Nguyên liệu ở hai màn Nguyên liệu và Tồn kho, gồm cả nội dung khi rê chuột. Tồn kho hiển thị đơn vị cùng số lượng. Mã nguồn dữ liệu vẫn dùng cho chỉnh sửa, kiểm kê và lịch sử.
+- Build Debug bằng Visual Studio 2022 MSBuild thành công ở thư mục kiểm tra riêng. Đã kiểm tra giá trị ô, tooltip, mã dùng cho thao tác, đơn vị và cột tên cố định trên các bảng WinForms bằng dữ liệu trong bộ nhớ.

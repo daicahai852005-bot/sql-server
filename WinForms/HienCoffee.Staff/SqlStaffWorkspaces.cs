@@ -180,7 +180,7 @@ namespace HienCoffee.Staff
         {
             var ingredients = AddRecordWorkspace(group, "Nguyên liệu", "inventory", "Tồn khả dụng là tồn thực tế trừ phần đang giữ cho đơn.",
                 "Chưa có nguyên liệu", 0, new[] { "Nguyên liệu", "Tồn thực tế", "Đang giữ", "Khả dụng", "Ngưỡng", "Giá bình quân" },
-                ProjectRows(row => new[] { row[1] + "\n" + row[0] + (row[8] == "Ngừng" ? " · Ngừng dùng" : ""),
+                ProjectRows(row => new[] { row[1] + (row[8] == "Ngừng" ? " · Ngừng dùng" : ""),
                     Quantity(row[3], row[2]), Quantity(row[4], row[2]), Quantity(row[5], row[2]) +
                     (row[8] == "Hoạt động" && DecimalValue(row[5]) <= DecimalValue(row[7]) ? "\nTồn thấp" : ""), Quantity(row[7], row[2]),
                     StockCost(row[6], row[2]) }),
@@ -245,8 +245,8 @@ namespace HienCoffee.Staff
                 "Đối chiếu tồn thực tế với sổ nhập, xuất, điều chỉnh và lượng đang giữ.", "Chưa có số liệu tồn kho", 0,
                 new[] { "Nguyên liệu", "Nhập", "Xuất", "Điều chỉnh", "Tồn theo sổ", "Tồn thực tế", "Đang giữ", "Theo đơn",
                     "Khả dụng", "Giá trị tồn", "Đối chiếu" },
-                ProjectRows(row => new[] { row[1] + "\n" + row[0] + " · " + ShowUnit(row[2]) }
-                    .Concat(row.Skip(3).Take(8).Select(value => Quantity(value)))
+                ProjectRows(row => new[] { row[1] }
+                    .Concat(row.Skip(3).Take(8).Select(value => Quantity(value, row[2])))
                     .Concat(new[] { SqlDisplay.Amount(row[11]), row[12] }).ToArray()));
             recordViews[report].UseStockLayout();
             AddMetricStrip(report, data =>
