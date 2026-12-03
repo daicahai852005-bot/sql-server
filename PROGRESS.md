@@ -20,3 +20,8 @@
 
 - Thông báo “Đăng nhập chưa được kết nối” xuất hiện ở tiến trình WinForms cũ. Bản SQL Server dùng tiêu đề riêng **Hiên Cà Phê — Đăng nhập SQL Server** và bỏ thông báo xem trước đặt sẵn ở màn đăng nhập.
 - Build Debug bằng Visual Studio 2022 MSBuild thành công. Đã mở và xác minh tiêu đề cửa sổ cùng đường dẫn tệp exe của bản sao. API trả trạng thái yêu cầu xác thực và SQL Server xác nhận tài khoản nhân viên đang hoạt động. Việc nhập mật khẩu được thực hiện trong cửa sổ ứng dụng.
+
+## Điều hướng dọc trong WinForms SQL Server
+
+- Chuyển 17 màn đã kết nối SQL Server sang thanh bên trái với 7 nhóm mở sẵn. Chọn mục trong thanh bên để tải màn tương ứng. Giữ các nút thao tác và nhịp làm mới Tổng quan, Bàn và QR, Đơn hàng.
+- Build Debug bằng Visual Studio 2022 MSBuild thành công. Đã kiểm tra 17 màn với dữ liệu SQL Server ở 1130 × 680 và 860 × 510, chuyển mục nhanh khi đang tải và xem ảnh kết xuất màn Hóa đơn. Đã kiểm tra riêng kích thước cột mã hóa đơn, mã đơn và thời gian Việt Nam ở 860 × 510 trên bản build cuối.
