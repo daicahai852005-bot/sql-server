@@ -5,6 +5,7 @@ export const paidCancellationOperators: readonly EmployeeRole[] = ["ADMIN", "MAN
 
 export const paymentMethodLabels = {
   CASH: "Tiền mặt",
+  PAYOS: "Chuyển khoản payOS",
   DEMO_QR: "QR mô phỏng",
   DEMO_TRANSFER: "Chuyển khoản mô phỏng",
 } as const;
@@ -20,7 +21,7 @@ export type PaymentReceipt = {
   at: string | null;
   voucher: string | null;
 };
-export type PaymentOverview = { cashRequested: boolean; entries: PaymentReceipt[] };
+export type PaymentOverview = { cashRequested: boolean; entries: PaymentReceipt[]; payOsPending?: boolean; payOsReview?: boolean };
 export type CustomerPaymentResult = PaymentReceipt | { cashRequested: true };
 export type RefundableCharge = { id: string; method: PaymentMethod; remaining: string };
 export type InternalInvoice = { code: string; issuedAt: string; subtotal: string; total: string };

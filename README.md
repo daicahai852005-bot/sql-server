@@ -34,6 +34,19 @@ Cổng 3100 chỉ lắng nghe trên máy chạy WinForms. Tunnel dùng cổng ch
 
 Quick Tunnel cấp địa chỉ tạm thời và có thể đổi tên miền khi khởi động lại. Muốn in thẻ QR cố định cho quán, cấu hình hostname HTTPS với một tunnel được quản lý, trỏ dịch vụ về `http://127.0.0.1:3110`, rồi chạy `.\Run-PublicQr.ps1 -PublicOrigin https://goimon.tenmiencuaban.vn`. Xem [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) và [cấu hình hostname](https://developers.cloudflare.com/tunnel/get-started/).
 
+## Nhận chuyển khoản qua payOS
+
+Tính năng mặc định dùng QR mô phỏng. Để bật nhận tiền thật, tạo kênh Website trên payOS và nhập ba khóa `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` vào `Web/.env.local` trên máy Windows. Áp dụng [install-payos.sql](Web/sqlserver/install-payos.sql) bằng lệnh sau từ thư mục dự án.
+
+```powershell
+sqlcmd -S "lpc:localhost" -d HienCoffeeSqlServer -E -C -b -i .\Web\sqlserver\install-payos.sql
+```
+
+Đăng ký webhook `https://hen-ca-phe-order.vercel.app/api/payments/payos/webhook` trong kênh payOS. Đặt `PAYOS_ENABLED=1` sau khi webhook được xác minh, rồi khởi động lại API với địa chỉ Vercel. Khách chọn trang thanh toán payOS hoặc trả tiền mặt. Khi đã mở liên kết payOS của một đơn, API chặn thu thêm bằng phương thức khác. Nếu quay lại mà đơn còn chờ, khách có thể dùng **Kiểm tra với payOS**.
+
+Sau khi payOS xác nhận đủ tiền, SQL Server ghi phiếu thu và chuyển đơn còn giữ nguyên liệu sang **Đang pha chế**. Doanh thu và hóa đơn phát sinh khi hoàn thành đơn. Khoản trả thiếu hoặc tới sau khi đơn đã hủy cần đối soát. Phiên bản này ghi nhận thu qua payOS, còn thao tác hoàn tiền payOS cần xử lý bên ngoài WinForms.
+
+
 ## Quản lý tài khoản
 
 Đăng nhập bằng admin và mở **Hệ thống → Quản lý tài khoản** để thêm tài khoản, quản lý thông tin nhân viên và khóa hoặc mở khóa tài khoản. Màn này hiển thị họ tên, email và vai trò của tài khoản admin ở chế độ chỉ đọc. Thao tác đặt lại mật khẩu dành cho tài khoản nhân viên. Danh sách mặc định hiển thị tài khoản hoạt động. Chọn **Đã khóa** hoặc **Tất cả** để xem các tài khoản cũ. Cột **Nguồn tạo** ghi nơi tạo và người tạo khi có nhật ký. Các email kiểm thử cũ được đánh dấu theo mẫu đã dùng trong các kịch bản xác minh.

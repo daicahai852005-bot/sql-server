@@ -5,6 +5,7 @@ import type { CheckoutRequest, CheckoutResult, CustomerOrder, LineSummary, Order
 import { configurationKey, estimateLine, totalLines } from "@/lib/ordering/model";
 import { recipeQuantities, sessionByHash, sqlCatalog, type SqlConnection } from "./catalog";
 import { rows, pool, SqlRule, transaction } from "./db";
+import { readPayOsState } from "./payos-intent";
 
 type Used = { amount: bigint; unit: string; version: number };
 type Frozen = { item: OrderItemInput; summary: LineSummary; stock: Map<string, Used>; base: string; delta: string };
@@ -192,6 +193,7 @@ export async function readSqlOrder(db: SqlConnection, id: string): Promise<Custo
       CONVERT(varchar(24),t.price_snapshot) price,t.qty quantity
     FROM dbo.order_item_toppings t JOIN dbo.order_items i ON i.id=t.order_item_id WHERE i.order_id=@id`, { id });
   const totals = await paymentTotals(db, id);
+  const payOs = await readPayOsState(db, id);
   const charged = BigInt(totals.charged), refunded = BigInt(totals.refunded);
   const paymentStatus = refunded > BigInt(0) ? (refunded === charged ? "REFUNDED" : "PARTIALLY_REFUNDED") :
     charged === BigInt(order.total) && charged > BigInt(0) ? "PAID" : totals.waiting ? "PENDING" : totals.failed ? "FAILED" : "UNPAID";
@@ -210,7 +212,8 @@ export async function readSqlOrder(db: SqlConnection, id: string): Promise<Custo
       CAST(CASE WHEN action='QR_RESERVATION_EXPIRED' THEN 1 ELSE 0 END AS bit) expired
     FROM dbo.audit_logs WHERE entity='orders' AND entity_id=@id AND action IN ('ORDER_TRANSITION','QR_RESERVATION_EXPIRED')
     ORDER BY created_at,id`, { id });
-  return { ...order, paymentStatus, payment: { cashRequested: request?.cashRequested ?? false, entries }, invoice: invoice ?? null,
+  return { ...order, paymentStatus, payment: { cashRequested: request?.cashRequested ?? false, entries,
+    payOsPending: payOs.pending, payOsReview: payOs.review }, invoice: invoice ?? null,
     timeline: [{ status: "PENDING", at: order.createdAt }, ...transitions], lines: lines.map(({ id: lineId, ...line }) => ({
     ...line, toppings: toppings.filter((entry) => entry.lineId === lineId).map(({ name, price, quantity }) => ({ name, price, quantity })),
   })) };

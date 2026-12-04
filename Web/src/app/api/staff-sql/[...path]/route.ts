@@ -42,6 +42,8 @@ const messages: Record<string, string> = {
   INVALID_TRANSITION: "Thao tác chưa phù hợp với trạng thái hiện tại.", PAYMENT_REQUIRED: "Đơn cần được thanh toán đủ trước khi pha chế.",
   COMPLETION_PAYMENT_REQUIRED: "Đơn cần được thanh toán đủ trước khi hoàn thành.",
   PAYMENT_NOT_ALLOWED: "Đơn chưa yêu cầu tiền mặt hoặc đã qua bước thanh toán.",
+  PAYOS_PENDING: "Đơn đang chờ đối soát payOS.",
+  PAYOS_REFUND_REVIEW: "Cần đối soát và xử lý hoàn tiền payOS bên ngoài ứng dụng.",
   ALREADY_PAID: "Đơn đã được ghi nhận thanh toán.", REFUND_NOT_ALLOWED: "Đơn chưa đủ điều kiện để hoàn tiền.",
   REFUND_AMOUNT: "Số tiền hoàn vượt phạm vi cho phép.", IDEMPOTENCY_CONFLICT: "Mã yêu cầu đã được dùng cho thao tác khác.",
   FORBIDDEN: "Bạn chưa có quyền truy cập màn này.", SECTION_NOT_FOUND: "Không tìm thấy phân hệ.",

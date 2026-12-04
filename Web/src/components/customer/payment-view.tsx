@@ -14,11 +14,11 @@ import { OrderPayment } from "./order-payment";
 import { SessionUnavailable } from "./session-unavailable";
 import { useCustomerOrder } from "./use-customer-order";
 
-export function PaymentView({ orderId, receiptsOnly }: { orderId?: string; receiptsOnly: boolean }) {
+export function PaymentView({ orderId, receiptsOnly, payOs }: { orderId?: string; receiptsOnly: boolean; payOs: boolean }) {
   const router = useRouter();
   const { id, scope, status, tableCode, order, current, refresh } = useCustomerOrder(orderId, 3000);
   const confirmed = order?.paymentStatus === "PAID";
-  const confirmedOrder = confirmed ? order.id : undefined;
+  const confirmedOrder = confirmed && order.status !== "CANCELLED" ? order.id : undefined;
 
   useEffect(() => {
     if (confirmedOrder && !receiptsOnly) router.replace(`/order?id=${confirmedOrder}`);
@@ -39,11 +39,11 @@ export function PaymentView({ orderId, receiptsOnly }: { orderId?: string; recei
               <dt>Trạng thái thanh toán</dt><dd className="font-medium">{paymentLabels[order.paymentStatus]}</dd>
             </div>
           </dl>
-          {confirmed && !receiptsOnly ? <p role="status" className="text-sm text-success">Đã thanh toán. Đang mở trang theo dõi đơn…</p>
+          {confirmedOrder && !receiptsOnly ? <p role="status" className="text-sm text-success">Đã thanh toán. Đang mở trang theo dõi đơn…</p>
             : <>
                 {order.status === "CANCELLED" && <p role="status" className="text-sm text-destructive">Đơn đã hủy.</p>}
                 {receiptsOnly ? <PaymentReceipts entries={order.payment?.entries ?? []} />
-                  : <OrderPayment key={order.id} order={order} refresh={refresh} />}
+                  : <OrderPayment key={order.id} order={order} refresh={refresh} payOs={payOs} />}
                 {!receiptsOnly && ["PENDING", "ACCEPTED"].includes(order.status) && order.reservationExpiresAt &&
                   <p className="text-sm text-muted-foreground">Hạn giữ món · {displayExpiry(order.reservationExpiresAt)}</p>}
               </>}

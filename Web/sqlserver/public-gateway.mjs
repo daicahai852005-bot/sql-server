@@ -4,6 +4,7 @@ const customerPages = new Set(["/", "/menu", "/cart", "/checkout", "/payment", "
 const readOnlyApi = new Set(["/api/menu", "/api/menu/session", "/api/cart/session"]);
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const orderRoute = new RegExp(`^/api/orders/${uuid}$`, "i");
+const payOsRoute = new RegExp("^/api/orders/" + uuid + "/payos$", "i");
 const paymentRoute = new RegExp(`^/api/orders/${uuid}/payment$`, "i");
 const productImageRoute = new RegExp(`^/api/menu/product-image/${uuid}$`, "i");
 const staticPrefixes = ["/_next/static/", "/images/", "/media/"];
@@ -17,7 +18,8 @@ const connectionHeaders = new Set(["connection", "keep-alive", "proxy-authentica
 
 function permits(target, method) {
   const { pathname } = target;
-  if (method === "POST") return pathname === "/api/orders" || paymentRoute.test(pathname);
+  if (method === "POST") return pathname === "/api/orders" || pathname === "/api/payments/payos/webhook"
+    || paymentRoute.test(pathname) || payOsRoute.test(pathname);
   if (method !== "GET" && method !== "HEAD") return false;
   if (pathname === "/_next/image") {
     const source = target.searchParams.get("url");

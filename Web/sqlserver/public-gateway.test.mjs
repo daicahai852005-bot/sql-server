@@ -68,4 +68,9 @@ test("only customer routes reach Next.js and trusted headers replace public head
   assert.equal(sent.headers.authorization, undefined);
   assert.equal(sent.headers["x-middleware-subrequest"], undefined);
   assert.equal(requests.some(({ path }) => blocked.includes(path)), false);
+  for (const path of ["/api/orders/" + order + "/payos", "/api/payments/payos/webhook"]) {
+    assert.equal((await fetch(local + path, { method: "POST", body: "{}" })).status, 200, path);
+    assert.equal((await fetch(local + path)).status, 404, path);
+  }
+  assert.equal((await fetch(local + "/api/payments/payos", { method: "POST" })).status, 404);
 });

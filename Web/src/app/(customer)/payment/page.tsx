@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { PaymentView } from "@/components/customer/payment-view";
+import { payOsEnabled } from "@/lib/sqlserver/payos-client";
 
 type PaymentPageProps = { searchParams: Promise<{ id?: string | string[]; view?: string | string[] }> };
 
 async function PaymentContent({ searchParams }: PaymentPageProps) {
   const { id, view } = await searchParams;
-  return <PaymentView orderId={typeof id === "string" ? id : undefined} receiptsOnly={view === "receipts"} />;
+  return <PaymentView orderId={typeof id === "string" ? id : undefined} receiptsOnly={view === "receipts"} payOs={payOsEnabled()} />;
 }
 
 export default function PaymentPage(props: PaymentPageProps) {

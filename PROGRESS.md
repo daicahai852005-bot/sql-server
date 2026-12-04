@@ -154,3 +154,10 @@
 - Ảnh WebP ở Web/public/images/hien được tạo bằng ImageGen. Chỉ dẫn chung gồm một ly đặt giữa khung vuông, nền vữa kem, bàn đá màu be, ánh sáng cửa sổ, ảnh chân thực và không có chữ hay logo. Dấu hiệu nhận diện lần lượt là phin đen với đá, lớp kem muối, vệt cốt dừa, cacao nâu, trân châu đen và quả vải bóc vỏ.
 - Kiểm tra transaction rollback, áp dụng và chạy lại kịch bản SQL đạt. SQL Server trả 10 món, sáu món mới có ba công thức và hai topping mỗi món. Đối chiếu phiếu có 5 dòng nhập kho và 0 phiếu chi. Next.js build, kiểm tra TypeScript, ESLint, test gateway và build Debug WinForms đạt.
 - Kiểm tra Vercel tải đủ 10 món và sáu ảnh mới. Thử thêm Trà sữa trân châu kèm Thạch dừa vào giỏ với phiên bàn giả lập, kiểm tra ảnh sau khi làm mới và bố cục 320 px, 1366 px. Bài thử trình duyệt không tạo đơn hoặc thanh toán.
+
+## Thanh toán qua payOS trong bản SQL Server
+
+- 04/12/2026. Thêm kênh checkout payOS và webhook vào Web. SQL Server đối chiếu mã liên kết, tổng tiền và trạng thái với API payOS trước khi ghi phiếu thu. Khóa giao dịch ngăn mở thêm khoản thu cho cùng đơn. Khoản trả thiếu cần đối soát và giao dịch tới sau khi hủy không tự xuất kho.
+- Áp dụng migration bảng liên kết payOS trên database Windows. Vercel trả 400 cho webhook thiếu chữ ký, còn payOS xác nhận webhook production đã đăng ký thành công. Bật tạo liên kết thanh toán sau khi người dùng đồng ý nhận tiền thật.
+- Next.js build, TypeScript, ESLint và test gateway đạt. Test tích hợp trên database SQL Server tạm với payOS giả lập xác nhận tạo và mở lại cùng link, chặn tiền mặt, chữ ký sai, trả thiếu, webhook lặp, một phiếu thu, xuất kho và chuyển Đang pha chế. Doanh thu vẫn bằng 0 khi chưa hoàn thành đơn.
+- Kiểm tra giao diện production ở kích thước điện thoại với đơn trong trình duyệt xác nhận có payOS và tiền mặt, QR mô phỏng đã ẩn. Lượt cấu hình không tạo link hoặc thu tiền thật. SQL Server vận hành có 0 liên kết và 0 khoản thu payOS sau kiểm tra.

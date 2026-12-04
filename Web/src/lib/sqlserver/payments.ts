@@ -8,6 +8,8 @@ import { sessionByHash, type SqlConnection } from "./catalog";
 import { rows, SqlRule, transaction } from "./db";
 import { paymentTotals, releaseSqlHolds } from "./orders";
 import { lockedOrder, startSqlPreparation } from "./staff";
+import { payOsEnabled } from "./payos-client";
+import { readPayOsState } from "./payos-intent";
 
 type Entry = PaymentReceipt & { id: string; operation: string | null };
 type Charge = { id: string; method: PaymentMethod; remaining: string };
@@ -21,9 +23,9 @@ async function byKey(db: SqlConnection, order: string, key: string) {
   return entry;
 }
 
-async function record(db: SqlConnection, input: {
+export async function recordSqlPayment(db: SqlConnection, input: {
   order: string; key: string; operation: string; amount: string; method: PaymentMethod;
-  actor?: string; original?: string; reason?: string;
+  actor?: string; original?: string; reason?: string; externalReference?: string;
 }) {
   const { order, key, operation, amount, method, actor = null, original = null, reason = null } = input;
   const id = randomUUID();
@@ -35,10 +37,10 @@ async function record(db: SqlConnection, input: {
     VALUES (@id,@order,@kind,@method,@status,@amount,@reference,
       CASE WHEN @confirmed=1 THEN SYSDATETIMEOFFSET() ELSE NULL END,@actor,@original,@key,@operation,@reason)`,
     { id, order, kind: type, method, status: confirmed ? "CONFIRMED" : "FAILED", amount,
-      reference: "PS-" + suffix, confirmed, actor, original, key, operation, reason });
+      reference: input.externalReference ?? "PS-" + suffix, confirmed, actor, original, key, operation, reason });
   if (confirmed) {
     const category = original ? method === "CASH" ? "CUSTOMER_REFUND" : "DEMO_REFUND"
-      : method === "CASH" ? "CUSTOMER_ADVANCE" : "DEMO_COLLECTION";
+      : method === "CASH" || method === "PAYOS" ? "CUSTOMER_ADVANCE" : "DEMO_COLLECTION";
     await rows(db, `
       INSERT dbo.cash_vouchers(code,direction,category,amount,payment_id,actor_id)
       VALUES (@code,@direction,@category,@amount,@id,@actor)`,
@@ -69,12 +71,14 @@ export async function customerSqlPayment(hash: string, id: string, input: Custom
     }
     if (!["PENDING", "ACCEPTED"].includes(order.status) || order.expired) throw new SqlRule("PAYMENT_NOT_ALLOWED");
     if (BigInt((await paymentTotals(db, id)).charged) > BigInt(0)) throw new SqlRule("ALREADY_PAID");
+    if ((await readPayOsState(db, id)).pending) throw new SqlRule("PAYOS_PENDING");
+    if (input.method === "DEMO_QR" && payOsEnabled()) throw new SqlRule("PAYMENT_CLOSED");
     if (input.method === "CASH") {
       await rows(db, "UPDATE dbo.orders SET cash_requested_at=COALESCE(cash_requested_at,SYSDATETIMEOFFSET()) WHERE id=@id", { id });
       return { cashRequested: true };
     }
     if (!input.key) throw new SqlRule("INVALID_PAYMENT");
-    const payment = await record(db, { order: id, key: input.key, operation, amount: order.total, method: "DEMO_QR" });
+    const payment = await recordSqlPayment(db, { order: id, key: input.key, operation, amount: order.total, method: "DEMO_QR" });
     if (payment.status === "CONFIRMED")
       await startSqlPreparation(db, order, null, "DEMO_QR_CONFIRMED");
     return payment;
@@ -95,7 +99,8 @@ export async function staffSqlCash(staff: StaffIdentity, id: string, key: string
     if (!["PENDING", "ACCEPTED"].includes(order.status) || order.expired || !order.cashRequestedAt)
       throw new SqlRule("PAYMENT_NOT_ALLOWED");
     if (BigInt((await paymentTotals(db, id)).charged) > BigInt(0)) throw new SqlRule("ALREADY_PAID");
-    const payment = await record(db, { order: id, key, operation: "CASH_CONFIRMED", amount: order.total, method: "CASH", actor: staff.id });
+    if ((await readPayOsState(db, id)).pending) throw new SqlRule("PAYOS_PENDING");
+    const payment = await recordSqlPayment(db, { order: id, key, operation: "CASH_CONFIRMED", amount: order.total, method: "CASH", actor: staff.id });
     await startSqlPreparation(db, order, staff.id, "CASH_CONFIRMED");
     return payment;
   });
@@ -119,10 +124,11 @@ export async function refundSqlOrder(staff: StaffIdentity, id: string, key: stri
     const charge = charges[0];
     if (charges.length !== 1 || order.status === "CANCELLED" || (cancel && order.status === "COMPLETED") ||
       (!cancel && !["PENDING", "ACCEPTED", "COMPLETED"].includes(order.status))) throw new SqlRule("REFUND_NOT_ALLOWED");
+    if (charge.method === "PAYOS") throw new SqlRule("PAYOS_REFUND_REVIEW");
     const refund = cancel ? charge.remaining : amount;
     if (BigInt(refund) <= BigInt(0) || BigInt(refund) > BigInt(charge.remaining) ||
       (!cancel && order.status !== "COMPLETED" && refund === charge.remaining)) throw new SqlRule("REFUND_AMOUNT");
-    const entry = await record(db, { order: id, key, operation, amount: refund, method: charge.method, actor: staff.id,
+    const entry = await recordSqlPayment(db, { order: id, key, operation, amount: refund, method: charge.method, actor: staff.id,
       original: charge.id, reason });
     if (order.status === "COMPLETED") {
       await rows(db, `

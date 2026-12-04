@@ -9,6 +9,7 @@ import { canReadOrderAmounts, canTransitionStaffOrder } from "./staff-access";
 import { qrDestination } from "@/lib/catalog/admin";
 import { pool, rows, SqlRule, transaction } from "./db";
 import { paymentTotals, readSqlOrder, releaseSqlHolds } from "./orders";
+import { readPayOsState } from "./payos-intent";
 import { operationalRows } from "./test-archive";
 
 type Table = Pick<DiningTable, "id" | "code" | "active">;
@@ -128,6 +129,7 @@ export async function transitionSqlOrder(staff: StaffIdentity, id: string, expec
     const balance = await paymentTotals(db, id);
     const unpaid = BigInt(balance.charged) - BigInt(balance.refunded) !== BigInt(order.total);
     if (target === "CANCELLED") {
+      if ((await readPayOsState(db, id)).pending) throw new SqlRule("PAYOS_PENDING");
       if (!reason || !["PENDING", "ACCEPTED"].includes(order.status) || BigInt(balance.charged) > BigInt(balance.refunded))
         throw new SqlRule("INVALID_TRANSITION");
       await rows(db, `

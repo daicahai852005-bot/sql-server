@@ -58,6 +58,9 @@ export function isPositiveVnd(value: unknown): value is string {
 
 const errors = {
   POSITIVE_ORDER_TOTAL_REQUIRED: [422, "Đơn có tổng 0 ₫. Hãy liên hệ nhân viên để hủy đơn và đặt lại."],
+  PAYOS_DISABLED: [409, "Thanh toán payOS chưa được bật."],
+  PAYOS_PENDING: [409, "Đơn đang chờ thanh toán payOS. Hãy kiểm tra trạng thái trước khi thu tiền."],
+  PAYOS_LINK_MISMATCH: [409, "Chưa đối chiếu được thanh toán payOS. Hãy liên hệ nhân viên."],
   INVALID_PAYMENT: [400, "Yêu cầu thanh toán chưa hợp lệ."],
   PAYMENT_CLOSED: [409, "Đơn hiện không nhận thanh toán."],
   ORDER_EXPIRED: [409, "Đơn đã hết hạn giữ nguyên liệu."],
