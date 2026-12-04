@@ -96,7 +96,7 @@ export async function openPayOsCheckout(hash: string, id: string) {
   if (checkout.linkId) return { checkoutUrl: "https://pay.payos.vn/web/" + checkout.linkId };
 
   const back = new URL("/payment", origin);
-  back.searchParams.set("id", id);
+  back.searchParams.set("orderId", id);
   const orderCode = Number(checkout.orderCode);
   let linkId: string;
   try {

@@ -14,7 +14,7 @@ import { OrderPayment } from "./order-payment";
 import { SessionUnavailable } from "./session-unavailable";
 import { useCustomerOrder } from "./use-customer-order";
 
-export function PaymentView({ orderId, receiptsOnly, payOs }: { orderId?: string; receiptsOnly: boolean; payOs: boolean }) {
+export function PaymentView({ orderId, receiptsOnly, payOs }: { orderId?: string | null; receiptsOnly: boolean; payOs: boolean }) {
   const router = useRouter();
   const { id, scope, status, tableCode, order, current, refresh } = useCustomerOrder(orderId, 3000);
   const confirmed = order?.paymentStatus === "PAID";
@@ -53,7 +53,7 @@ export function PaymentView({ orderId, receiptsOnly, payOs }: { orderId?: string
             : <Button variant="outline" className="h-11" onClick={refresh}>Làm mới trạng thái</Button>}
         </Card>
       : <Card className="max-w-xl gap-3 p-5 shadow-panel">
-          <p role={id ? "alert" : "status"}>{current?.problem ?? (id ? "Không tìm thấy đơn trong phiên bàn." : "Bạn chưa có đơn để thanh toán.")}</p>
+          <p role={id || orderId === null ? "alert" : "status"}>{current?.problem ?? (id || orderId === null ? "Không tìm thấy đơn trong phiên bàn." : "Bạn chưa có đơn để thanh toán.")}</p>
           <Button asChild variant="outline" className="h-11"><Link href="/menu">Về thực đơn</Link></Button>
         </Card>}
   </section>;

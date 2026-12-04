@@ -7,9 +7,9 @@ import { useCart } from "./cart-provider";
 
 type Seen = { id: string; scope: string; order: CustomerOrder | null; problem?: string };
 
-export function useCustomerOrder(orderId: string | undefined, interval = 8000) {
+export function useCustomerOrder(orderId: string | null | undefined, interval = 8000) {
   const { session, status, tableCode, lastOrderId } = useCart();
-  const id = orderId ?? lastOrderId;
+  const id = orderId === undefined ? lastOrderId : orderId ?? undefined;
   const scope = session?.id;
   const [seen, setSeen] = useState<Seen>();
   const [refresh, setRefresh] = useState(0);

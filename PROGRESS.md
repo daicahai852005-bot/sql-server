@@ -161,3 +161,9 @@
 - Áp dụng migration bảng liên kết payOS trên database Windows. Vercel trả 400 cho webhook thiếu chữ ký, còn payOS xác nhận webhook production đã đăng ký thành công. Bật tạo liên kết thanh toán sau khi người dùng đồng ý nhận tiền thật.
 - Next.js build, TypeScript, ESLint và test gateway đạt. Test tích hợp trên database SQL Server tạm với payOS giả lập xác nhận tạo và mở lại cùng link, chặn tiền mặt, chữ ký sai, trả thiếu, webhook lặp, một phiếu thu, xuất kho và chuyển Đang pha chế. Doanh thu vẫn bằng 0 khi chưa hoàn thành đơn.
 - Kiểm tra giao diện production ở kích thước điện thoại với đơn trong trình duyệt xác nhận có payOS và tiền mặt, QR mô phỏng đã ẩn. Lượt cấu hình không tạo link hoặc thu tiền thật. SQL Server vận hành có 0 liên kết và 0 khoản thu payOS sau kiểm tra.
+
+## Quay về trang theo dõi từ payOS
+
+- 04/12/2026. URL mới dùng `orderId` của Hển Cà Phê để tránh tham số `id` mà payOS thêm khi chuyển hướng. URL cũ tiếp tục mở đúng đơn nếu còn UUID ban đầu hoặc nếu mã giao dịch và link payOS khớp với đơn của phiên bàn hiện tại.
+- Đã kiểm tra URL cũ với phiên đúng, thiếu phiên và mã link sai trong SQL Server cô lập. Query trả về từ trình duyệt không làm phát sinh khoản thu. Kiểm tra trình duyệt 390 px trên Vercel xác nhận URL mới và URL có hai tham số `id` mở trang tiến độ sau khi API báo đã thanh toán.
+- Đối chiếu chỉ đọc trên SQL Server vận hành xác nhận đơn được báo lỗi đã hoàn thành và có đúng một phiếu thu payOS 40.000 ₫. Đã khởi động lại API với bản sửa.
