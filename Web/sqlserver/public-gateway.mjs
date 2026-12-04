@@ -1,6 +1,7 @@
 import { createServer, request as forward } from "node:http";
 
 const customerPages = new Set(["/", "/menu", "/cart", "/checkout", "/payment", "/order", "/favicon.ico"]);
+const assistantPath = "/api/customer-assistant";
 const readOnlyApi = new Set(["/api/menu", "/api/menu/session", "/api/cart/session"]);
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const orderRoute = new RegExp(`^/api/orders/${uuid}$`, "i");
@@ -18,7 +19,7 @@ const connectionHeaders = new Set(["connection", "keep-alive", "proxy-authentica
 
 function permits(target, method) {
   const { pathname } = target;
-  if (method === "POST") return pathname === "/api/orders" || pathname === "/api/payments/payos/webhook"
+  if (method === "POST") return pathname === assistantPath || pathname === "/api/orders" || pathname === "/api/payments/payos/webhook"
     || paymentRoute.test(pathname) || payOsRoute.test(pathname);
   if (method !== "GET" && method !== "HEAD") return false;
   if (pathname === "/_next/image") {
@@ -66,6 +67,7 @@ export function createPublicGateway(origin, upstreamPort) {
     const headers = Object.fromEntries(forwardedHeaders
       .filter((name) => incoming.headers[name] !== undefined)
       .map((name) => [name, incoming.headers[name]]));
+    if (target.pathname === assistantPath) delete headers.cookie;
     headers.host = origin.host;
     headers["x-forwarded-host"] = origin.host;
     headers["x-forwarded-proto"] = "https";

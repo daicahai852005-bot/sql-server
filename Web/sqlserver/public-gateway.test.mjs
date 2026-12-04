@@ -72,5 +72,15 @@ test("only customer routes reach Next.js and trusted headers replace public head
     assert.equal((await fetch(local + path, { method: "POST", body: "{}" })).status, 200, path);
     assert.equal((await fetch(local + path)).status, 404, path);
   }
+  const assistantPath = "/api/customer-assistant";
+  assert.equal((await fetch(local + assistantPath)).status, 404);
+  const answer = await fetch(local + assistantPath, {
+    method: "POST", body: JSON.stringify({ messages: ["Mấy giờ quán mở cửa?"] }),
+    headers: { Origin: origin.origin, "Content-Type": "application/json", Cookie: "__Host-hien-table=example" },
+  });
+  assert.equal(answer.status, 200);
+  assert.equal(answer.headers.get("cache-control"), "private, no-store");
+  assert.equal(requests.at(-1).headers.cookie, undefined);
+  assert.equal(requests.at(-1).headers.origin, origin.origin);
   assert.equal((await fetch(local + "/api/payments/payos", { method: "POST" })).status, 404);
 });

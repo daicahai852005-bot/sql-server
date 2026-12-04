@@ -14,7 +14,7 @@ WinForms mặc định gọi `http://127.0.0.1:3100/`. Nếu đổi cổng, đ�
 
 ## Quét QR bằng Internet, kể cả khi điện thoại dùng 4G/5G
 
-Trang khách chính thức chạy tại [hen-ca-phe-order.vercel.app](https://hen-ca-phe-order.vercel.app/menu). Vercel chuyển yêu cầu qua Tailscale Funnel vào gateway khách ở cổng 3110. WinForms và API nội bộ dùng cổng 3100. Cả hai đọc cùng dữ liệu SQL Server.
+Trang khách chính thức chạy tại [hen-ca-phe-order.vercel.app](https://hen-ca-phe-order.vercel.app/menu). Vercel chuyển yêu cầu qua Tailscale Funnel vào gateway khách ở cổng 3110. WinForms và API nội bộ dùng cổng 3100. Cả hai đọc cùng dữ liệu SQL Server. Trợ lý trên trang Thực đơn nhận diện câu hỏi trên máy chủ và tra giá, cỡ, topping từ thực đơn công khai. Trợ lý không cần OpenAI API key và không nhận cookie của phiên bàn.
 
 Sau khi bật lại Windows, kiểm tra Tailscale đang kết nối và Funnel vẫn trỏ vào cổng 3110 bằng `tailscale funnel status`. Nếu cấu hình Funnel chưa chạy, dùng `tailscale funnel --bg 3110`. Từ thư mục bản sao SQL Server, bật web và API bằng lệnh sau. Giữ cửa sổ PowerShell mở.
 

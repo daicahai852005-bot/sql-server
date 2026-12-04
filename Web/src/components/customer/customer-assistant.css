@@ -1,0 +1,59 @@
+.assistant-mascot {
+  /* Match the PNG aspect ratio so the clipping coordinates track its joints. */
+  position: relative;
+  width: calc(104px * 1101 / 1428);
+  height: 100%;
+  flex: none;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgb(62 39 35 / 25%));
+}
+
+.assistant-mascot-body,
+.assistant-mascot-arm {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.assistant-mascot-arm {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-mascot-waving .assistant-mascot-body {
+    animation: assistant-mascot-body-cutout 1.85s step-end;
+  }
+
+  .assistant-mascot-waving .assistant-mascot-arm {
+    clip-path: polygon(66.5% 54%, 100% 54%, 100% 83%, 67% 83%, 65% 74%, 68% 68%, 68.4% 61%, 67.4% 57%);
+    transform-origin: 68.5% 56.5%;
+    animation: assistant-mascot-hand-wave 1.85s ease-in-out;
+  }
+}
+
+/* Both masks meet along the shoulder and keep the robot's casing in place. */
+@keyframes assistant-mascot-body-cutout {
+  from {
+    clip-path: polygon(0 0, 100% 0, 100% 54%, 66.5% 54%, 67.4% 57%, 68.4% 61%, 68% 68%, 65% 74%, 67% 83%, 100% 83%, 100% 100%, 0 100%);
+  }
+
+  to {
+    clip-path: none;
+  }
+}
+
+@keyframes assistant-mascot-hand-wave {
+  0%, 100% {
+    visibility: visible;
+    transform: rotate(0deg);
+  }
+
+  27%, 54%, 78% {
+    transform: rotate(-132deg);
+  }
+
+  40%, 67% {
+    transform: rotate(-99deg);
+  }
+}

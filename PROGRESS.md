@@ -167,3 +167,9 @@
 - 04/12/2026. URL mới dùng `orderId` của Hển Cà Phê để tránh tham số `id` mà payOS thêm khi chuyển hướng. URL cũ tiếp tục mở đúng đơn nếu còn UUID ban đầu hoặc nếu mã giao dịch và link payOS khớp với đơn của phiên bàn hiện tại.
 - Đã kiểm tra URL cũ với phiên đúng, thiếu phiên và mã link sai trong SQL Server cô lập. Query trả về từ trình duyệt không làm phát sinh khoản thu. Kiểm tra trình duyệt 390 px trên Vercel xác nhận URL mới và URL có hai tham số `id` mở trang tiến độ sau khi API báo đã thanh toán.
 - Đối chiếu chỉ đọc trên SQL Server vận hành xác nhận đơn được báo lỗi đã hoàn thành và có đúng một phiếu thu payOS 40.000 ₫. Đã khởi động lại API với bản sửa.
+
+## Chatbot trên trang khách Vercel
+
+- 05/12/2026. Đưa trợ lý thực đơn cục bộ lên `https://hen-ca-phe-order.vercel.app/menu` bằng cách cập nhật máy chủ Next.js và gateway đang phục vụ địa chỉ này qua Tailscale. Project Vercel tiếp tục chuyển tiếp theo cấu hình wildcard hiện có. Không thay cấu hình QR hay webhook. Trợ lý dùng thực đơn công khai từ SQL Server, nhận diện câu hỏi tại máy chủ và không gọi OpenAI. Gateway chỉ chuyển tiếp POST của trợ lý và bỏ cookie trước khi gửi vào Next.js.
+- Bản dựng riêng đã qua lint, typecheck, build và 7 ca kiểm thử trợ lý/gateway. Kiểm tra trên bản dựng riêng và URL Vercel xác nhận 10 món, chatbot và ảnh hoạt động, QR sai chuyển về thực đơn, đường dẫn nhân viên trả 404, đặt đơn thiếu phiên trả 401 và webhook payOS thiếu chữ ký trả 400. Edge 390 px trên URL Vercel kiểm tra hội thoại thật cùng giao diện giỏ hàng và nút payOS/tiền mặt bằng đơn giả lập. Không phát sinh giao dịch thanh toán.
+- Giữ bản dựng trước khi cập nhật ở `Web/.sqlserver-logs/chatbot-before-20261205-014148`. Khi cần bật lại máy chủ, chạy `.\Run-PublicQr.ps1 -PublicOrigin https://hen-ca-phe-order.vercel.app -SkipBuild` từ thư mục bản SQL Server.
