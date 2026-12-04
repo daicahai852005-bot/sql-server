@@ -142,4 +142,7 @@
 - 04/12/2026. Xác minh quyền truy cập team Vercel `haideptrai2` và thực đơn dự án gốc trả HTTP 200. Trang khách của bản SQL Server cần chuyển tiếp đến gateway riêng trên Windows để đơn đến đúng WinForms.
 - Sửa lỗi HTTP 500 khi gateway nhận link `/menu?table=…` qua HTTPS. Gateway đưa link đến API xác minh phiên bàn và trả về thực đơn theo kết quả của API.
 - Kiểm tra `node --test sqlserver/public-gateway.test.mjs` và ESLint cho hai tệp đã sửa đều đạt. Kiểm tra cục bộ với ứng dụng SQL Server đang chạy xác nhận menu, giỏ hàng, thanh toán và theo dõi trả 200. Hai link QR sai trả 303, có cookie Secure và HttpOnly. Trang quản lý và API nhân viên qua gateway trả 404.
-- Triển khai Vercel đang chờ hostname HTTPS cố định của tunnel. Các kiểm tra này không tạo đơn hoặc xác nhận thanh toán.
+- Lượt chuẩn bị kết thúc khi còn chờ hostname HTTPS cố định của tunnel. Các kiểm tra này không tạo đơn hoặc xác nhận thanh toán.
+
+- 04/12/2026. Tailscale Funnel chuyển HTTPS đến gateway khách cổng 3110. Triển khai cấu hình định tuyến trên project Vercel riêng `haideptrai2/hen-ca-phe-order`. URL production là `https://hen-ca-phe-order.vercel.app`. Web Next.js cục bộ đang chạy với URL này để WinForms cấp QR.
+- Kiểm tra ngoài Internet xác nhận trang chủ, thực đơn, giỏ hàng, thanh toán, theo dõi đơn và tài nguyên Next.js tải được. QR sai trả 303 và cookie có Secure, HttpOnly. Yêu cầu gửi đơn thiếu phiên bàn trả 401. Trang đăng nhập, trang quản lý và API nhân viên qua Vercel trả 404. API nhân viên ở cổng nội bộ trả 401 khi chưa đăng nhập. Chưa tạo đơn thử qua Vercel trên dữ liệu đang dùng.

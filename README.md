@@ -14,6 +14,18 @@ WinForms mặc định gọi `http://127.0.0.1:3100/`. Nếu đổi cổng, đ�
 
 ## Quét QR bằng Internet, kể cả khi điện thoại dùng 4G/5G
 
+Trang khách chính thức chạy tại [hen-ca-phe-order.vercel.app](https://hen-ca-phe-order.vercel.app/menu). Vercel chuyển yêu cầu qua Tailscale Funnel vào gateway khách ở cổng 3110. WinForms và API nội bộ dùng cổng 3100. Cả hai đọc cùng dữ liệu SQL Server.
+
+Sau khi bật lại Windows, kiểm tra Tailscale đang kết nối và Funnel vẫn trỏ vào cổng 3110 bằng `tailscale funnel status`. Nếu cấu hình Funnel chưa chạy, dùng `tailscale funnel --bg 3110`. Từ thư mục bản sao SQL Server, bật web và API bằng lệnh sau. Giữ cửa sổ PowerShell mở.
+
+```powershell
+.\Run-PublicQr.ps1 -PublicOrigin https://hen-ca-phe-order.vercel.app -SkipBuild
+```
+
+Bỏ `-SkipBuild` nếu chưa có bản build Next.js. Nếu API nội bộ đang chạy từ một cửa sổ PowerShell khác, dừng phiên đó trước khi chuyển sang lệnh trên. Để cập nhật thẻ đã in, mở **Bán hàng → Mã QR** trong WinForms rồi tạo hoặc đổi mã của bàn cần dùng.
+
+### Kết nối trực tiếp bằng Cloudflare Tunnel
+
 1. Cài [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/downloads/) hoặc đặt `cloudflared.exe` vào `Web\.sqlserver-logs`. Khi chuyển từ web LAN, dừng cửa sổ đang chạy `Run-SqlCopy.ps1` để giải phóng cổng 3100.
 2. Chạy `.\Run-PublicQr.ps1`. Lệnh build và khởi động Next.js production, đọc SQL Server hiện tại và in địa chỉ HTTPS cho khách. Giữ tiến trình và máy Windows đang bật. Nếu đã có bản build mới nhất, có thể dùng `-SkipBuild`.
 3. Trong WinForms, mở **Bán hàng → Mã QR** rồi mở phiên mới hoặc đổi mã của bàn để in lại. Mã cũ đã in chứa địa chỉ LAN hoặc địa chỉ cũ. Khách đi từ **Giỏ hàng → Xác nhận đơn hàng → Thanh toán → Theo dõi đơn**. Thu ngân xác nhận tiền mặt trên WinForms. QR thanh toán vẫn dùng mô phỏng.
