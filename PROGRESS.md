@@ -146,3 +146,11 @@
 
 - 04/12/2026. Tailscale Funnel chuyển HTTPS đến gateway khách cổng 3110. Triển khai cấu hình định tuyến trên project Vercel riêng `haideptrai2/hen-ca-phe-order`. URL production là `https://hen-ca-phe-order.vercel.app`. Web Next.js cục bộ đang chạy với URL này để WinForms cấp QR.
 - Kiểm tra ngoài Internet xác nhận trang chủ, thực đơn, giỏ hàng, thanh toán, theo dõi đơn và tài nguyên Next.js tải được. QR sai trả 303 và cookie có Secure, HttpOnly. Yêu cầu gửi đơn thiếu phiên bàn trả 401. Trang đăng nhập, trang quản lý và API nhân viên qua Vercel trả 404. API nhân viên ở cổng nội bộ trả 401 khi chưa đăng nhập. Chưa tạo đơn thử qua Vercel trên dữ liệu đang dùng.
+
+## Ảnh giỏ hàng và thực đơn 10 món
+
+- 04/12/2026. Giỏ hàng lấy ảnh qua danh mục theo mã món và hiển thị ảnh cạnh tên, kích cỡ và topping. WinForms giữ ảnh đã lưu khi sửa thông tin món có ảnh ngoài danh sách ảnh dựng sẵn.
+- Thêm Phin đen đá, Cà phê muối, Cà phê dừa, Cacao sữa đá, Trà sữa trân châu và Trà vải. Sáu món có công thức riêng cho S, M và L. Bổ sung 5 nguyên liệu, 2 topping Thạch dừa và Vải miếng. Phiếu mẫu PN-MAU-THUC-DON-10 ghi sổ 447.500 ₫ với 5 dòng nhập kho, chưa thanh toán. Giá, định lượng và giá nhập của món mới là thông số mẫu.
+- Ảnh WebP ở Web/public/images/hien được tạo bằng ImageGen. Chỉ dẫn chung gồm một ly đặt giữa khung vuông, nền vữa kem, bàn đá màu be, ánh sáng cửa sổ, ảnh chân thực và không có chữ hay logo. Dấu hiệu nhận diện lần lượt là phin đen với đá, lớp kem muối, vệt cốt dừa, cacao nâu, trân châu đen và quả vải bóc vỏ.
+- Kiểm tra transaction rollback, áp dụng và chạy lại kịch bản SQL đạt. SQL Server trả 10 món, sáu món mới có ba công thức và hai topping mỗi món. Đối chiếu phiếu có 5 dòng nhập kho và 0 phiếu chi. Next.js build, kiểm tra TypeScript, ESLint, test gateway và build Debug WinForms đạt.
+- Kiểm tra Vercel tải đủ 10 món và sáu ảnh mới. Thử thêm Trà sữa trân châu kèm Thạch dừa vào giỏ với phiên bàn giả lập, kiểm tra ảnh sau khi làm mới và bố cục 320 px, 1366 px. Bài thử trình duyệt không tạo đơn hoặc thanh toán.

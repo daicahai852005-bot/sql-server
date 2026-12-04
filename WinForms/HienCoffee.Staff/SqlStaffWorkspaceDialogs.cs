@@ -166,8 +166,8 @@ namespace HienCoffee.Staff
             MenuProduct product = null;
             if (original != null)
             {
-                var photo = details.Uploaded ? MenuPhoto.StoredUpload :
-                    MenuPhoto.Options.FirstOrDefault(candidate => candidate.LocalPath == details.Image) ?? MenuPhoto.None;
+                var photo = MenuPhoto.Options.FirstOrDefault(candidate => candidate.LocalPath != null && candidate.LocalPath == details.Image)
+                    ?? (details.Uploaded || !string.IsNullOrWhiteSpace(details.Image) ? MenuPhoto.StoredUpload : MenuPhoto.None);
                 product = new MenuProduct(original[1], catalog.Categories.First(category => category.Name == original[0]),
                     (long)DecimalValue(original[2]), details.Description, photo, original[3] != "Ngừng", original[3] == "Đang phục vụ",
                     Guid.Parse(original[5]));

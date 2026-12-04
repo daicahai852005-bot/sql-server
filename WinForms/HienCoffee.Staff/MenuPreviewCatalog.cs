@@ -128,7 +128,7 @@ namespace HienCoffee.Staff
         public static readonly MenuPhoto PeachTea = new MenuPhoto("Trà đào cam sả", "tra-dao.jpg");
         public static readonly IReadOnlyList<MenuPhoto> Options = new[] { None, CoffeeMilk, BacXiu, Matcha, PeachTea };
 
-        internal static readonly MenuPhoto StoredUpload = new MenuPhoto("Giữ ảnh đã tải lên", null);
+        internal static readonly MenuPhoto StoredUpload = new MenuPhoto("Giữ ảnh hiện tại", null);
         internal static readonly MenuPhoto UploadChoice = new MenuPhoto("Tải ảnh từ máy…", null);
 
         private readonly string fileName;

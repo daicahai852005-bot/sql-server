@@ -13,7 +13,7 @@ import { menuPrice } from "@/lib/catalog/presentation";
 import type { PublicCatalog } from "@/lib/catalog/types";
 import { configurationKey, orderLimits, totalLines, type CheckoutResult, type LineSummary, type OrderQuote } from "@/lib/ordering/model";
 import { useCart } from "./cart-provider";
-import { TableIdentification } from "./customer-parts";
+import { ProductImage, TableIdentification } from "./customer-parts";
 import { LineDescription, OrderLines } from "./order-lines";
 import { ProductDetails } from "./product-customization";
 import { QuantityControl } from "./quantity-control";
@@ -111,11 +111,17 @@ export function CartView() {
                 const product = menu?.products.find(({ id }) => id === line.item.productId);
                 const unit = String(BigInt(line.summary.lineTotal) / BigInt(line.item.quantity));
                 return <article key={key} className="grid gap-3 p-4 sm:p-5">
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                    <LineDescription line={line.summary} />
-                    <div className="text-right text-sm">
-                      <p className="font-semibold text-espresso tabular-nums">{menuPrice(line.summary.lineTotal)}</p>
-                      <p className="text-muted-foreground">{menuPrice(unit)} / ly</p>
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-4">
+                    <ProductImage image={product?.image ?? null} sizes="(min-width: 640px) 80px, 64px"
+                      className="size-16 rounded-md sm:size-20" />
+                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                      <div className="min-w-0 flex-1 basis-28">
+                        <LineDescription line={line.summary} />
+                      </div>
+                      <div className="ml-auto text-right text-sm">
+                        <p className="font-semibold text-espresso tabular-nums">{menuPrice(line.summary.lineTotal)}</p>
+                        <p className="text-muted-foreground">{menuPrice(unit)} / ly</p>
+                      </div>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
