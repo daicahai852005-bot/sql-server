@@ -136,3 +136,10 @@
 - 04/12/2026. Áp dụng sáu vai trò Admin, Quản lý ca, Pha chế/Phục vụ, Thu ngân, Nhân viên kho và Kế toán cho điều hướng, thao tác và API. Admin quản lý tài khoản. Quản lý ca hoàn thành đơn và xử lý hủy hoặc hoàn tiền. Thu ngân xác nhận tiền mặt. Pha chế cập nhật đến Đã phục vụ và đọc món, tùy chọn, ghi chú, trạng thái thanh toán. API bỏ số tiền, phiếu và hóa đơn khỏi danh sách, chi tiết và phản hồi chuyển bước cho vai trò Pha chế.
 - Build WinForms Debug và production build Next.js trên bản cô lập đã đạt, kèm kiểm tra TypeScript, ESLint phần mã nguồn và gateway. Kiểm tra WinForms đủ sáu vai trò, đối chiếu quyền đọc/ghi API, thử luồng QR và xác nhận tiền mặt đến hóa đơn rồi hoàn tiền. Dùng hồ sơ và phiên trong database thử với 0 tài khoản đăng nhập, không phát sinh tài khoản trong database đang dùng.
 - Đã build lại API tại thư mục dự án chính và khởi động dịch vụ bằng database hiện tại. Quick Tunnel cấp địa chỉ mới. Kiểm tra qua DNS công khai xác nhận thực đơn HTTPS trả 200, API nhân viên bên ngoài trả 404 và API nhân viên cục bộ yêu cầu đăng nhập. Đối chiếu chỉ đọc xác nhận database đang dùng vẫn có một tài khoản admin. Commit lưu cục bộ.
+
+## Chuẩn bị đưa trang khách lên Vercel
+
+- 04/12/2026. Xác minh quyền truy cập team Vercel `haideptrai2` và thực đơn dự án gốc trả HTTP 200. Trang khách của bản SQL Server cần chuyển tiếp đến gateway riêng trên Windows để đơn đến đúng WinForms.
+- Sửa lỗi HTTP 500 khi gateway nhận link `/menu?table=…` qua HTTPS. Gateway đưa link đến API xác minh phiên bàn và trả về thực đơn theo kết quả của API.
+- Kiểm tra `node --test sqlserver/public-gateway.test.mjs` và ESLint cho hai tệp đã sửa đều đạt. Kiểm tra cục bộ với ứng dụng SQL Server đang chạy xác nhận menu, giỏ hàng, thanh toán và theo dõi trả 200. Hai link QR sai trả 303, có cookie Secure và HttpOnly. Trang quản lý và API nhân viên qua gateway trả 404.
+- Triển khai Vercel đang chờ hostname HTTPS cố định của tunnel. Các kiểm tra này không tạo đơn hoặc xác nhận thanh toán.

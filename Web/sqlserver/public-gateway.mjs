@@ -69,9 +69,12 @@ export function createPublicGateway(origin, upstreamPort) {
     headers["x-forwarded-proto"] = "https";
     headers["x-forwarded-port"] = origin.port || "443";
 
+    // Resolve QR links directly so Next.js does not rewrite HTTPS back to its HTTP listener.
+    const pathname = incoming.method === "GET" && target.pathname === "/menu" && target.searchParams.has("table")
+      ? "/api/menu/session" : target.pathname;
     const upstream = forward({
       hostname: "127.0.0.1", port: upstreamPort,
-      path: target.pathname + target.search, method: incoming.method, headers,
+      path: pathname + target.search, method: incoming.method, headers,
     }, (response) => {
       const responseHeaders = Object.fromEntries(Object.entries(response.headers)
         .filter(([name]) => !connectionHeaders.has(name)));

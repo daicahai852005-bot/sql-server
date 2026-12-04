@@ -36,6 +36,10 @@ test("only customer routes reach Next.js and trusted headers replace public head
     "/_next/image?url=%2Fimages%2Fexample.webp&w=640&q=75"]) {
     assert.equal((await fetch(local + path)).status, 200, path);
   }
+  const qr = await fetch(local + "/menu?table=example");
+  assert.equal(qr.status, 200);
+  assert.equal(requests.at(-1).path, "/api/menu/session?table=example");
+
   const blocked = ["/admin", "/login", "/api/staff-sql/orders", "/api/admin/orders",
     "/api/auth/session", "/foo", "/_next/image?url=%2Fapi%2Fstaff-sql%2Forders&w=640&q=75"];
   for (const path of blocked) assert.equal((await fetch(local + path)).status, 404, path);
