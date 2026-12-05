@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { customerCookie, readPublicMenu, resolveTableToken } from "@/lib/catalog/public";
 
-export const metadata: Metadata = { title: "Thực đơn | Hển Cà Phê", referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Thực đơn | Biển Cà Phê", referrer: "no-referrer" };
 
 const sessionMessages = {
   invalid: "Mã QR của bàn không hợp lệ.",

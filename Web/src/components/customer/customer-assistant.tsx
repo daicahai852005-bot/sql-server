@@ -15,7 +15,7 @@ function Mascot({ src, className }: { src?: string; className: string }) {
   ) : <Bot aria-hidden="true" className={className} />;
 }
 
-const greeting = "Thiếp là chatbot của Hển Cà Phê";
+const greeting = "Thiếp là chatbot của Biển Cà Phê";
 const launcherWidth = 64;
 const launcherHeight = 104;
 type Position = { x: number; y: number };
@@ -187,7 +187,7 @@ export function CustomerAssistant({ avatar }: { avatar?: string }) {
         <header className="flex shrink-0 items-center gap-2 border-b border-border bg-secondary px-4 py-3.5 text-secondary-foreground sm:gap-3">
           <Mascot src={avatar} className="h-14 w-10 shrink-0 object-cover text-coffee" />
           <div className="min-w-0 flex-1">
-            <DialogTitle ref={title} tabIndex={-1} className="font-display text-lg leading-tight outline-none sm:text-xl">Trợ lý Hển Cà Phê</DialogTitle>
+            <DialogTitle ref={title} tabIndex={-1} className="font-display text-lg leading-tight outline-none sm:text-xl">Trợ lý Biển Cà Phê</DialogTitle>
             <DialogDescription className="mt-1 text-xs leading-snug text-muted-foreground">Thực đơn và thông tin quán</DialogDescription>
           </div>
           <DialogClose type="button" aria-label="Đóng trợ lý" className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">

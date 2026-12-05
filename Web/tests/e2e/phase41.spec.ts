@@ -75,11 +75,11 @@ test("produced desktop frames follow all five scroll scenes and reverse", async 
 
   await page.getByRole("link", { name: "Bỏ qua giới thiệu" }).click();
   await expect(page).toHaveURL(/#gioi-thieu$/);
-  await expect(page.getByRole("heading", { name: "Một khoảng nghỉ ở Hển." })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Một khoảng nghỉ ở Biển." })).toBeInViewport();
   const introOffset = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 260);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(introOffset + 200);
-  await expect(page.getByRole("heading", { name: "Món tại Hển" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Món tại Biển" })).toBeInViewport();
   expect(errors).toEqual([]);
 });
 
@@ -144,7 +144,7 @@ test("missing sequence media falls back to the loaded first frame and ordinary s
   await expectScene(page, 1, "01-roasted-beans.webp");
   expect(await hero.evaluate((section) => section.clientHeight)).toBe(desktop.height);
   await page.getByRole("link", { name: "Bỏ qua giới thiệu" }).click();
-  await expect(page.getByRole("heading", { name: "Một khoảng nghỉ ở Hển." })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Một khoảng nghỉ ở Biển." })).toBeInViewport();
 });
 
 test("missing first frame loads the existing coffee poster", async ({ page }) => {

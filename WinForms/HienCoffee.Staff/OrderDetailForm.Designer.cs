@@ -371,7 +371,7 @@ namespace HienCoffee.Staff
             this.Name = "OrderDetailForm";
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Text = "Chi tiết đơn hàng — Hển Cà Phê";
+            this.Text = "Chi tiết đơn hàng — Biển Cà Phê";
             ((System.ComponentModel.ISupportInitialize)this.timelineGrid).EndInit();
             ((System.ComponentModel.ISupportInitialize)this.linesGrid).EndInit();
             this.footer.ResumeLayout(false);

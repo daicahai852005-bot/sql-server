@@ -4,7 +4,7 @@ export const maxChatTurns = 6;
 export const maxChatMessageLength = 400;
 
 const facts = {
-  hours: "Hển Cà Phê mở cửa từ 08:00 đến 22:00, chàng nhé.",
+  hours: "Biển Cà Phê mở cửa từ 08:00 đến 22:00, chàng nhé.",
   address: "Quán ở số 36 đường Nem Chua, Rau Má, Thanh Hóa.",
   phone: "Chàng có thể gọi quán qua số 0378 488 703.",
   email: "Email của quán là daicahai852005@gmail.com.",
@@ -86,7 +86,7 @@ export function renderAssistantReply(choice: AssistantChoice, menu: Menu): Assis
     case "status":
       return noProducts("Chàng mở mục Theo dõi đơn trên web để xem tiến độ nhé. Nếu chưa thấy đơn, chàng có thể nhờ nhân viên tại bàn kiểm tra.");
     case "outside":
-      return noProducts("Thiếp ở đây để giúp chàng chọn món và tìm hiểu Hển Cà Phê. Chàng muốn xem thực đơn, hỏi giờ mở cửa hay cần hướng dẫn đặt món ạ?");
+      return noProducts("Thiếp ở đây để giúp chàng chọn món và tìm hiểu Biển Cà Phê. Chàng muốn xem thực đơn, hỏi giờ mở cửa hay cần hướng dẫn đặt món ạ?");
     case "clarify":
       return noProducts("Chàng muốn hỏi món nào ạ? Cho thiếp biết tên món, vị chàng thích hoặc mức giá để thiếp tìm giúp nhé.");
     case "unknown":

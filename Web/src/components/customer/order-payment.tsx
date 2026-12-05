@@ -10,7 +10,7 @@ import type { CustomerOrder } from "@/lib/ordering/model";
 import type { CustomerPaymentInput, CustomerPaymentResult } from "@/lib/ordering/payment-model";
 import { usePaymentSubmission } from "@/lib/ordering/use-payment-submission";
 
-const qrDemoText = "Hển Cà Phê - Mô phỏng - Không thanh toán";
+const qrDemoText = "Biển Cà Phê - Mô phỏng - Không thanh toán";
 
 export function OrderPayment({ order, refresh, payOs }: { order: CustomerOrder; refresh: () => void; payOs: boolean }) {
   const [showDemo, setShowDemo] = useState(false);
@@ -50,7 +50,7 @@ export function OrderPayment({ order, refresh, payOs }: { order: CustomerOrder; 
     {available && <>
       <div className="flex flex-wrap gap-2">
         {payOs && !order.payment.cashRequested && !order.payment.payOsReview && <Button type="button" className="min-h-11"
-          onClick={() => online.submit({ action: "open" })} disabled={disabled}><QrCode aria-hidden="true" /> Thanh toán với payOS</Button>}
+          onClick={() => online.submit({ action: "open" })} disabled={disabled}><QrCode aria-hidden="true" /> Thanh toán qua QR code</Button>}
         {!payOs && !order.payment.payOsPending && (
         <Button type="button" variant={showDemo ? "secondary" : "outline"} className="min-h-11" aria-expanded={showDemo}
           onClick={() => setShowDemo(!showDemo)} disabled={disabled}><QrCode aria-hidden="true" /> QR mô phỏng</Button>)}

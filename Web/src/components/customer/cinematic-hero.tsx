@@ -47,7 +47,7 @@ export function CinematicHero() {
             <h1 id="cinematic-title" className="max-w-[14ch] font-display text-[clamp(2.85rem,7.4vw,7.15rem)] leading-[0.99] font-semibold tracking-[-0.045em] text-cream">
               Một ly cà phê, <br className="hidden sm:block" />chút thảnh thơi.
             </h1>
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-cream sm:mt-7 sm:text-base">Từ hạt rang đến ly cà phê sữa đá tại Hển.</p>
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-cream sm:mt-7 sm:text-base">Từ hạt rang đến ly cà phê sữa đá tại Biển.</p>
             <Button asChild className="mt-6 h-12 gap-4 rounded-sm bg-cream px-5 font-semibold text-espresso hover:bg-beige sm:mt-8">
               <Link href="/menu">Khám phá thực đơn <ArrowUpRight aria-hidden="true" /></Link>
             </Button>
@@ -59,7 +59,7 @@ export function CinematicHero() {
                 <div key={title} className="cinematic-caption" data-cinematic-caption>
                   <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <span className="cinematic-scene-index text-[0.65rem] font-medium tracking-[0.12em] text-beige tabular-nums">{String(index + 1).padStart(2, "0")} / {String(cinematicScenes.length).padStart(2, "0")}</span>
-                    <span className="text-xs font-semibold text-cream sm:text-sm">{posterFailed && index === 0 ? "Cà phê sữa đá tại Hển" : title}</span>
+                    <span className="text-xs font-semibold text-cream sm:text-sm">{posterFailed && index === 0 ? "Cà phê sữa đá tại Biển" : title}</span>
                   </div>
                   <p className="mt-1 hidden text-xs leading-relaxed text-cream/90 sm:block">{posterFailed && index === 0 ? cinematicScenes[4].description : description}</p>
                 </div>

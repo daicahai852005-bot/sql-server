@@ -70,7 +70,7 @@ namespace HienCoffee.Staff
             this.brandBadge.Location = new Point(25, 25);
             this.brandBadge.Name = "brandBadge";
             this.brandBadge.Padding = new Padding(12, 8, 12, 9);
-            this.brandBadge.Text = "Hển Cà Phê";
+            this.brandBadge.Text = "Biển Cà Phê";
 
             this.centerLayout.ColumnCount = 3;
             this.centerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
@@ -205,7 +205,7 @@ namespace HienCoffee.Staff
             this.MinimumSize = new Size(855, 540);
             this.Name = "LoginForm";
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.Text = "Hển Cà Phê — Đăng nhập SQL Server";
+            this.Text = "Biển Cà Phê — Đăng nhập SQL Server";
             this.passwordFrame.ResumeLayout(false);
             this.emailFrame.ResumeLayout(false);
             this.fieldsLayout.ResumeLayout(false);

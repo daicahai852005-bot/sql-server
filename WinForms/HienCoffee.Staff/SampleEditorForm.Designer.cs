@@ -141,7 +141,7 @@ namespace HienCoffee.Staff
             this.Name = "SampleEditorForm";
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Text = "Hển Cà Phê — Bản mẫu";
+            this.Text = "Biển Cà Phê — Bản mẫu";
             this.bodyGrid.ResumeLayout(false);
             this.scroll.ResumeLayout(false);
             this.scroll.PerformLayout();

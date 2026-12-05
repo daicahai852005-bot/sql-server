@@ -176,7 +176,7 @@ test("manager issues a downloadable QR and rotates, expires and closes table ses
   expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
   await page.screenshot({ path: testInfo.outputPath("the-qr.png"), animations: "disabled", style: screenshotStyle });
   await page.emulateMedia({ media: "print" });
-  await expect(qr.getByText("Hển Cà Phê", { exact: true })).toBeVisible();
+  await expect(qr.getByText("Biển Cà Phê", { exact: true })).toBeVisible();
   await expect(link).toBeHidden();
   await page.emulateMedia({ media: "screen" });
   await page.keyboard.press("Escape");

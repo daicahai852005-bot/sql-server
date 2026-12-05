@@ -1,4 +1,4 @@
-# Hển Cà Phê với SQL Server
+# Biển Cà Phê với SQL Server
 
 Bản sao độc lập dùng **Next.js cho web đặt món**, **C# WinForms cho nhân viên** và **SQL Server cho dữ liệu chung**. Trong bản sao, trình duyệt khách và WinForms gọi API Next.js. Máy chủ API kết nối SQL Server bằng Windows Authentication.
 
@@ -7,7 +7,7 @@ Bản sao độc lập dùng **Next.js cho web đặt món**, **C# WinForms cho 
 1. Trong **SQL Server Management Studio**, kết nối `localhost` bằng **Windows Authentication**. Mở **Databases → HienCoffeeSqlServer → Tables**. Database này đã được tạo trên máy phát triển.
 2. Mở PowerShell tại thư mục này. Tạo tài khoản quản trị đầu tiên bằng `.\New-Staff.ps1 -Email ban@hiencoffee.test`. Nhập mật khẩu từ 12 đến 128 ký tự khi PowerShell yêu cầu.
 3. Chạy `.\Run-SqlCopy.ps1` và giữ cửa sổ PowerShell mở nếu lệnh khởi động web. Nếu web bản sao đã chạy, lệnh sẽ báo để bạn mở WinForms. Lệnh tìm địa chỉ IPv4 nội bộ và dùng cổng 3100. Có thể chỉ định địa chỉ bằng `-LanIp`.
-4. Mở [solution WinForms](WinForms/Coffee-Management-System-WinForms.sln) trong Visual Studio, nhấn **F5**, rồi bấm **Đăng nhập** bằng tài khoản đã tạo. Cửa sổ đúng có tiêu đề **Hển Cà Phê — Đăng nhập SQL Server**.
+4. Mở [solution WinForms](WinForms/Coffee-Management-System-WinForms.sln) trong Visual Studio, nhấn **F5**, rồi bấm **Đăng nhập** bằng tài khoản đã tạo. Cửa sổ đúng có tiêu đề **Biển Cà Phê — Đăng nhập SQL Server**.
 5. Trong thanh bên, chọn **Bán hàng → Mã QR**, chọn một bàn rồi bấm **Mở hoặc đổi QR**. Điện thoại cùng Wi‑Fi mở camera để quét mã. Sau khi đặt món, xem đơn trong **Bán hàng → Đơn hàng**. Màn này làm mới định kỳ và có nút **Tải lại**.
 
 WinForms mặc định gọi `http://127.0.0.1:3100/`. Nếu đổi cổng, đặt biến `HIEN_STAFF_API` cho phiên Visual Studio đang dùng. Lệnh web phát địa chỉ LAN để điện thoại dùng trong buổi demo. Ở máy khác, kiểm tra máy chạy web và điện thoại truy cập được nhau trên mạng nội bộ.

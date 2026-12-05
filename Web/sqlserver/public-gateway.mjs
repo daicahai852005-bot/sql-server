@@ -91,7 +91,7 @@ export function createPublicGateway(origin, upstreamPort) {
     upstream.setTimeout(25_000, () => upstream.destroy());
     upstream.on("error", () => {
       if (outgoing.headersSent) outgoing.destroy();
-      else outgoing.writeHead(502, { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" }).end("Web Hển Cà Phê tạm thời gián đoạn.");
+      else outgoing.writeHead(502, { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" }).end("Web Biển Cà Phê tạm thời gián đoạn.");
     });
     outgoing.on("close", () => upstream.destroy());
     incoming.on("aborted", () => upstream.destroy());

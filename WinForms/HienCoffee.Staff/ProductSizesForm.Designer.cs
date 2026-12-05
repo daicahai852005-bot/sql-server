@@ -79,7 +79,7 @@ namespace HienCoffee.Staff
             this.Name = "ProductSizesForm";
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Text = "Kích cỡ — Hển Cà Phê";
+            this.Text = "Kích cỡ — Biển Cà Phê";
             this.layout.ResumeLayout(false);
             this.ResumeLayout(false);
         }

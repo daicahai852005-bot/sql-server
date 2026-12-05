@@ -171,7 +171,7 @@ namespace HienCoffee.Staff
             this.brand.Font = new Font("Georgia", 17F, FontStyle.Bold);
             this.brand.Margin = new Padding(4, 0, 0, 7);
             this.brand.Name = "brand";
-            this.brand.Text = "Hển Cà Phê";
+            this.brand.Text = "Biển Cà Phê";
             this.brand.TextAlign = ContentAlignment.MiddleLeft;
 
             dashboardNode.Name = "dashboard";
@@ -475,7 +475,7 @@ namespace HienCoffee.Staff
             this.MinimumSize = new Size(950, 500);
             this.Name = "Form1";
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.Text = "Hển Cà Phê — Quản lý";
+            this.Text = "Biển Cà Phê — Quản lý";
             this.recentOrdersCard.ResumeLayout(false);
             this.profitCard.ResumeLayout(false);
             this.costCard.ResumeLayout(false);

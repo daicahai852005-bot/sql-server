@@ -1,4 +1,4 @@
-# Hển Cà Phê — Quản lý SQL Server
+# Biển Cà Phê — Quản lý SQL Server
 
 Giao diện quản lý bằng Windows Forms và C#, dùng project `HienCoffee.Staff` trên .NET Framework 4.7.2.
 

@@ -85,7 +85,7 @@ function QrCard({ qr, close }: { qr: QrResult; close: () => void }) {
         <DialogDescription>Lưu hoặc in mã ngay. Khi đóng cửa sổ, tạo mã mới sẽ làm mã này mất hiệu lực.</DialogDescription>
       </DialogHeader>
       <div data-phase5-print className="mx-auto grid w-fit justify-items-center gap-2 rounded-xl border bg-white px-7 py-4 text-center text-espresso">
-        <p className="font-display text-2xl font-semibold">Hển Cà Phê</p>
+        <p className="font-display text-2xl font-semibold">Biển Cà Phê</p>
         <p className="font-semibold">Bàn {qr.code}</p>
         <Image src={qr.png} alt={`Mã QR bàn ${qr.code}`} width={208} height={208} unoptimized />
         <p className="text-xs">Quét để mở thực đơn · Hết hạn {displayExpiry(qr.expiresAt)}</p>

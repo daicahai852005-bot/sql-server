@@ -173,3 +173,8 @@
 - 05/12/2026. Đưa trợ lý thực đơn cục bộ lên `https://hen-ca-phe-order.vercel.app/menu` bằng cách cập nhật máy chủ Next.js và gateway đang phục vụ địa chỉ này qua Tailscale. Project Vercel tiếp tục chuyển tiếp theo cấu hình wildcard hiện có. Không thay cấu hình QR hay webhook. Trợ lý dùng thực đơn công khai từ SQL Server, nhận diện câu hỏi tại máy chủ và không gọi OpenAI. Gateway chỉ chuyển tiếp POST của trợ lý và bỏ cookie trước khi gửi vào Next.js.
 - Bản dựng riêng đã qua lint, typecheck, build và 7 ca kiểm thử trợ lý/gateway. Kiểm tra trên bản dựng riêng và URL Vercel xác nhận 10 món, chatbot và ảnh hoạt động, QR sai chuyển về thực đơn, đường dẫn nhân viên trả 404, đặt đơn thiếu phiên trả 401 và webhook payOS thiếu chữ ký trả 400. Edge 390 px trên URL Vercel kiểm tra hội thoại thật cùng giao diện giỏ hàng và nút payOS/tiền mặt bằng đơn giả lập. Không phát sinh giao dịch thanh toán.
 - Giữ bản dựng trước khi cập nhật ở `Web/.sqlserver-logs/chatbot-before-20261205-014148`. Khi cần bật lại máy chủ, chạy `.\Run-PublicQr.ps1 -PublicOrigin https://hen-ca-phe-order.vercel.app -SkipBuild` từ thư mục bản SQL Server.
+
+## Đổi tên hiển thị thành Biển Cà Phê
+
+- 05/12/2026. Đổi tên trên trang chủ, thực đơn, chatbot, thẻ QR và các cửa sổ WinForms. Nút mở QR thanh toán trên trang khách hiển thị “Thanh toán qua QR code” và tiếp tục mở phiên thanh toán payOS. Mã định danh, địa chỉ QR và dữ liệu nghiệp vụ được giữ nguyên.
+- Lint, typecheck, build web, 7 ca trợ lý/gateway và MSBuild WinForms đạt. Trên bản dựng riêng và Vercel, Edge ở chiều rộng 390 px xác nhận tên mới, giỏ hàng và yêu cầu mở payOS khi chạm nút QR. Kiểm thử dùng đơn giả lập. Bản dựng trước khi cập nhật được lưu tại `Web/.sqlserver-logs/chatbot-before-20261205-105807`.

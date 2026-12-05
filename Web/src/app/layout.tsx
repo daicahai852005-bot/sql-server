@@ -13,7 +13,7 @@ import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Hển Cà Phê",
+  title: "Biển Cà Phê",
   description: "Hệ thống quản lý bán hàng quán cà phê và nghiệp vụ kế toán.",
 };
 
