@@ -199,3 +199,9 @@
 
 - 07/12/2026. Khi rời trang, WinForms hủy yêu cầu đọc đang chờ và chỉ áp dụng dữ liệu cho trang đang mở. Các thao tác ghi tiếp tục đi qua luồng xử lý tuần tự. Bật bộ đệm vẽ cho cửa sổ quản lý, cập nhật bố cục theo đợt và nạp các dòng bảng trước khi tính chiều cao theo nội dung.
 - MSBuild Debug đạt. Đo trên WinForms với 250 dòng mẫu, trung vị của ba lượt nạp bảng giảm từ 457 ms xuống 68 ms. Khi API giả lập giữ yêu cầu Tổng quan 1.200 ms, chuyển sang Danh mục và hiển thị dòng mới giảm từ 1.422 ms xuống 436 ms. Kiểm tra số dòng, nội dung nhiều dòng, tooltip, nút hiện hoặc ẩn theo quyền và kích thước trang sau chuyển mục đều đạt.
+
+
+## Hộp xác nhận thao tác WinForms
+
+- 07/12/2026. Thay hộp Yes/No của màn quản lý bằng hộp thoại nền kem, viền bo góc và nút tiếng Việt theo thao tác. Bàn và mã QR, tài khoản, đơn hàng, tiền mặt và phiếu nhập dùng chung bố cục.
+- MSBuild Debug đạt. Kiểm tra hộp đóng phiên B01 và thu tiền mặt bằng ảnh kết xuất. Các thử nghiệm xác nhận nút Quay lại được chọn mặc định, Enter và Esc đóng an toàn, nút chính trả kết quả đồng ý và thông báo dài xuống dòng. Dùng dữ liệu kiểm tra trong hộp thoại.

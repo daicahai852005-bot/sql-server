@@ -193,6 +193,112 @@ namespace HienCoffee.Staff
         }
     }
 
+    internal sealed class StaffConfirmationDialog : Form
+    {
+        private const int Radius = 16;
+
+        public StaffConfirmationDialog(string title, string detail, string action)
+        {
+            Text = title;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterParent;
+            ShowInTaskbar = false;
+            DoubleBuffered = true;
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            Font = new Font("Segoe UI", 10F);
+            BackColor = StaffStyle.Paper;
+
+            var heading = StaffStyle.Caption(title, 17F, true);
+            var message = StaffStyle.Caption(detail, 10.5F, false, StaffStyle.Muted);
+            var mark = new StaffCard(StaffStyle.Cream, StaffStyle.Cream)
+            {
+                Size = new Size(38, 38), CornerRadius = 11, Margin = new Padding(0),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left, Padding = new Padding(7)
+            };
+            var symbol = StaffStyle.Symbol("Coffee");
+            symbol.Dock = DockStyle.Fill;
+            mark.Controls.Add(symbol);
+
+            var cancel = StaffStyle.ActionButton("Quay lại");
+            var confirm = StaffStyle.ActionButton(action, true);
+            cancel.DialogResult = DialogResult.Cancel;
+            confirm.DialogResult = DialogResult.Yes;
+            cancel.TabIndex = 0;
+            confirm.TabIndex = 1;
+            cancel.Margin = new Padding(0, 0, 8, 0);
+            confirm.Margin = new Padding(0);
+            foreach (var button in new[] { cancel, confirm })
+            {
+                button.AutoSize = false;
+                button.Font = Font;
+                button.Padding = new Padding(8, 0, 8, 0);
+                int minimumWidth = button == confirm ? 132 : 104;
+                button.Size = new Size(Math.Max(minimumWidth, TextRenderer.MeasureText(button.Text, button.Font).Width + 36), 38);
+            }
+
+            var footer = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false, Margin = new Padding(0)
+            };
+            footer.Controls.Add(confirm);
+            footer.Controls.Add(cancel);
+
+            const int width = 460;
+            const int inset = 22;
+            const int markColumn = 52;
+            var textArea = new Size(width - inset * 2 - markColumn, 0);
+            heading.UseMnemonic = message.UseMnemonic = false;
+            message.TextAlign = ContentAlignment.TopLeft;
+            int titleHeight = heading.GetPreferredSize(textArea).Height;
+            int messageHeight = message.GetPreferredSize(textArea).Height;
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Padding = new Padding(inset),
+                BackColor = Color.Transparent
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, markColumn));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, titleHeight + 7));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, messageHeight + 18));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+            layout.Controls.Add(mark, 0, 0);
+            layout.SetRowSpan(mark, 2);
+            layout.Controls.Add(heading, 1, 0);
+            layout.Controls.Add(message, 1, 1);
+            layout.Controls.Add(footer, 0, 2);
+            layout.SetColumnSpan(footer, 2);
+            Controls.Add(layout);
+            ClientSize = new Size(width, inset * 2 + titleHeight + messageHeight + 63);
+
+            AcceptButton = CancelButton = cancel;
+            ActiveControl = cancel;
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            if (ClientSize.IsEmpty) return;
+
+            using (var shape = StaffStyle.RoundedRectangle(ClientRectangle, CornerRadius))
+            {
+                var previous = Region;
+                Region = new Region(shape);
+                previous?.Dispose();
+            }
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            StaffStyle.PaintFrame(e.Graphics, new Rectangle(1, 1, Math.Max(0, Width - 3), Math.Max(0, Height - 3)),
+                CornerRadius - 1, StaffStyle.Paper, StaffStyle.ControlBorder);
+        }
+
+        private int CornerRadius => (int)Math.Round(Radius * DeviceDpi / 96.0);
+    }
+
     internal sealed class StaffButton : Button
     {
         public StaffButton()

@@ -466,7 +466,7 @@ namespace HienCoffee.Staff
             var account = SelectedAccount();
             if (account.Current) throw new InvalidOperationException("Bạn không thể tự khóa tài khoản đang dùng.");
             string operation = account.Active ? "Khóa" : "Mở khóa";
-            if (!Confirm(operation + " tài khoản " + account.Email + "?")) return Task.CompletedTask;
+            if (!Confirm(operation + " tài khoản", account.Email, operation + " tài khoản")) return Task.CompletedTask;
             return SaveAccount(account, "active", new Dictionary<string, object> { ["active"] = !account.Active });
         }
 
@@ -632,8 +632,10 @@ namespace HienCoffee.Staff
         private async Task EditSession(SqlTable selected, bool close)
         {
             string intent = close ? "close" : selected.SessionStatus == "open" ? "rotate" : "open";
-            if (close && !Confirm("Đóng phiên của bàn " + selected.Code + "?")) return;
-            if (intent == "rotate" && !Confirm("Đổi QR của bàn " + selected.Code + "?")) return;
+            if (close && !Confirm("Đóng phiên bàn " + selected.Code,
+                "Mã QR của phiên này sẽ hết hiệu lực sau khi đóng.", "Đóng phiên")) return;
+            if (intent == "rotate" && !Confirm("Đổi mã QR bàn " + selected.Code,
+                "Mã QR hiện tại sẽ hết hiệu lực sau khi tạo mã mới.", "Đổi mã QR")) return;
             var qr = await api.Post<SqlQr>("tables/" + selected.Id + "/session", new { intent, expected = selected.SessionId });
             await LoadSelectedPage();
             if (!IsDisposed && !string.IsNullOrEmpty(qr?.Url))
@@ -661,11 +663,13 @@ namespace HienCoffee.Staff
             switch (operation)
             {
                 case StaffOrderOperation.Transition:
-                    if (!Confirm(order.Code + " → " + OrderLabel(target) + "?", owner)) return false;
+                    if (!Confirm("Chuyển trạng thái đơn", "Đơn " + order.Code + " sẽ chuyển sang “" +
+                        OrderLabel(target) + "”.", "Chuyển trạng thái", owner)) return false;
                     await api.Post<SqlOrderRow>(path + "/transition", new { expected = order.Status, target, reason = "" });
                     return true;
                 case StaffOrderOperation.Cash:
-                    if (!Confirm("Đã nhận " + SqlDisplay.Amount(order.Total) + " từ khách cho đơn " + order.Code + "?", owner)) return false;
+                    if (!Confirm("Xác nhận thu tiền mặt", "Đã nhận " + SqlDisplay.Amount(order.Total) +
+                        " từ khách cho đơn " + order.Code + ".", "Xác nhận đã thu", owner)) return false;
                     await api.Post<object>(path + "/cash", new { key = Guid.NewGuid().ToString(), confirmed = true });
                     return true;
                 case StaffOrderOperation.Refund:
@@ -708,7 +712,10 @@ namespace HienCoffee.Staff
             return result;
         }
 
-        private bool Confirm(string text, IWin32Window owner = null) =>
-            MessageBox.Show(owner ?? this, text, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        private bool Confirm(string title, string detail, string action, IWin32Window owner = null)
+        {
+            using (var dialog = new StaffConfirmationDialog(title, detail, action))
+                return dialog.ShowDialog(owner ?? this) == DialogResult.Yes;
+        }
     }
 }

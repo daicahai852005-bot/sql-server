@@ -289,7 +289,7 @@ namespace HienCoffee.Staff
                 {
                     if (form.ShowDialog(this) != DialogResult.OK) break;
                     if (form.Operation == "Sửa phiếu nháp") await ManagePurchase(draft);
-                    else if (Confirm(form.Operation + " " + draft.Code + "?"))
+                    else if (Confirm(form.Operation, "Phiếu nhập " + draft.Code + ".", form.Operation))
                         await WriteRecord(form.Operation == "Ghi sổ phiếu" ? "purchase-post" : "purchase-cancel",
                             new Dictionary<string, object> { ["code"] = draft.Code, ["revision"] = draft.Revision }, false);
                 }
