@@ -304,7 +304,7 @@ namespace HienCoffee.Staff
                 if (header != "Nguyên liệu" && header != "Chứng từ" && header != "Liên kết nghiệp vụ") continue;
                 var words = records.SelectMany(row => (row.Values[index] ?? "").Split(
                     new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries));
-                int textWidth = words.Append(header).Max(word => TextRenderer.MeasureText(word, grid.Font).Width);
+                int textWidth = words.Append(header).Distinct().Max(word => TextRenderer.MeasureText(word, grid.Font).Width);
                 column.MinimumWidth = Math.Max(105, Math.Min(340, textWidth + grid.DefaultCellStyle.Padding.Horizontal + 14));
                 column.FillWeight = header == "Liên kết nghiệp vụ" ? 145 : 195;
             }
@@ -330,7 +330,7 @@ namespace HienCoffee.Staff
                     int headingWidth = TextRenderer.MeasureText(graphics, columns[index], headingFont).Width;
                     var values = records.Select(row => row.Values[index] ?? "");
                     if (index == 0) values = values.SelectMany(value => value.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
-                    int textWidth = values.Select(value => TextRenderer.MeasureText(graphics, value, font).Width)
+                    int textWidth = values.Distinct().Select(value => TextRenderer.MeasureText(graphics, value, font).Width)
                         .DefaultIfEmpty(0).Max();
 
                     int minimum = index == 0 ? 208 : 62;
@@ -352,33 +352,40 @@ namespace HienCoffee.Staff
             int last = pageSize > 0 ? Math.Max(1, (results.Length + pageSize - 1) / pageSize) : 1;
             page = Math.Min(Math.Max(page, 1), last);
             var visible = pageSize <= 0 ? results : results.Skip((page - 1) * pageSize).Take(pageSize).ToArray();
+            var rows = new DataGridViewRow[visible.Length];
+            for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++)
+            {
+                var item = visible[rowIndex];
+                var row = (DataGridViewRow)grid.RowTemplate.Clone();
+                row.CreateCells(grid, item.Values);
+                row.Tag = item;
+                for (int column = 0; column < columns.Length; column++)
+                    row.Cells[column].ToolTipText = item.Values[column];
+                for (int index = 0; index < actions.Length; index++)
+                {
+                    if (actions[index].Visible(item))
+                    {
+                        row.Cells[columns.Length + index].Value = actions[index].Caption(item);
+                        row.Cells[compactActions.Index].Value = "Thao tác";
+                    }
+                    else row.Cells[columns.Length + index] = new DataGridViewTextBoxCell();
+                }
+                rows[rowIndex] = row;
+            }
+            var autoSizeRows = grid.AutoSizeRowsMode;
             grid.SuspendLayout();
             try
             {
+                grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
                 grid.Rows.Clear();
-
-                foreach (var item in visible)
-                {
-                    var row = grid.Rows[grid.Rows.Add()];
-                    row.Tag = item;
-                    for (int index = 0; index < columns.Length; index++)
-                    {
-                        row.Cells[index].Value = item.Values[index];
-                        row.Cells[index].ToolTipText = item.Values[index];
-                    }
-                    for (int index = 0; index < actions.Length; index++)
-                    {
-                        if (actions[index].Visible(item))
-                            row.Cells[columns.Length + index].Value = actions[index].Caption(item);
-                        else
-                            row.Cells[columns.Length + index] = new DataGridViewTextBoxCell();
-                    }
-                    if (compactActions != null && actions.Any(action => action.Visible(item)))
-                        row.Cells[compactActions.Index].Value = "Thao tác";
-                }
+                if (rows.Length > 0) grid.Rows.AddRange(rows);
                 grid.ClearSelection();
             }
-            finally { grid.ResumeLayout(); }
+            finally
+            {
+                grid.AutoSizeRowsMode = autoSizeRows;
+                grid.ResumeLayout();
+            }
 
             empty.Visible = visible.Length == 0;
             grid.Visible = visible.Length > 0;
@@ -387,8 +394,9 @@ namespace HienCoffee.Staff
             pageLabel.Text = "Trang " + page + " / " + last;
             layout.RowStyles[3].Height = last > 1 ? 39F : 0F;
             footer.Visible = last > 1;
-            bodyHeight = visible.Length == 0 ? 112 : grid.ColumnHeadersHeight + grid.Rows.Cast<DataGridViewRow>().Sum(row => row.Height)
-                + SystemInformation.HorizontalScrollBarHeight + 4;
+            if (compact)
+                bodyHeight = visible.Length == 0 ? 112 : grid.ColumnHeadersHeight + grid.Rows.Cast<DataGridViewRow>().Sum(row => row.Height)
+                    + SystemInformation.HorizontalScrollBarHeight + 4;
             LayoutColumns();
         }
 

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
@@ -12,7 +13,6 @@ namespace HienCoffee.Staff
     internal sealed class SqlStaffClient : IDisposable
     {
         private readonly HttpClient client;
-        private readonly JavaScriptSerializer json = new JavaScriptSerializer();
         private string token;
 
         public SqlStaffClient()
@@ -47,19 +47,22 @@ namespace HienCoffee.Staff
             token = null;
         }
 
-        public Task<T> Get<T>(string path) => Send<T>(HttpMethod.Get, path, null);
+        public Task<T> Get<T>(string path, CancellationToken cancellation = default) =>
+            Send<T>(HttpMethod.Get, path, null, cancellation);
         public Task<T> Post<T>(string path, object body) => Send<T>(HttpMethod.Post, path, body);
 
-        private async Task<T> Send<T>(HttpMethod method, string path, object body)
+        private async Task<T> Send<T>(HttpMethod method, string path, object body, CancellationToken cancellation = default)
         {
+            var json = new JavaScriptSerializer();
             using (var request = new HttpRequestMessage(method, "api/staff-sql/" + path))
             {
                 if (token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
                 if (body != null) request.Content = new StringContent(json.Serialize(body), Encoding.UTF8, "application/json");
 
-                using (var response = await client.SendAsync(request))
+                using (var response = await client.SendAsync(request, cancellation).ConfigureAwait(false))
                 {
-                    var payload = await response.Content.ReadAsStringAsync();
+                    var payload = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    cancellation.ThrowIfCancellationRequested();
                     if (!response.IsSuccessStatusCode)
                     {
                         string message = null;

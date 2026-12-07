@@ -55,12 +55,6 @@ namespace HienCoffee.Staff
             if (view.IsReport) SetHeaderAction(page, "Xuất CSV", () => { SaveFinancialCsv(view); return Task.CompletedTask; }, false);
         }
 
-        private async Task LoadFinancePage(StaffFinanceView view)
-        {
-            var result = await api.Get<SqlFinancePage>(view.ApiPath);
-            if (!IsDisposed) view.Bind(result);
-        }
-
         private async Task AddExpense()
         {
             var today = DateTime.UtcNow.AddHours(7).Date;

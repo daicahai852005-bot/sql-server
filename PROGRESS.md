@@ -193,3 +193,9 @@
 - 07/12/2026. Nhật ký xác nhận hai tài khoản mang tên Thu ngân và Kho được tạo với quyền Pha chế / Phục vụ. Sửa đúng hai quyền trong BienCaPhe, thu hồi phiên tương ứng và ghi nhật ký trong cùng giao dịch. Tài khoản Kế toán đã có đúng quyền. Sau khi sửa có một tài khoản hoạt động cho mỗi vai trò ADMIN, STAFF, CASHIER, WAREHOUSE và ACCOUNTANT.
 - Form tạo tài khoản yêu cầu chọn vai trò. Cửa sổ quản lý hiển thị vai trò từ phiên đăng nhập.
 - MSBuild Debug đạt. API bản production trên SQL Server tạm đã xác minh đăng nhập và quyền đọc hoặc từ chối theo vai trò. Hộp thoại WinForms từ assembly đã build từ chối bỏ trống vai trò và trả đúng mã Thu ngân, Kho, Kế toán. Kiểm tra thanh bên và nhãn vai trò đạt cho cả sáu vai trò bằng danh sách quyền API từ cơ sở dữ liệu tạm. Đã dọn cơ sở dữ liệu thử.
+
+
+## Độ trễ khi chuyển mục trong WinForms
+
+- 07/12/2026. Khi rời trang, WinForms hủy yêu cầu đọc đang chờ và chỉ áp dụng dữ liệu cho trang đang mở. Các thao tác ghi tiếp tục đi qua luồng xử lý tuần tự. Bật bộ đệm vẽ cho cửa sổ quản lý, cập nhật bố cục theo đợt và nạp các dòng bảng trước khi tính chiều cao theo nội dung.
+- MSBuild Debug đạt. Đo trên WinForms với 250 dòng mẫu, trung vị của ba lượt nạp bảng giảm từ 457 ms xuống 68 ms. Khi API giả lập giữ yêu cầu Tổng quan 1.200 ms, chuyển sang Danh mục và hiển thị dòng mới giảm từ 1.422 ms xuống 436 ms. Kiểm tra số dòng, nội dung nhiều dòng, tooltip, nút hiện hoặc ẩn theo quyền và kích thước trang sau chuyển mục đều đạt.

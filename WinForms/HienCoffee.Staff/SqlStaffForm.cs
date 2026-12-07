@@ -35,6 +35,7 @@ namespace HienCoffee.Staff
         private Panel activePage;
         private bool busy;
         private bool pageLoadPending;
+        private System.Threading.CancellationTokenSource pageRead;
 
         private static readonly Color Espresso = StaffStyle.Espresso;
         private static readonly Color Cream = StaffStyle.Paper;
@@ -56,6 +57,7 @@ namespace HienCoffee.Staff
             api = client ?? throw new ArgumentNullException(nameof(client));
             overview = new StaffDashboardView(api.Staff.Role);
 
+            DoubleBuffered = true;
             Name = "SqlStaffForm";
             Text = "Biển Cà Phê — Quản lý SQL Server";
             BackColor = Cream;
@@ -132,7 +134,11 @@ namespace HienCoffee.Staff
                 if (activePage == tablePage || activePage == qrPage || activePage == orderPage || activePage == dashboardPage)
                     await Run(LoadSelectedPage);
             };
-            FormClosed += (sender, args) => refreshTimer.Dispose();
+            FormClosed += (sender, args) =>
+            {
+                refreshTimer.Dispose();
+                pageRead?.Cancel();
+            };
         }
 
         private void BuildLayout()
@@ -283,15 +289,27 @@ namespace HienCoffee.Staff
 
         private void ShowPage(Panel page, TreeNode node)
         {
-            if (activePage != null) activePage.Visible = false;
-            activePage = page;
-            activePage.Visible = true;
-            heading.Text = pageTitles.TryGetValue(page, out string title) ? title : node.Text;
-            breadcrumb.Text = page == dashboardPage ? "Tổng quan" : "Tổng quan  ›  " + node.Text;
-            description.Text = descriptions.TryGetValue(page, out string caption) ? caption : "";
-            ((TableLayoutPanel)description.Parent).RowStyles[1].Height = description.Text.Length == 0 ? 8F : 34F;
-            foreach (var action in headerButtons) action.Value.Visible = action.Key == page;
-            notice.Text = "";
+            pageRead?.Cancel();
+            var content = (TableLayoutPanel)workspace.Parent;
+            content.SuspendLayout();
+            workspace.SuspendLayout();
+            try
+            {
+                if (activePage != null) activePage.Visible = false;
+                activePage = page;
+                activePage.Visible = true;
+                heading.Text = pageTitles.TryGetValue(page, out string title) ? title : node.Text;
+                breadcrumb.Text = page == dashboardPage ? "Tổng quan" : "Tổng quan  ›  " + node.Text;
+                description.Text = descriptions.TryGetValue(page, out string caption) ? caption : "";
+                content.RowStyles[1].Height = description.Text.Length == 0 ? 8F : 34F;
+                foreach (var action in headerButtons) action.Value.Visible = action.Key == page;
+                notice.Text = "";
+            }
+            finally
+            {
+                content.ResumeLayout();
+                workspace.ResumeLayout();
+            }
             navigation.Invalidate();
         }
 
@@ -534,34 +552,48 @@ namespace HienCoffee.Staff
         private async Task LoadSelectedPage()
         {
             var page = activePage;
+            pageLoadPending = false;
+            using (var read = new System.Threading.CancellationTokenSource())
+            {
+                pageRead = read;
+                try { await LoadPage(page, read.Token); }
+                catch (OperationCanceledException) when (read.IsCancellationRequested) { }
+                finally { pageRead = null; }
+            }
+        }
+
+        private async Task LoadPage(Panel page, System.Threading.CancellationToken cancellation)
+        {
+            bool CanBind() => !IsDisposed && page == activePage && !cancellation.IsCancellationRequested;
             if (page == dashboardPage)
             {
-                var result = await api.Get<SqlDashboard>("dashboard");
-                if (!IsDisposed) overview.Bind(result);
+                var result = await api.Get<SqlDashboard>("dashboard", cancellation);
+                if (CanBind()) overview.Bind(result);
             }
             else if (page != null && (page == tablePage || page == qrPage))
             {
-                var source = await api.Get<SqlTable[]>("tables");
-                if (!IsDisposed) BindTables(page, source);
+                var source = await api.Get<SqlTable[]>("tables", cancellation);
+                if (CanBind()) BindTables(page, source);
             }
             else if (page != null && page == orderPage)
             {
-                var source = await api.Get<SqlOrderRow[]>("orders");
-                if (!IsDisposed) orderBoard.Bind(source);
+                var source = await api.Get<SqlOrderRow[]>("orders", cancellation);
+                if (CanBind()) orderBoard.Bind(source);
             }
             else if (page != null && page == accountsPage)
             {
-                var result = await api.Get<SqlStaffAccount[]>("accounts");
-                if (!IsDisposed) accountDirectory.Bind(result);
+                var result = await api.Get<SqlStaffAccount[]>("accounts", cancellation);
+                if (CanBind()) accountDirectory.Bind(result);
             }
             else if (page != null && financeViews.TryGetValue(page, out var finance))
             {
-                await LoadFinancePage(finance);
+                var result = await api.Get<SqlFinancePage>(finance.ApiPath, cancellation);
+                if (CanBind()) finance.Bind(result);
             }
             else if (page != null && readPages.TryGetValue(page, out string key))
             {
-                var value = await api.Get<SqlDisplayPage>("records/" + key);
-                if (IsDisposed) return;
+                var value = await api.Get<SqlDisplayPage>("records/" + key, cancellation);
+                if (!CanBind()) return;
                 recordViews[page].Bind(recordHeaders[page], recordProjections[page](value));
                 if (recordMetrics.TryGetValue(page, out var measure)) measure(value);
             }
