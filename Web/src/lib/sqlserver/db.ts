@@ -9,8 +9,8 @@ export async function pool() {
   if (!sqlServerMode) throw new Error("SQL Server mode disabled");
   if (!connecting) {
     const connectionString = process.env.HIEN_SQL_CONNECTION ??
-      "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=HienCoffeeSqlServer;Trusted_Connection=yes;TrustServerCertificate=yes";
-    const configuration = { server: "localhost", database: "HienCoffeeSqlServer", connectionString,
+      "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=BienCaPhe;Trusted_Connection=yes;TrustServerCertificate=yes";
+    const configuration = { server: "localhost", database: "BienCaPhe", connectionString,
       options: { useUTC: true } };
     const connection = new ConnectionPool(configuration);
     connection.on("error", () => {

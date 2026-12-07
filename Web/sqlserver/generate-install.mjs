@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 const root = process.cwd();
 const { migratedTestDatabase } = await import(pathToFileURL(path.join(root, "tests/db/setup.mjs")).href);
 const output = path.resolve(process.argv[2] ?? "sqlserver/install.sql");
-const database = "HienCoffeeSqlServer";
+const database = "BienCaPhe";
 const db = await migratedTestDatabase();
 const ident = (name) => "[" + name.replaceAll("]", "]]") + "]";
 const text = (value) => "N'" + value.replaceAll("'", "''") + "'";

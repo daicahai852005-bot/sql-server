@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import sql from "mssql/msnodesqlv8.js";
 
-const root = "http://127.0.0.1:3100/api/staff-sql/";
+const root = (process.env.HIEN_TEST_STAFF_URL ?? "http://127.0.0.1:3100") + "/api/staff-sql/";
 const tag = randomBytes(6).toString("hex");
 const adminEmail = "workspace-" + tag + "@hiencoffee.test";
 const employeeEmail = "account-test-" + tag + "@hiencoffee.test";
@@ -14,9 +14,9 @@ const administratorPassword = newPassword();
 const employeePassword = newPassword();
 const updatedPassword = newPassword();
 const connectionString = process.env.HIEN_SQL_CONNECTION ??
-  "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=HienCoffeeSqlServer;Trusted_Connection=yes;TrustServerCertificate=yes";
+  "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=BienCaPhe;Trusted_Connection=yes;TrustServerCertificate=yes";
 
-const db = await new sql.ConnectionPool({ server: "localhost", database: "HienCoffeeSqlServer", connectionString, options: { useUTC: true } }).connect();
+const db = await new sql.ConnectionPool({ server: "localhost", database: "BienCaPhe", connectionString, options: { useUTC: true } }).connect();
 const owned = new Set();
 
 async function request(path, { token, body, status = 200, code } = {}) {

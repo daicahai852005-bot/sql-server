@@ -11,7 +11,7 @@ SET CONCAT_NULL_YIELDS_NULL ON;
 SET NUMERIC_ROUNDABORT OFF;
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 
-IF DB_NAME()<>N'HienCoffeeSqlServer' THROW 50001,'Unexpected target database.',1;
+IF DB_NAME()<>N'BienCaPhe' THROW 50001,'Unexpected target database.',1;
 IF '$(Apply)' NOT IN ('0','1') THROW 50001,'Set Apply to 0 or 1.',1;
 
 BEGIN TRANSACTION;

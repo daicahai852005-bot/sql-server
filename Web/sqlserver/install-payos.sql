@@ -2,7 +2,7 @@ SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
-IF OBJECT_ID(N'dbo.payos_checkouts',N'U') IS NULL
+IF OBJECT_ID(N'dbo.payos_checkouts',N'U') IS NULL AND OBJECT_ID(N'dbo.phienThanhToanPayOS',N'U') IS NULL
 BEGIN
   CREATE TABLE dbo.payos_checkouts (
     order_id uniqueidentifier NOT NULL PRIMARY KEY REFERENCES dbo.orders(id),

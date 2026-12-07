@@ -178,3 +178,11 @@
 
 - 05/12/2026. Đổi tên trên trang chủ, thực đơn, chatbot, thẻ QR và các cửa sổ WinForms. Nút mở QR thanh toán trên trang khách hiển thị “Thanh toán qua QR code” và tiếp tục mở phiên thanh toán payOS. Mã định danh, địa chỉ QR và dữ liệu nghiệp vụ được giữ nguyên.
 - Lint, typecheck, build web, 7 ca trợ lý/gateway và MSBuild WinForms đạt. Trên bản dựng riêng và Vercel, Edge ở chiều rộng 390 px xác nhận tên mới, giỏ hàng và yêu cầu mở payOS khi chạm nút QR. Kiểm thử dùng đơn giả lập. Bản dựng trước khi cập nhật được lưu tại `Web/.sqlserver-logs/chatbot-before-20261205-105807`.
+
+## 07/12/2026 — Việt hóa lược đồ SQL Server
+
+- Đổi tên cơ sở dữ liệu thành BienCaPhe. SQL Server có 33 bảng vật lý, 265 cột tiếng Việt không dấu và 51 khóa ngoại. Các view tương thích giữ tên truy vấn hiện có của API và ghi vào cùng các bảng vật lý.
+- Migration chạy trong giao dịch. CHECK, cột tính toán và chỉ mục lọc phụ thuộc được tạo lại. Kiểm tra dữ liệu trước và sau cho kết quả trùng dấu băm SHA-256 trên cả 33 bảng. Bản sao lưu COPY_ONLY đã qua RESTORE VERIFYONLY WITH CHECKSUM.
+- Bản SQL Server thử đã đạt các kịch bản verify-accounts, verify-management và verify-lan, gồm phân quyền, catalog, kiểm kê, chứng từ, QR, đặt đơn lặp, tiền mặt, hóa đơn và hoàn tiền. Ghi thử checkout payOS qua view trả được OUTPUT trong giao dịch rollback, không gọi payOS thật. Chạy lại migration thành công.
+- npm run lint, npm run typecheck, npm run build -- --webpack và 7 kiểm thử gateway/trợ lý đạt. DBCC CHECKCONSTRAINTS không báo vi phạm. API production cục bộ đọc được 10 món từ cấu hình mặc định BienCaPhe.
+- Báo cáo và ERD đã cập nhật tên vật lý. Từ điển dữ liệu khớp tên và thứ tự từng cột với sys.columns trên BienCaPhe.

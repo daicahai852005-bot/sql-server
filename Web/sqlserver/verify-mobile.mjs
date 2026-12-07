@@ -11,7 +11,7 @@ const password = randomBytes(20).toString("base64url");
 let auth;
 let browser;
 const connectionString = process.env.HIEN_SQL_CONNECTION ??
-  "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=HienCoffeeSqlServer;Trusted_Connection=yes;TrustServerCertificate=yes";
+  "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=BienCaPhe;Trusted_Connection=yes;TrustServerCertificate=yes";
 const db = await new sql.ConnectionPool({ server: "localhost", connectionString }).connect();
 async function staff(path, body) {
   const headers = { ...(auth ? { Authorization: "Bearer " + auth } : {}), ...(body ? { "Content-Type": "application/json" } : {}) };

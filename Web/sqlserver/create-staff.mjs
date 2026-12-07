@@ -10,8 +10,8 @@ if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
   process.exitCode = 1;
 } else {
   const connectionString = process.env.HIEN_SQL_CONNECTION ??
-    "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=HienCoffeeSqlServer;Trusted_Connection=yes;TrustServerCertificate=yes";
-  const connection = await new sql.ConnectionPool({ server: "localhost", database: "HienCoffeeSqlServer", connectionString,
+    "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=BienCaPhe;Trusted_Connection=yes;TrustServerCertificate=yes";
+  const connection = await new sql.ConnectionPool({ server: "localhost", database: "BienCaPhe", connectionString,
     options: { useUTC: true } }).connect();
   try {
     const salt = randomBytes(16).toString("hex");

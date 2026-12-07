@@ -4,7 +4,7 @@ Bản sao độc lập dùng **Next.js cho web đặt món**, **C# WinForms cho 
 
 ## Mở và chạy
 
-1. Trong **SQL Server Management Studio**, kết nối `localhost` bằng **Windows Authentication**. Mở **Databases → HienCoffeeSqlServer → Tables**. Database này đã được tạo trên máy phát triển.
+1. Trong **SQL Server Management Studio**, kết nối `localhost` bằng **Windows Authentication**. Mở **Databases → BienCaPhe → Tables**. Các bảng chính dùng tên tiếng Việt không dấu, ví dụ dbo.donHang, dbo.thanhToan và dbo.nguyenLieu.
 2. Mở PowerShell tại thư mục này. Tạo tài khoản quản trị đầu tiên bằng `.\New-Staff.ps1 -Email ban@hiencoffee.test`. Nhập mật khẩu từ 12 đến 128 ký tự khi PowerShell yêu cầu.
 3. Chạy `.\Run-SqlCopy.ps1` và giữ cửa sổ PowerShell mở nếu lệnh khởi động web. Nếu web bản sao đã chạy, lệnh sẽ báo để bạn mở WinForms. Lệnh tìm địa chỉ IPv4 nội bộ và dùng cổng 3100. Có thể chỉ định địa chỉ bằng `-LanIp`.
 4. Mở [solution WinForms](WinForms/Coffee-Management-System-WinForms.sln) trong Visual Studio, nhấn **F5**, rồi bấm **Đăng nhập** bằng tài khoản đã tạo. Cửa sổ đúng có tiêu đề **Biển Cà Phê — Đăng nhập SQL Server**.
@@ -39,7 +39,7 @@ Quick Tunnel cấp địa chỉ tạm thời và có thể đổi tên miền kh
 Tính năng mặc định dùng QR mô phỏng. Để bật nhận tiền thật, tạo kênh Website trên payOS và nhập ba khóa `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` vào `Web/.env.local` trên máy Windows. Áp dụng [install-payos.sql](Web/sqlserver/install-payos.sql) bằng lệnh sau từ thư mục dự án.
 
 ```powershell
-sqlcmd -S "lpc:localhost" -d HienCoffeeSqlServer -E -C -b -i .\Web\sqlserver\install-payos.sql
+sqlcmd -S "lpc:localhost" -d BienCaPhe -E -C -b -i .\Web\sqlserver\install-payos.sql
 ```
 
 Đăng ký webhook `https://hen-ca-phe-order.vercel.app/api/payments/payos/webhook` trong kênh payOS. Đặt `PAYOS_ENABLED=1` sau khi webhook được xác minh, rồi khởi động lại API với địa chỉ Vercel. Khách chọn trang thanh toán payOS hoặc trả tiền mặt. Khi đã mở liên kết payOS của một đơn, API chặn thu thêm bằng phương thức khác. Nếu quay lại mà đơn còn chờ, khách có thể dùng **Kiểm tra với payOS**.
@@ -82,10 +82,19 @@ Trong thư mục `Web`, chạy `npm.cmd ci`. Từ cùng thư mục, dùng lệnh
 
 ```powershell
 sqlcmd -S "lpc:localhost" -E -C -b -f 65001 -i .\sqlserver\install.sql
+sqlcmd -S "lpc:localhost" -E -C -b -d BienCaPhe -i .\sqlserver\install-payos.sql
+sqlcmd -S "lpc:localhost" -E -C -b -d BienCaPhe -v TargetDatabase=BienCaPhe -i .\sqlserver\localize-schema.sql
 ```
 
 Trong SSMS có thể mở [install.sql](Web/sqlserver/install.sql) và bật **Query → SQLCMD Mode** trước khi chạy. Script kiểm tra database đích còn trống trước khi tạo bảng. [generate-install.mjs](Web/sqlserver/generate-install.mjs) tạo script từ metadata và seed đã commit.
 
-Các script `node sqlserver/verify-lan.mjs`, `node sqlserver/verify-management.mjs` và `node sqlserver/verify-mobile.mjs` chạy trong thư mục `Web` sau khi web đã bật. Chúng tạo thêm chứng từ kiểm tra trên database cục bộ. Đặt `HIEN_TEST_LAN_URL` theo URL được in khi khởi động nếu máy có IP khác.
+### Lược đồ tiếng Việt trong SSMS
+
+Các bảng và cột vật lý được Việt hóa bằng [localize-schema.sql](Web/sqlserver/localize-schema.sql). Trong **Tables**, `dbo.thanhToan` chứa các cột như `idDonHang`, `phuongThuc` và `soTien`. Tại **Views**, `dbo.payments` cung cấp các tên cột theo hợp đồng truy vấn hiện có cho API. Các view đọc và ghi cùng bảng vật lý trong `BienCaPhe`.
+
+Với máy còn dùng `HienCoffeeSqlServer`, sao lưu database và dừng ứng dụng đang kết nối trước khi nâng cấp. Chạy `install-payos.sql` vào database cũ nếu chưa có `payos_checkouts`, rồi chạy `localize-schema.sql` với `-d HienCoffeeSqlServer -v TargetDatabase=HienCoffeeSqlServer`. Đổi tên database từ phiên kết nối vào `master`, cập nhật chuỗi kết nối riêng nếu có, rồi build và khởi động lại web. Giữ bản sao lưu trước khi chuyển sang lược đồ mới.
+
+
+Các script `node sqlserver/verify-lan.mjs`, `node sqlserver/verify-management.mjs` và `node sqlserver/verify-mobile.mjs` chạy trong thư mục `Web` sau khi web đã bật. Chúng tạo thêm chứng từ kiểm tra. Dùng cơ sở dữ liệu kiểm thử riêng và cấu hình HIEN_SQL_CONNECTION cho cả web lẫn script kiểm thử. Đặt `HIEN_TEST_LAN_URL` theo URL được in khi khởi động nếu máy có IP khác.
 
 Chạy `node sqlserver/verify-accounts.mjs` trong `Web` để kiểm tra luồng quản lý tài khoản với API cục bộ. Kịch bản tạo tài khoản xác minh riêng và dọn chúng sau khi chạy.

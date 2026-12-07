@@ -1,12 +1,12 @@
--- sqlcmd -S "lpc:localhost" -d HienCoffeeSqlServer -E -C -f 65001 -b -v CommitMenu=0 -i expand-menu.sql
+-- sqlcmd -S "lpc:localhost" -d BienCaPhe -E -C -f 65001 -b -v CommitMenu=0 -i expand-menu.sql
 -- Use CommitMenu=1 to apply the catalog and sample receipt.
 SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 
-IF DB_NAME() <> N'HienCoffeeSqlServer'
-    THROW 50000, 'Target database must be HienCoffeeSqlServer.', 1;
+IF DB_NAME() <> N'BienCaPhe'
+    THROW 50000, 'Target database must be BienCaPhe.', 1;
 DECLARE @commit bit = $(CommitMenu);
 DECLARE @receiptCode nvarchar(160) = N'PN-MAU-THUC-DON-10';
 DECLARE @supplierCode nvarchar(160) = N'NCC-MAU-THUC-DON';

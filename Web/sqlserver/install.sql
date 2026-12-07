@@ -3,10 +3,10 @@
 -- Run with sqlcmd -b or enable SQLCMD Mode in SSMS. Requires a new database.
 
 USE [master];
-IF DB_ID(N'HienCoffeeSqlServer') IS NULL EXEC(N'CREATE DATABASE [HienCoffeeSqlServer]');
+IF DB_ID(N'BienCaPhe') IS NULL EXEC(N'CREATE DATABASE [BienCaPhe]');
 GO
 
-USE [HienCoffeeSqlServer];
+USE [BienCaPhe];
 GO
 
 IF EXISTS (SELECT 1 FROM sys.tables WHERE is_ms_shipped = 0) THROW 50001, 'The copy database must be empty.', 1;

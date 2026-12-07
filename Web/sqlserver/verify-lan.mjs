@@ -9,7 +9,7 @@ const staffOrigin = process.env.HIEN_TEST_STAFF_URL ?? "http://127.0.0.1:3100";
 const email = "verify-" + randomBytes(5).toString("hex") + "@hiencoffee.test";
 const password = randomBytes(20).toString("base64url");
 const connectionString = process.env.HIEN_SQL_CONNECTION ??
-  "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=HienCoffeeSqlServer;Trusted_Connection=yes;TrustServerCertificate=yes";
+  "Driver={ODBC Driver 17 for SQL Server};Server=lpc:localhost;Database=BienCaPhe;Trusted_Connection=yes;TrustServerCertificate=yes";
 const db = await new sql.ConnectionPool({ server: "localhost", connectionString }).connect();
 let bearer;
 let cookie;
