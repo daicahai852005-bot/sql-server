@@ -197,7 +197,10 @@ namespace HienCoffee.Staff
             top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65F));
             top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35F));
             top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            var account = StaffStyle.Caption(api.Staff.Name, 10F, true);
+            var roleLabel = StaffAccountDirectory.RoleLabel(api.Staff.Role);
+            var accountLabel = string.Equals(api.Staff.Name, roleLabel, StringComparison.CurrentCultureIgnoreCase)
+                ? roleLabel : roleLabel + " · " + api.Staff.Name;
+            var account = StaffStyle.Caption(accountLabel, 10F, true);
             account.TextAlign = ContentAlignment.MiddleRight;
             account.AutoEllipsis = true;
             top.Controls.Add(breadcrumb, 0, 0);

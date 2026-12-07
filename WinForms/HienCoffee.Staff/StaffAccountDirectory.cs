@@ -20,6 +20,11 @@ namespace HienCoffee.Staff
             new KeyValuePair<string, string>("ADMIN", "Quản trị viên")
         };
 
+        private const string ChooseRole = "Chọn vai trò";
+
+        public static string RoleLabel(string role) =>
+            Roles.FirstOrDefault(entry => entry.Key == role).Value ?? role;
+
         private readonly DataGridView grid;
         private readonly TextBox search = new TextBox { Width = 224, AccessibleName = "Tìm theo tên hoặc email" };
         private readonly ComboBox status = new ComboBox
@@ -72,7 +77,7 @@ namespace HienCoffee.Staff
                 if (term.Length > 0 && item.Name.IndexOf(term, StringComparison.CurrentCultureIgnoreCase) < 0 &&
                     item.Email.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0) continue;
 
-                string role = Roles.FirstOrDefault(entry => entry.Key == item.Role).Value ?? item.Role;
+                string role = RoleLabel(item.Role);
                 var row = grid.Rows[grid.Rows.Add(item.Name + (item.Current ? " (Bạn)" : ""), item.Email, role,
                     item.Active ? "Hoạt động" : "Đã khóa", item.Source, SqlDisplay.Date(item.CreatedAt))];
                 row.Tag = item;
@@ -88,9 +93,9 @@ namespace HienCoffee.Staff
             {
                 new SampleField("Họ và tên", account?.Name ?? "", 120),
                 new SampleField("Email đăng nhập", account?.Email ?? "", 254),
-                new SampleField("Vai trò", Roles.FirstOrDefault(role => role.Key == (account?.Role ?? "STAFF")).Value)
+                new SampleField("Vai trò", account == null ? ChooseRole : RoleLabel(account.Role))
                 {
-                    Choices = Roles.Select(role => role.Value).ToArray()
+                    Choices = new[] { ChooseRole }.Concat(Roles.Select(role => role.Value)).ToArray()
                 }
             };
             if (account == null) fields.AddRange(PasswordFields());
@@ -106,6 +111,8 @@ namespace HienCoffee.Staff
                     var values = input.Fields;
                     if (string.IsNullOrWhiteSpace(values[0]) || string.IsNullOrWhiteSpace(values[1]))
                         return "Nhập họ tên và email đăng nhập.";
+                    var role = Roles.FirstOrDefault(entry => entry.Value == values[2]).Key;
+                    if (role == null) return "Chọn vai trò cho tài khoản.";
                     if (account == null)
                     {
                         var message = ValidatePassword(values[3], values[4]);
@@ -113,7 +120,7 @@ namespace HienCoffee.Staff
                     }
                     result = new Dictionary<string, object>
                     {
-                        ["name"] = values[0], ["email"] = values[1], ["role"] = Roles.First(role => role.Value == values[2]).Key
+                        ["name"] = values[0], ["email"] = values[1], ["role"] = role
                     };
                     if (account == null) result["password"] = values[3];
                     return null;

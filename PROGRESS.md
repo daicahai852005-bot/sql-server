@@ -186,3 +186,10 @@
 - Bản SQL Server thử đã đạt các kịch bản verify-accounts, verify-management và verify-lan, gồm phân quyền, catalog, kiểm kê, chứng từ, QR, đặt đơn lặp, tiền mặt, hóa đơn và hoàn tiền. Ghi thử checkout payOS qua view trả được OUTPUT trong giao dịch rollback, không gọi payOS thật. Chạy lại migration thành công.
 - npm run lint, npm run typecheck, npm run build -- --webpack và 7 kiểm thử gateway/trợ lý đạt. DBCC CHECKCONSTRAINTS không báo vi phạm. API production cục bộ đọc được 10 món từ cấu hình mặc định BienCaPhe.
 - Báo cáo và ERD đã cập nhật tên vật lý. Từ điển dữ liệu khớp tên và thứ tự từng cột với sys.columns trên BienCaPhe.
+
+
+## Đối chiếu quyền tài khoản WinForms
+
+- 07/12/2026. Nhật ký xác nhận hai tài khoản mang tên Thu ngân và Kho được tạo với quyền Pha chế / Phục vụ. Sửa đúng hai quyền trong BienCaPhe, thu hồi phiên tương ứng và ghi nhật ký trong cùng giao dịch. Tài khoản Kế toán đã có đúng quyền. Sau khi sửa có một tài khoản hoạt động cho mỗi vai trò ADMIN, STAFF, CASHIER, WAREHOUSE và ACCOUNTANT.
+- Form tạo tài khoản yêu cầu chọn vai trò. Cửa sổ quản lý hiển thị vai trò từ phiên đăng nhập.
+- MSBuild Debug đạt. API bản production trên SQL Server tạm đã xác minh đăng nhập và quyền đọc hoặc từ chối theo vai trò. Hộp thoại WinForms từ assembly đã build từ chối bỏ trống vai trò và trả đúng mã Thu ngân, Kho, Kế toán. Kiểm tra thanh bên và nhãn vai trò đạt cho cả sáu vai trò bằng danh sách quyền API từ cơ sở dữ liệu tạm. Đã dọn cơ sở dữ liệu thử.
