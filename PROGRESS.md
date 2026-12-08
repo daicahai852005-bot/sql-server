@@ -205,3 +205,10 @@
 
 - 07/12/2026. Thay hộp Yes/No của màn quản lý bằng hộp thoại nền kem, viền bo góc và nút tiếng Việt theo thao tác. Bàn và mã QR, tài khoản, đơn hàng, tiền mặt và phiếu nhập dùng chung bố cục.
 - MSBuild Debug đạt. Kiểm tra hộp đóng phiên B01 và thu tiền mặt bằng ảnh kết xuất. Các thử nghiệm xác nhận nút Quay lại được chọn mặc định, Enter và Esc đóng an toàn, nút chính trả kết quả đồng ý và thông báo dài xuống dòng. Dùng dữ liệu kiểm tra trong hộp thoại.
+
+
+## Khôi phục CSS trên web khách
+
+- 08/12/2026. Tái hiện lỗi mất CSS trên Vercel bằng WebKit mô phỏng iPhone. Các tệp CSS trả HTTP 200, nhưng bản Webpack còn chỉ thị Tailwind `@apply`, `@theme` và `@utility` do dự án chỉ cấu hình bộ nạp CSS của Turbopack. Dùng plugin Tailwind PostCSS 4.3.3 chung cho hai chế độ build. Loại thư mục lưu bản dựng SQL Server khỏi ESLint.
+- Build Webpack và Turbopack từ thư mục kiểm tra đều đạt. CSS xuất ra có lớp lưới, nền và các kiểu đã biên dịch. Typecheck, ESLint ở chế độ báo lỗi và bảy kiểm thử gateway/trợ lý đạt.
+- Thay bản Webpack ở máy Windows và khởi động lại gateway cục bộ. Kiểm tra Vercel trên WebKit iPhone 13 và Edge 1366 px xác nhận nền, font và bố cục của Thực đơn, Giỏ hàng và Thanh toán. Các ảnh thực đơn kiểm tra đều giải mã được. Mã QR giả chuyển hướng 303 như dự kiến. Không phát sinh đơn hoặc giao dịch trong lần kiểm tra.
