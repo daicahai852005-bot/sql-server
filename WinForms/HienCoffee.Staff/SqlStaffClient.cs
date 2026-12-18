@@ -10,6 +10,18 @@ using System.Web.Script.Serialization;
 
 namespace HienCoffee.Staff
 {
+    internal sealed class SqlPage<T>
+    {
+        public string Payload { get; }
+        public T Data { get; }
+
+        public SqlPage(string payload, T data)
+        {
+            Payload = payload;
+            Data = data;
+        }
+    }
+
     internal sealed class SqlStaffClient : IDisposable
     {
         private readonly HttpClient client;
@@ -49,9 +61,31 @@ namespace HienCoffee.Staff
 
         public Task<T> Get<T>(string path, CancellationToken cancellation = default) =>
             Send<T>(HttpMethod.Get, path, null, cancellation);
-        public Task<T> Post<T>(string path, object body) => Send<T>(HttpMethod.Post, path, body);
+
+        public event Action DataWritten;
+
+        public async Task<T> Post<T>(string path, object body)
+        {
+            var result = await Send<T>(HttpMethod.Post, path, body);
+            DataWritten?.Invoke();
+            return result;
+        }
+
+        // Compare the entire response, including non-display fields used by edit dialogs.
+        public async Task<SqlPage<T>> GetPage<T>(string path, string previous, CancellationToken cancellation)
+        {
+            var payload = await ReadPayload(HttpMethod.Get, path, null, cancellation).ConfigureAwait(false);
+            if (payload == previous) return null;
+            return new SqlPage<T>(payload, new JavaScriptSerializer().Deserialize<SuccessResponse<T>>(payload).Data);
+        }
 
         private async Task<T> Send<T>(HttpMethod method, string path, object body, CancellationToken cancellation = default)
+        {
+            var payload = await ReadPayload(method, path, body, cancellation).ConfigureAwait(false);
+            return new JavaScriptSerializer().Deserialize<SuccessResponse<T>>(payload).Data;
+        }
+
+        private async Task<string> ReadPayload(HttpMethod method, string path, object body, CancellationToken cancellation)
         {
             var json = new JavaScriptSerializer();
             using (var request = new HttpRequestMessage(method, "api/staff-sql/" + path))
@@ -70,7 +104,7 @@ namespace HienCoffee.Staff
                         catch (ArgumentException) { }
                         throw new InvalidOperationException(message ?? "API trả kết quả " + (int)response.StatusCode + ".");
                     }
-                    return json.Deserialize<SuccessResponse<T>>(payload).Data;
+                    return payload;
                 }
             }
         }

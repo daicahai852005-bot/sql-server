@@ -5,6 +5,8 @@ using System.Drawing;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
+using CancellationTokenSource = System.Threading.CancellationTokenSource;
+using CancellationToken = System.Threading.CancellationToken;
 using System.Windows.Forms;
 
 namespace HienCoffee.Staff
@@ -35,7 +37,17 @@ namespace HienCoffee.Staff
         private Panel activePage;
         private bool busy;
         private bool pageLoadPending;
-        private System.Threading.CancellationTokenSource pageRead;
+        private CancellationTokenSource pageRead;
+        private Task refreshTask = Task.CompletedTask;
+        private bool needsRefresh;
+        private bool waitingForRow;
+        private readonly CancellationTokenSource warmup = new CancellationTokenSource();
+        private readonly Dictionary<Panel, SqlPage<SqlDisplayPage>> prepared = new Dictionary<Panel, SqlPage<SqlDisplayPage>>();
+        private readonly Dictionary<Panel, (string Path, string Payload)> rendered =
+            new Dictionary<Panel, (string Path, string Payload)>();
+        private readonly Dictionary<Panel, DateTime> updated = new Dictionary<Panel, DateTime>();
+        private SqlPage<SqlTable[]> latestTables;
+        private DateTime tablesReadAt;
 
         private static readonly Color Espresso = StaffStyle.Espresso;
         private static readonly Color Cream = StaffStyle.Paper;
@@ -120,6 +132,7 @@ namespace HienCoffee.Staff
             }
 
             FilterNavigation();
+            api.DataWritten += DiscardPreparedData;
             navigation.ExpandAll();
             ShowPage(dashboardPage, overviewGroup.FirstNode);
             navigation.SelectedNode = overviewGroup.FirstNode;
@@ -127,10 +140,13 @@ namespace HienCoffee.Staff
             Shown += async (sender, args) =>
             {
                 await Run(LoadSelectedPage);
-                if (!IsDisposed) refreshTimer.Start();
+                if (IsDisposed) return;
+                refreshTimer.Start();
+                await PrepareLists(warmup.Token);
             };
             refreshTimer.Tick += async (sender, args) =>
             {
+                if (busy || pageRead != null) return;
                 if (activePage == tablePage || activePage == qrPage || activePage == orderPage || activePage == dashboardPage)
                     await Run(LoadSelectedPage);
             };
@@ -138,6 +154,10 @@ namespace HienCoffee.Staff
             {
                 refreshTimer.Dispose();
                 pageRead?.Cancel();
+                api.DataWritten -= DiscardPreparedData;
+                DiscardPreparedData();
+                warmup.Dispose();
+                rendered.Clear();
             };
         }
 
@@ -214,11 +234,7 @@ namespace HienCoffee.Staff
             var signOut = StaffStyle.ActionButton("Đăng xuất");
             signOut.Anchor = AnchorStyles.Right;
             signOut.Margin = new Padding(12, 0, 0, 0);
-            signOut.Click += async (sender, args) => await Run(async () =>
-            {
-                await api.SignOut();
-                ReturnToSignIn();
-            });
+            signOut.Click += async (sender, args) => await Run(SignOut);
             top.Controls.Add(signOut, 2, 0);
             pageShell.Controls.Add(top, 0, 0);
 
@@ -303,7 +319,7 @@ namespace HienCoffee.Staff
                 description.Text = descriptions.TryGetValue(page, out string caption) ? caption : "";
                 content.RowStyles[1].Height = description.Text.Length == 0 ? 8F : 34F;
                 foreach (var action in headerButtons) action.Value.Visible = action.Key == page;
-                notice.Text = "";
+                notice.Text = LoadingText(page);
             }
             finally
             {
@@ -488,6 +504,13 @@ namespace HienCoffee.Staff
             await LoadSelectedPage();
         }
 
+        private async Task SignOut()
+        {
+            pageRead?.Cancel();
+            await api.SignOut();
+            ReturnToSignIn();
+        }
+
         private void ReturnToSignIn()
         {
             if (IsDisposed) return;
@@ -519,84 +542,183 @@ namespace HienCoffee.Staff
             return button;
         }
 
-        private async Task Run(Func<Task> action)
+        // Each form belongs to one authenticated session. Never preload hidden sections,
+        // orders (which process expirations), accounts or financial reports.
+        private async Task PrepareLists(CancellationToken cancellation)
         {
-            if (busy || IsDisposed) return;
-            busy = true;
             try
             {
-                await ExecuteAction(action);
-                while (pageLoadPending && !IsDisposed)
+                if (tablePage != null && !tablePage.IsDisposed)
                 {
-                    pageLoadPending = false;
-                    await ExecuteAction(LoadSelectedPage);
+                    await Task.Delay(200, cancellation);
+                    if (!busy && pageRead == null && latestTables == null)
+                    {
+                        var tables = await api.GetPage<SqlTable[]>("tables", null, cancellation);
+                        cancellation.ThrowIfCancellationRequested();
+                        if (latestTables == null && activePage != tablePage && activePage != qrPage)
+                        {
+                            latestTables = tables;
+                            tablesReadAt = DateTime.Now;
+                        }
+                    }
+                }
+                foreach (string key in new[] { "categories", "menu", "options", "inventory", "suppliers" })
+                {
+                    var page = readPages.FirstOrDefault(pair => pair.Value == key).Key;
+                    if (page == null || page.IsDisposed) continue;
+                    await Task.Delay(200, cancellation);
+                    if (busy || pageRead != null || page == activePage || rendered.ContainsKey(page)) continue;
+                    var result = await api.GetPage<SqlDisplayPage>("records/" + key, null, cancellation);
+                    cancellation.ThrowIfCancellationRequested();
+                    if (page != activePage && !rendered.ContainsKey(page)) prepared[page] = result;
                 }
             }
+            catch (OperationCanceledException) { }
+            catch (HttpRequestException) { }
+            catch (InvalidOperationException) { } // A foreground read will report the error.
+        }
+
+        private void DiscardPreparedData()
+        {
+            warmup.Cancel();
+            prepared.Clear();
+            latestTables = null;
+        }
+
+        private string LoadingText(Panel page) => updated.TryGetValue(page, out DateTime last)
+            ? "Đang cập nhật · Dữ liệu lúc " + last.ToString("HH:mm:ss")
+            : "Đang tải dữ liệu…";
+
+        private async Task Run(Func<Task> action)
+        {
+            if (IsDisposed || busy) return;
+            // A read never owns the write lock. Navigation can start a replacement GET
+            // immediately, even if the previous HTTP request has not finished cancelling.
+            if (action == LoadSelectedPage)
+            {
+                refreshTask = ExecuteAction(action);
+                await refreshTask;
+                return;
+            }
+
+            if (action != SignOut && (pageRead != null || needsRefresh))
+            {
+                // Never submit an old row after a failed refresh or a change of selection.
+                if (waitingForRow) return;
+                waitingForRow = true;
+                var page = activePage;
+                rendered.TryGetValue(page, out var before);
+                try
+                {
+                    if (pageRead == null) refreshTask = ExecuteAction(LoadSelectedPage);
+                    var pending = refreshTask;
+                    await pending;
+                    if (IsDisposed || busy || needsRefresh || activePage != page || pending != refreshTask) return;
+                    if (before.Payload != null && rendered.TryGetValue(page, out var after) &&
+                        (before.Path != after.Path || before.Payload != after.Payload))
+                    {
+                        notice.Text = "Dữ liệu vừa thay đổi. Vui lòng chọn lại thao tác.";
+                        return;
+                    }
+                }
+                finally { waitingForRow = false; }
+            }
+            busy = true;
+            try { await ExecuteAction(action); }
             finally { busy = false; }
+            if (pageLoadPending && !IsDisposed) await Run(LoadSelectedPage);
         }
 
         private async Task ExecuteAction(Func<Task> action)
         {
             var page = activePage;
-            try
-            {
-                await action();
-                if (!IsDisposed && page == activePage)
-                    notice.Text = "SQL Server · Đã cập nhật lúc " + DateTime.Now.ToString("HH:mm:ss");
-            }
+            try { await action(); }
             catch (InvalidOperationException issue) { if (!IsDisposed && page == activePage) notice.Text = issue.Message; }
-            catch (HttpRequestException) { if (!IsDisposed && page == activePage) notice.Text = "Chưa kết nối được API. Hãy kiểm tra web bản sao đang chạy."; }
-            catch (TaskCanceledException) { if (!IsDisposed && page == activePage) notice.Text = "API chưa phản hồi. Bấm Tải lại để kiểm tra."; }
+            catch (HttpRequestException) { if (!IsDisposed && page == activePage) notice.Text = "Chưa kết nối được API. Vui lòng thử lại."; }
+            catch (OperationCanceledException) { if (!IsDisposed && page == activePage) notice.Text = "API chưa phản hồi. Vui lòng thử lại."; }
         }
 
         private async Task LoadSelectedPage()
         {
+            if (IsDisposed) return;
             var page = activePage;
             pageLoadPending = false;
-            using (var read = new System.Threading.CancellationTokenSource())
+            pageRead?.Cancel();
+            using (var read = new CancellationTokenSource())
             {
                 pageRead = read;
-                try { await LoadPage(page, read.Token); }
-                catch (OperationCanceledException) when (read.IsCancellationRequested) { }
-                finally { pageRead = null; }
+                needsRefresh = true;
+                try
+                {
+                    if (prepared.TryGetValue(page, out var ready))
+                    {
+                        prepared.Remove(page);
+                        BindRecords(page, ready.Data);
+                        rendered[page] = ("records/" + readPages[page], ready.Payload);
+                    }
+                    if ((page == tablePage || page == qrPage) && latestTables != null &&
+                        (!updated.TryGetValue(page, out var last) || last < tablesReadAt))
+                    {
+                        if (!rendered.TryGetValue(page, out var old) || old.Payload != latestTables.Payload)
+                            BindTables(page, latestTables.Data);
+                        rendered[page] = ("tables", latestTables.Payload);
+                        updated[page] = tablesReadAt;
+                    }
+                    notice.Text = rendered.ContainsKey(page) && !updated.ContainsKey(page)
+                        ? "Đang cập nhật dữ liệu…" : LoadingText(page);
+                    await LoadPage(page, read.Token);
+                    if (read.IsCancellationRequested || IsDisposed) return;
+                    needsRefresh = false;
+                    updated[page] = DateTime.Now;
+                    notice.Text = "SQL Server · Đã cập nhật lúc " + updated[page].ToString("HH:mm:ss");
+                }
+                catch (Exception issue) when (read.IsCancellationRequested &&
+                    (issue is OperationCanceledException || issue is HttpRequestException || issue is InvalidOperationException)) { }
+                finally { if (pageRead == read) pageRead = null; }
             }
         }
 
-        private async Task LoadPage(Panel page, System.Threading.CancellationToken cancellation)
+        private void BindRecords(Panel page, SqlDisplayPage value)
         {
-            bool CanBind() => !IsDisposed && page == activePage && !cancellation.IsCancellationRequested;
+            recordViews[page].Bind(recordHeaders[page], recordProjections[page](value));
+            if (recordMetrics.TryGetValue(page, out var measure)) measure(value);
+        }
+
+        private async Task Refresh<T>(Panel page, string path, CancellationToken cancellation, Action<T> bind)
+        {
+            string previous = rendered.TryGetValue(page, out var last) && last.Path == path ? last.Payload : null;
+            var result = await api.GetPage<T>(path, previous, cancellation);
+            if (IsDisposed || page != activePage || cancellation.IsCancellationRequested) return;
+            if (result != null)
+            {
+                bind(result.Data);
+                rendered[page] = (path, result.Payload);
+            }
+            if (path == "tables")
+            {
+                if (result is SqlPage<SqlTable[]> tables) latestTables = tables;
+                tablesReadAt = DateTime.Now;
+            }
+        }
+
+        private async Task LoadPage(Panel page, CancellationToken cancellation)
+        {
             if (page == dashboardPage)
+                await Refresh<SqlDashboard>(page, "dashboard", cancellation, overview.Bind);
+            else if (page == tablePage || page == qrPage)
+                await Refresh<SqlTable[]>(page, "tables", cancellation, source => BindTables(page, source));
+            else if (page == orderPage)
             {
-                var result = await api.Get<SqlDashboard>("dashboard", cancellation);
-                if (CanBind()) overview.Bind(result);
-            }
-            else if (page != null && (page == tablePage || page == qrPage))
-            {
-                var source = await api.Get<SqlTable[]>("tables", cancellation);
-                if (CanBind()) BindTables(page, source);
-            }
-            else if (page != null && page == orderPage)
-            {
+                // The order board also expires its own temporary highlights.
                 var source = await api.Get<SqlOrderRow[]>("orders", cancellation);
-                if (CanBind()) orderBoard.Bind(source);
+                if (!IsDisposed && page == activePage && !cancellation.IsCancellationRequested) orderBoard.Bind(source);
             }
-            else if (page != null && page == accountsPage)
-            {
-                var result = await api.Get<SqlStaffAccount[]>("accounts", cancellation);
-                if (CanBind()) accountDirectory.Bind(result);
-            }
-            else if (page != null && financeViews.TryGetValue(page, out var finance))
-            {
-                var result = await api.Get<SqlFinancePage>(finance.ApiPath, cancellation);
-                if (CanBind()) finance.Bind(result);
-            }
-            else if (page != null && readPages.TryGetValue(page, out string key))
-            {
-                var value = await api.Get<SqlDisplayPage>("records/" + key, cancellation);
-                if (!CanBind()) return;
-                recordViews[page].Bind(recordHeaders[page], recordProjections[page](value));
-                if (recordMetrics.TryGetValue(page, out var measure)) measure(value);
-            }
+            else if (page == accountsPage)
+                await Refresh<SqlStaffAccount[]>(page, "accounts", cancellation, accountDirectory.Bind);
+            else if (financeViews.TryGetValue(page, out var finance))
+                await Refresh<SqlFinancePage>(page, finance.ApiPath, cancellation, finance.Bind);
+            else if (readPages.TryGetValue(page, out string key))
+                await Refresh<SqlDisplayPage>(page, "records/" + key, cancellation, value => BindRecords(page, value));
         }
 
         internal static string OrderLabel(string status) => OrderLabels.TryGetValue(status ?? "", out string label) ? label : status ?? "—";
