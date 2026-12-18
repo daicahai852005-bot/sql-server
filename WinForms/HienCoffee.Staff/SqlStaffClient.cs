@@ -63,6 +63,7 @@ namespace HienCoffee.Staff
             Send<T>(HttpMethod.Get, path, null, cancellation);
 
         public event Action DataWritten;
+        public event Action SessionExpired;
 
         public async Task<T> Post<T>(string path, object body)
         {
@@ -95,6 +96,9 @@ namespace HienCoffee.Staff
 
                 using (var response = await client.SendAsync(request, cancellation).ConfigureAwait(false))
                 {
+                    if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized &&
+                        request.Headers.Authorization != null && Interlocked.Exchange(ref token, null) != null)
+                        SessionExpired?.Invoke();
                     var payload = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     cancellation.ThrowIfCancellationRequested();
                     if (!response.IsSuccessStatusCode)
@@ -165,6 +169,7 @@ namespace HienCoffee.Staff
     internal sealed class SqlOrderPayment
     {
         public bool CashRequested { get; set; }
+        public bool PayOsPending { get; set; }
         public SqlPaymentEntry[] Entries { get; set; }
     }
 

@@ -25,10 +25,14 @@ type MenuPageProps = { searchParams: Promise<{ session?: string | string[] }> };
 
 async function MenuContent({ searchParams }: MenuPageProps) {
   await connection();
-  const [jar, query, menu, requestHeaders] = await Promise.all([cookies(), searchParams, readPublicMenu(), headers()]);
+  const [session, query, menu, requestHeaders] = await Promise.all([
+    cookies().then((jar) => {
+      const token = jar.get(customerCookie)?.value;
+      return token ? resolveTableToken(token) : null;
+    }),
+    searchParams, readPublicMenu(), headers(),
+  ]);
   const showAssistant = customerAssistantOrigin(requestHeaders.get("host"));
-  const token = jar.get(customerCookie)?.value;
-  const session = token ? await resolveTableToken(token) : null;
   const marker = query.session;
   const status = session?.status ?? (typeof marker === "string" && Object.hasOwn(sessionMessages, marker)
     ? marker as keyof typeof sessionMessages

@@ -85,6 +85,7 @@ export async function GET(request: NextRequest, { params }: Route) {
     const staff = await authenticateStaff(request);
     if (!staff) return error(401, "UNAUTHENTICATED", "Hãy đăng nhập lại.");
     const [section, id, extra, trailing] = (await params).path;
+    if (section === "session" && !id) return data({ active: true });
     if (section === "workspace" && id && extra && !trailing) return data(await staffWorkspace(id, extra, staff.role, request.nextUrl.searchParams));
     if (extra) return error(404, "NOT_FOUND", "Không tìm thấy chức năng.");
     if (section === "records" && id) return data(await sqlReadPage(id, staff.role));

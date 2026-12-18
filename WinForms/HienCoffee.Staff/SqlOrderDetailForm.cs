@@ -168,7 +168,9 @@ namespace HienCoffee.Staff
             bool cashRequested = order.Payment?.CashRequested ?? order.CashRequested;
             var charges = confirmed.Where(item => item.Kind == "CHARGE").ToArray();
 
-            if (cashRequested && beforePreparation && (order.PaymentStatus == "UNPAID" || order.PaymentStatus == "FAILED"))
+            if (order.Payment?.PayOsPending == true)
+                AddLine(panel, "Đơn đang chờ đối soát QR. Không thu thêm tiền mặt.", true, StaffStyle.Muted);
+            else if (cashRequested && beforePreparation && (order.PaymentStatus == "UNPAID" || order.PaymentStatus == "FAILED"))
             {
                 AddLine(panel, "Khách chọn trả tiền mặt.", false, StaffStyle.Muted);
                 if (canConfirmCash && charges.Length == 0)
@@ -203,7 +205,7 @@ namespace HienCoffee.Staff
             else
                 AddOperation(workflow, title, true, StaffOrderOperation.Transition, target);
 
-            if (CanManageOrders(role) && (order.Status == "PENDING" || order.Status == "ACCEPTED") &&
+            if (order.Payment?.PayOsPending != true && CanManageOrders(role) && (order.Status == "PENDING" || order.Status == "ACCEPTED") &&
                 RemainingBalance(confirmed) <= 0)
                 AddOperation(workflow, "Hủy đơn chưa thu", false, StaffOrderOperation.Cancel);
         }

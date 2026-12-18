@@ -36,6 +36,7 @@ namespace HienCoffee.Staff
 
         private Panel activePage;
         private bool busy;
+        private bool checkingSession;
         private bool pageLoadPending;
         private CancellationTokenSource pageRead;
         private Task refreshTask = Task.CompletedTask;
@@ -133,6 +134,7 @@ namespace HienCoffee.Staff
 
             FilterNavigation();
             api.DataWritten += DiscardPreparedData;
+            api.SessionExpired += OnSessionExpired;
             navigation.ExpandAll();
             ShowPage(dashboardPage, overviewGroup.FirstNode);
             navigation.SelectedNode = overviewGroup.FirstNode;
@@ -146,14 +148,26 @@ namespace HienCoffee.Staff
             };
             refreshTimer.Tick += async (sender, args) =>
             {
-                if (busy || pageRead != null) return;
-                if (activePage == tablePage || activePage == qrPage || activePage == orderPage || activePage == dashboardPage)
+                if (checkingSession) return;
+                if (!busy && pageRead == null &&
+                    (activePage == tablePage || activePage == qrPage || activePage == orderPage || activePage == dashboardPage))
+                {
                     await Run(LoadSelectedPage);
+                    return;
+                }
+                // Static pages and modal dialogs also need to observe server-side revocation.
+                checkingSession = true;
+                try { await api.Get<object>("session"); }
+                catch (HttpRequestException) { /* Retry on the next tick. */ }
+                catch (OperationCanceledException) { }
+                catch (InvalidOperationException) { /* A 401 is handled centrally by the client. */ }
+                finally { checkingSession = false; }
             };
             FormClosed += (sender, args) =>
             {
                 refreshTimer.Dispose();
                 pageRead?.Cancel();
+                api.SessionExpired -= OnSessionExpired;
                 api.DataWritten -= DiscardPreparedData;
                 DiscardPreparedData();
                 warmup.Dispose();
@@ -509,6 +523,29 @@ namespace HienCoffee.Staff
             pageRead?.Cancel();
             await api.SignOut();
             ReturnToSignIn();
+        }
+
+        private void OnSessionExpired()
+        {
+            // A failed read may come from a background preload or a modal editor.
+            if (!IsHandleCreated || IsDisposed || Disposing) return;
+            try
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (IsDisposed || Disposing || SignInAgain) return;
+                    refreshTimer.Stop();
+                    Hide();
+                    foreach (var dialog in Application.OpenForms.Cast<Form>().Reverse().ToArray())
+                    {
+                        if (dialog == this || !dialog.Modal || dialog.InvokeRequired) continue;
+                        dialog.DialogResult = DialogResult.Cancel;
+                        dialog.Close();
+                    }
+                    ReturnToSignIn();
+                }));
+            }
+            catch (InvalidOperationException) when (!IsHandleCreated || IsDisposed || Disposing) { }
         }
 
         private void ReturnToSignIn()

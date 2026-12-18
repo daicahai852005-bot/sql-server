@@ -84,3 +84,48 @@ test("only customer routes reach Next.js and trusted headers replace public head
   assert.equal(requests.at(-1).headers.origin, origin.origin);
   assert.equal((await fetch(local + "/api/payments/payos", { method: "POST" })).status, 404);
 });
+
+test("only immutable Next assets and public menu images use the edge cache, never sessions or failures", async (t) => {
+  const web = createServer((request, response) => {
+    response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    if (request.url.startsWith("/_next/image?")) response.setHeader("Content-Type", "image/webp");
+    if (request.url.endsWith("missing.js")) response.statusCode = 404;
+    if (request.url.endsWith("cookie.js")) response.setHeader("Set-Cookie", "test=1");
+    response.end(JSON.stringify({ cookie: request.headers.cookie, encoding: request.headers["accept-encoding"] }));
+  });
+  const port = await start(web, t);
+  const gateway = await start(createPublicGateway(origin, port), t);
+  const get = (path) => fetch("http://127.0.0.1:" + gateway + path,
+    { headers: { Cookie: "table=private", "Accept-Encoding": "gzip" } });
+  const asset = await get("/_next/static/chunks/main-abcdef123.js");
+  assert.deepEqual(await asset.json(), { encoding: "gzip" });
+  assert.match(asset.headers.get("vercel-cdn-cache-control"), /immutable/);
+  const image = await get("/_next/image?url=%2Fimages%2Fhien%2Fbac-xiu.webp&w=640&q=75");
+  assert.equal(image.headers.get("vercel-cdn-cache-control"), "public, max-age=300");
+  assert.deepEqual(await image.json(), {});
+  for (const path of ["/menu", "/api/menu", "/api/cart/session", "/_next/static/missing.js", "/_next/static/cookie.js",
+    "/_next/image?url=%2Fapi%2Fmenu%2Fproduct-image%2F" + order + "&w=640&q=75"]) {
+    const result = await get(path);
+    assert.equal(result.headers.get("vercel-cdn-cache-control"), null);
+    assert.equal(result.headers.get("cache-control"), "private, no-store");
+    if (path === "/menu") assert.deepEqual(await result.json(), { cookie: "table=private", encoding: "gzip" });
+  }
+  assert.equal((await get("/api/staff-sql/session")).status, 404);
+});
+
+test("QR redirects finish at headers and preserve the private table cookie", async (t) => {
+  const port = await start(createServer((request, response) => {
+    response.writeHead(303, { Location: "/menu", "Set-Cookie": "table=example; Secure; HttpOnly" });
+    response.flushHeaders(); // Simulate a delayed end of the upstream stream.
+  }), t);
+  const gateway = await start(createPublicGateway(origin, port), t);
+  const result = await fetch("http://127.0.0.1:" + gateway + "/menu?table=example", {
+    redirect: "manual", signal: AbortSignal.timeout(3000),
+  });
+  assert.equal(result.status, 303);
+  assert.equal(result.headers.get("location"), "/menu");
+  assert.match(result.headers.get("set-cookie"), /Secure; HttpOnly/);
+  assert.equal(result.headers.get("cache-control"), "private, no-store");
+  assert.equal(result.headers.get("content-length"), "0");
+  assert.equal(await result.text(), "");
+});

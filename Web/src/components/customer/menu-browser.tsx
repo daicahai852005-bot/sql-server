@@ -1,7 +1,7 @@
 "use client";
 
 import { SearchX } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState } from "@/components/ui/state";
@@ -12,6 +12,7 @@ import { ProductCard } from "./customer-parts";
 import { ProductDetails } from "./product-customization";
 
 export function MenuBrowser({ menu }: { menu: PublicCatalog }) {
+  useEffect(() => { window.dispatchEvent(new Event("bien:menu-ready")); }, []);
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const categories = [{ id: "all", name: "Tất cả" }, ...menu.categories];

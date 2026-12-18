@@ -59,6 +59,7 @@ try {
 
   const employee = await login(employeeEmail, employeePassword);
   assert.equal(employee.role, "STAFF");
+  assert.deepEqual(await request("session", { token: employee.token }), { active: true });
   assert(employee.sections.includes("orders"));
   assert(!employee.sections.includes("accounts") && !employee.sections.includes("records/accounting"));
   await request("accounts", { token: employee.token, status: 403, code: "FORBIDDEN" });
@@ -74,6 +75,7 @@ try {
   assert.equal(edits[0].id, edits[1].id);
   await change(id, "update", { ...update, requestKey: randomUUID() }, 409, "ACCOUNT_CHANGED");
   await request("orders", { token: employee.token, status: 401 });
+  await request("session", { token: employee.token, status: 401 });
   await login(employeeEmail, employeePassword, 401);
   const cashier = await login(renamedEmail, employeePassword);
   assert.equal(cashier.role, "CASHIER");
@@ -94,6 +96,7 @@ try {
   await request("orders", { token: reset.token, status: 401 });
   await request("logout", { token: reopened.token, body: {} });
   await request("orders", { token: reopened.token, status: 401 });
+  await request("session", { token: reopened.token, status: 401 });
   await change(adminId, "active", { active: false, revision: original.revision, requestKey: randomUUID() }, 409, "ACCOUNT_SELF_RESTRICTED");
   await change(adminId, "update", { name: original.name, email: original.email, role: "STAFF", revision: original.revision,
     requestKey: randomUUID() }, 409, "ACCOUNT_ADMIN_PROTECTED");

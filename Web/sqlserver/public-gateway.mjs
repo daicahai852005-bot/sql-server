@@ -67,7 +67,14 @@ export function createPublicGateway(origin, upstreamPort) {
     const headers = Object.fromEntries(forwardedHeaders
       .filter((name) => incoming.headers[name] !== undefined)
       .map((name) => [name, incoming.headers[name]]));
-    if (target.pathname === assistantPath) delete headers.cookie;
+    const asset = target.pathname.startsWith("/_next/static/");
+    const publicImage = target.pathname === "/_next/image" && target.searchParams.getAll("url").length === 1
+      && /^\/images\/hien\/[\w.-]+\.(webp|png|jpe?g)$/i.test(target.searchParams.get("url"));
+    if (target.pathname === assistantPath || asset || publicImage) delete headers.cookie;
+    // Compress public files before crossing the tunnel, not just on the last hop to the phone.
+    const menuPage = target.pathname === "/menu" && !target.searchParams.has("table");
+    if ((asset || menuPage || target.pathname === "/api/menu") && incoming.headers["accept-encoding"])
+      headers["accept-encoding"] = incoming.headers["accept-encoding"];
     headers.host = origin.host;
     headers["x-forwarded-host"] = origin.host;
     headers["x-forwarded-proto"] = "https";
@@ -82,10 +89,32 @@ export function createPublicGateway(origin, upstreamPort) {
     }, (response) => {
       const responseHeaders = Object.fromEntries(Object.entries(response.headers)
         .filter(([name]) => !connectionHeaders.has(name)));
-      if (!staticPrefixes.some((prefix) => target.pathname.startsWith(prefix))) {
+      const immutable = asset && response.statusCode === 200 && !responseHeaders["set-cookie"]
+        && /\bpublic\b/i.test(responseHeaders["cache-control"] ?? "")
+        && /\bimmutable\b/i.test(responseHeaders["cache-control"] ?? "");
+      if (immutable) {
+        responseHeaders["vercel-cdn-cache-control"] = "public, max-age=31536000, immutable";
+      } else if (publicImage && response.statusCode === 200 && !responseHeaders["set-cookie"]
+        && /^image\/(webp|avif|png|jpeg)\b/i.test(responseHeaders["content-type"] ?? "")
+        && /\bpublic\b/i.test(responseHeaders["cache-control"] ?? "")) {
+        responseHeaders["cache-control"] = "public, max-age=300, must-revalidate";
+        responseHeaders["vercel-cdn-cache-control"] = "public, max-age=300";
+      } else if (asset || !staticPrefixes.some((prefix) => target.pathname.startsWith(prefix))) {
+        delete responseHeaders["vercel-cdn-cache-control"];
+        delete responseHeaders["cdn-cache-control"];
         responseHeaders["cache-control"] = "private, no-store";
       }
+      // This endpoint only sets the table cookie and redirects. An explicit empty
+      // response lets proxies finish it without waiting for the final stream chunk.
+      if (pathname === "/api/menu/session" && response.statusCode === 303 && responseHeaders.location) {
+        responseHeaders["content-length"] = "0";
+        response.on("error", () => upstream.destroy());
+        response.resume();
+        outgoing.writeHead(303, responseHeaders).end();
+        return;
+      }
       outgoing.writeHead(response.statusCode ?? 502, responseHeaders);
+      response.on("error", () => outgoing.destroy());
       response.pipe(outgoing);
     });
     upstream.setTimeout(25_000, () => upstream.destroy());
