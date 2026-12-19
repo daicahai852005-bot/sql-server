@@ -1,10 +1,10 @@
 # Biển Cà Phê — Quản lý SQL Server
 
-Giao diện quản lý bằng Windows Forms và C#, dùng project `HienCoffee.Staff` trên .NET Framework 4.7.2.
+Giao diện quản lý bằng Windows Forms và C#, dùng project `BienCoffee` trên .NET Framework 4.7.2.
 
 ## Mở ứng dụng
 
-1. Mở `Coffee-Management-System-WinForms.sln` trong Visual Studio 2022. Nếu nút **Start** chưa hiện tên project, bấm phải `HienCoffee.Staff` rồi chọn **Set as Startup Project**.
+1. Mở `Coffee-Management-System-WinForms.sln` trong Visual Studio 2022. Nếu nút **Start** chưa hiện tên project, bấm phải `BienCoffee` rồi chọn **Set as Startup Project**.
 2. Khởi động web theo [hướng dẫn bản sao](../README.md), nhấn **F5**, rồi chọn **Đăng nhập** bằng tài khoản nhân viên SQL Server.
 3. Cuộn thanh bên trái để xem các nhóm đã mở sẵn.
 
