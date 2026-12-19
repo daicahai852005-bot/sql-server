@@ -272,11 +272,12 @@ namespace HienCoffee.Staff
         {
             var button = StaffStyle.ActionButton(name, primary);
             button.Anchor = AnchorStyles.Left;
-            button.Click += async (sender, args) => await RunChange(() => execute(this, order, operation, target));
+            button.Click += async (sender, args) => await RunChange(() => execute(this, order, operation, target),
+                operation == StaffOrderOperation.Transition && target == "SERVED");
             panel.Controls.Add(button, 0, panel.RowCount++);
         }
 
-        private async Task RunChange(Func<Task<bool>> action)
+        private async Task RunChange(Func<Task<bool>> action, bool closeOnSuccess = false)
         {
             if (loading || IsDisposed) return;
             loading = true;
@@ -286,6 +287,11 @@ namespace HienCoffee.Staff
             try
             {
                 if (!await action() || IsDisposed) return;
+                if (closeOnSuccess)
+                {
+                    DialogResult = DialogResult.OK;
+                    return;
+                }
                 order = await reload();
                 if (!IsDisposed)
                 {

@@ -101,7 +101,7 @@ export async function openPayOsCheckout(hash: string, id: string) {
   let linkId: string;
   try {
     const link = await client.paymentRequests.create({
-      orderCode, amount: Number(checkout.amount), description: "HENCA" + checkout.orderCode,
+      orderCode, amount: Number(checkout.amount), description: "BIEN" + checkout.orderCode,
       cancelUrl: back.href, returnUrl: back.href, expiredAt: Math.floor(Date.parse(checkout.expiresAt) / 1000),
     });
     if (link.orderCode !== orderCode || String(link.amount) !== checkout.amount || link.currency !== "VND" ||

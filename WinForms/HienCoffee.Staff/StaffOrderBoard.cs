@@ -49,6 +49,7 @@ namespace HienCoffee.Staff
         private readonly bool showOrderAmounts;
         private SqlOrderRow[] entries = new SqlOrderRow[0];
         private Func<SqlOrderRow, bool> matchesFilters = order => true;
+        private string statusFilter;
         private bool oldestFirst;
         private bool showHistory;
 
@@ -303,24 +304,44 @@ namespace HienCoffee.Staff
         private void ApplyFilters()
         {
             string orderCode = code.Text.Trim(), tableCode = table.Text.Trim();
-            string orderStatus = state.SelectedIndex > 0 ? (string)state.SelectedItem : null;
+            statusFilter = state.SelectedIndex > 0 ? (string)state.SelectedItem : null;
             DateTime? day = date.Checked ? date.Value.Date : (DateTime?)null;
             int paymentFilter = payment.SelectedIndex;
             oldestFirst = sort.SelectedIndex == 1;
             page = 1;
             matchesFilters = order => Contains(order.Code, orderCode) && Contains(order.Table, tableCode) &&
-                (orderStatus == null || SqlStaffForm.OrderLabel(BoardStatus(order.Status)) == orderStatus) &&
+                (statusFilter == null || SqlStaffForm.OrderLabel(BoardStatus(order.Status)) == statusFilter) &&
                 PaymentMatches(order, paymentFilter) && (!day.HasValue || SqlDisplay.VietnamDate(order.CreatedAt).Date == day.Value);
             Render();
         }
 
-        private void Render()
+        public void ShowServed(string id)
+        {
+            var row = entries.FirstOrDefault(item => item.Id == id);
+            if (row == null || showHistory) return;
+            row.Status = "SERVED";
+            newOrders.Remove(id);
+            // Only relax the applied status filter. Keep the table, date and payment filters.
+            if (statusFilter != null && statusFilter != SqlStaffForm.OrderLabel(row.Status))
+            {
+                state.SelectedIndex = 0;
+                statusFilter = null;
+            }
+            Render(id);
+        }
+
+        private void Render(string focusId = null)
         {
             pending.Text = "Chờ tiếp nhận  ·  " + entries.Count(order => BoardStatus(order.Status) == "PENDING");
             var allowed = showHistory ? states.Skip(ActiveStateCount) : states.Take(ActiveStateCount);
             var source = entries.Where(order => allowed.Contains(BoardStatus(order.Status)) && matchesFilters(order));
             var ordered = (oldestFirst ? source.OrderBy(order => order.CreatedAt, StringComparer.Ordinal) :
                 source.OrderByDescending(order => order.CreatedAt, StringComparer.Ordinal)).ToArray();
+            if (focusId != null)
+            {
+                int position = Array.FindIndex(ordered, item => item.Id == focusId);
+                if (position >= 0) page = position / PageSize + 1;
+            }
             int pages = Math.Max(1, (ordered.Length + PageSize - 1) / PageSize);
             page = Math.Min(Math.Max(1, page), pages);
             pageLabel.Text = "Trang " + page;
@@ -343,8 +364,15 @@ namespace HienCoffee.Staff
                 var previousCards = flow.Controls.Cast<Control>().ToArray();
                 flow.Controls.Clear();
                 foreach (var previousCard in previousCards) previousCard.Dispose();
-                foreach (var order in orders) flow.Controls.Add(CreateOrderCard(order, LaneWidth(flow)));
+                Control focusCard = null;
+                foreach (var order in orders)
+                {
+                    var card = CreateOrderCard(order, LaneWidth(flow));
+                    flow.Controls.Add(card);
+                    if (focusId != null && order.Id == focusId) focusCard = card;
+                }
                 flow.ResumeLayout();
+                if (focusCard != null) flow.ScrollControlIntoView(focusCard);
             }
         }
 

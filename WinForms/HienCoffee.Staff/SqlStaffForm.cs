@@ -811,9 +811,12 @@ namespace HienCoffee.Staff
             if (IsDisposed || activePage != orderPage) return;
 
             using (var dialog = new SqlOrderDetailForm(detail, api.Staff.Role, ReadOrder, ApplyOrderOperation))
-                dialog.ShowDialog(this);
-
-            if (!IsDisposed && activePage == orderPage) await LoadSelectedPage();
+            {
+                var result = dialog.ShowDialog(this);
+                if (IsDisposed || activePage != orderPage) return;
+                if (result == DialogResult.OK) orderBoard.ShowServed(order.Id);
+            }
+            await LoadSelectedPage();
         }
 
         private async Task<bool> ApplyOrderOperation(IWin32Window owner, SqlOrderRow order, StaffOrderOperation operation, string target)
@@ -824,7 +827,9 @@ namespace HienCoffee.Staff
                 case StaffOrderOperation.Transition:
                     if (!Confirm("Chuyển trạng thái đơn", "Đơn " + order.Code + " sẽ chuyển sang “" +
                         OrderLabel(target) + "”.", "Chuyển trạng thái", owner)) return false;
-                    await api.Post<SqlOrderRow>(path + "/transition", new { expected = order.Status, target, reason = "" });
+                    var updated = await api.Post<SqlOrderRow>(path + "/transition", new { expected = order.Status, target, reason = "" });
+                    if (target == "SERVED" && (updated?.Id != order.Id || updated.Status != target))
+                        throw new InvalidOperationException("Chưa xác nhận được trạng thái phục vụ. Hãy tải lại chi tiết đơn.");
                     return true;
                 case StaffOrderOperation.Cash:
                     if (!Confirm("Xác nhận thu tiền mặt", "Đã nhận " + SqlDisplay.Amount(order.Total) +
