@@ -178,6 +178,13 @@ namespace HienCoffee.Staff
             }
 
             long remaining = charges.Length == 1 ? RemainingBalance(confirmed) : 0;
+            // refundSqlOrder rejects payOS charges for both refund operations.
+            if (remaining > 0 && charges[0].Method == "PAYOS")
+            {
+                AddLine(panel, "Ứng dụng không thể hoàn tiền qua payOS.", true, StaffStyle.Muted);
+                AddLine(panel, "Nếu cần hoàn tiền, hãy đối soát giao dịch và xử lý bên ngoài ứng dụng.", false, StaffStyle.Muted);
+                return;
+            }
             if (canRefund && remaining > 0 && (completed || (beforePreparation && remaining > 1)))
                 AddOperation(panel, completed ? "Hoàn tiền" : "Hoàn một phần", false, StaffOrderOperation.Refund);
             if (canRefund && remaining > 0 && !completed && order.Status != "CANCELLED")

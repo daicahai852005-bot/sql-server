@@ -243,3 +243,9 @@
 - Rút gọn nhãn thành QR trong chi tiết thu và hoàn tiền, các đơn mẫu và web. Cập nhật các bộ chọn kiểm thử và tài liệu. Mã phương thức, phân loại tiền thật và tiền thử, cảnh báo QR không thanh toán được và dữ liệu SQL giữ nguyên.
 - Build WinForms Release và Debug đạt. Debug dùng thư mục riêng vì ứng dụng đang mở. Kiểm tra trên bản dựng xác nhận cả hai đơn QR mẫu vẫn thuộc chế độ thử, đơn thu tiền mặt không bị đánh dấu thử.
 - Next.js build, TypeScript, ESLint, 9 kiểm thử cổng công khai và trợ lý đạt. Không chạy lại toàn bộ Playwright. Sau khi thay bản dựng web, API thực đơn nội bộ và trang thanh toán qua Vercel trả HTTP 200.
+
+
+## 19/12/2026 – Đối soát khi cần hoàn tiền payOS
+
+- Chi tiết đơn có một khoản thu payOS đã xác nhận còn dư hiển thị hướng dẫn đối soát thay cho các nút hoàn tiền mà API từ chối. Không thay đổi API, phân quyền, trạng thái đơn hay bút toán.
+- Biên dịch Release và Debug thành công. Debug được dựng riêng vì ứng dụng đang chạy. Kiểm thử WinForms với dữ liệu giả đạt 9 tình huống hiển thị theo phương thức, trạng thái và vai trò cùng 6 tình huống chuyển đơn, hủy xác nhận, lỗi và phân trang. Không thực hiện giao dịch tài chính hoặc hủy đơn thật.
