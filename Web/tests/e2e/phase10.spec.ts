@@ -52,7 +52,7 @@ test("staff completes a paid order and the customer and cashier see its historic
     await signIn(page, "staff");
     const advance = (expected: string, target: string) => page.request.post(path, { headers, data: { expected, target } });
     expect((await advance("PENDING", "ACCEPTED")).status()).toBe(200);
-    await customer.getByRole("button", { name: "QR mô phỏng", exact: true }).click();
+    await customer.getByRole("button", { name: "QR", exact: true }).click();
     await customer.getByRole("button", { name: "Mô phỏng thành công" }).click();
     await expect(customer.getByRole("heading", { name: "Xác nhận thanh toán" })).toBeVisible();
     await expect(customer.getByRole("heading", { name: "Hóa đơn nội bộ" })).toHaveCount(0);

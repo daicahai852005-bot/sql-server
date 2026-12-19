@@ -6,7 +6,7 @@ export const paidCancellationOperators: readonly EmployeeRole[] = ["ADMIN", "MAN
 export const paymentMethodLabels = {
   CASH: "Tiền mặt",
   PAYOS: "Chuyển khoản payOS",
-  DEMO_QR: "QR mô phỏng",
+  DEMO_QR: "QR",
   DEMO_TRANSFER: "Chuyển khoản mô phỏng",
 } as const;
 

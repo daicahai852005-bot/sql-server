@@ -55,13 +55,13 @@ test("an accepted unpaid order explains missing payment data and restores both a
     await expect(customer.getByText("Đã tiếp nhận", { exact: true }).first()).toBeVisible();
     await expect(customer.getByText("Chưa thanh toán", { exact: true })).toBeVisible();
     await expect(customer.getByText(/Thanh toán hiện chưa sẵn sàng/)).toBeVisible();
-    await expect(customer.getByRole("button", { name: "QR mô phỏng", exact: true })).toHaveCount(0);
+    await expect(customer.getByRole("button", { name: "QR", exact: true })).toHaveCount(0);
     await expect(customer.getByRole("button", { name: "Chọn trả tiền mặt" })).toHaveCount(0);
 
     legacy = false;
     await reload.click();
     await expect(customer.getByText(/Thanh toán hiện chưa sẵn sàng/)).toHaveCount(0);
-    await expect(customer.getByRole("button", { name: "QR mô phỏng", exact: true })).toBeVisible();
+    await expect(customer.getByRole("button", { name: "QR", exact: true })).toBeVisible();
     await expect(customer.getByRole("button", { name: "Chọn trả tiền mặt" })).toBeVisible();
   } finally {
     await customer.close();
@@ -84,8 +84,8 @@ test("demo QR fails, retries, survives a lost response, and refreshes the employ
     realtime.emit(1);
     const card = page.getByRole("article", { name: order.name });
     await expect(card.getByText("Chưa thanh toán", { exact: true })).toBeVisible();
-    await customer.getByRole("button", { name: "QR mô phỏng", exact: true }).click();
-    await expect(customer.getByText("QR mô phỏng · Không thanh toán được")).toBeVisible();
+    await customer.getByRole("button", { name: "QR", exact: true }).click();
+    await expect(customer.getByText("QR · Không thanh toán được")).toBeVisible();
     await expect(customer.getByRole("img", { name: "QR chứa thông báo mô phỏng" })).toBeVisible();
     await customer.screenshot({ path: info.outputPath("demo-qr-mobile.png"), fullPage: true, animations: "disabled" });
 
@@ -280,7 +280,7 @@ test("admin QR refund dialog requires a reason and confirmation before sending o
     });
     await page.getByRole("article", { name: order.name }).getByRole("button", { name: "Xem để tiếp nhận" }).click();
     const dialog = page.getByRole("dialog", { name: order.name });
-    await expect(dialog.getByText("QR mô phỏng · Không phát sinh tiền thật", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("QR · Không phát sinh tiền thật", { exact: true })).toBeVisible();
     const openRefund = dialog.getByRole("button", { name: "Hoàn tiền và hủy đơn", exact: true });
     const submit = dialog.getByRole("button", { name: "Xác nhận hoàn và hủy", exact: true });
     const reason = dialog.getByLabel("Lý do hoàn tiền");

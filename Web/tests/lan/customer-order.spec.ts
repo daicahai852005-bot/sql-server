@@ -46,8 +46,8 @@ test("touch, hydration and QR ordering across routes on insecure LAN HTTP", asyn
   await page.getByRole("button", { name: "Xác nhận đặt món" }).tap();
   await expect(page.getByRole("heading", { name: /^Đơn H-/ })).toBeVisible();
   await expect(table).toBeVisible();
-  await page.getByRole("button", { name: "QR mô phỏng", exact: true }).tap();
-  await expect(page.getByText("QR mô phỏng · Không thanh toán được")).toBeVisible();
+  await page.getByRole("button", { name: "QR", exact: true }).tap();
+  await expect(page.getByText("QR · Không thanh toán được")).toBeVisible();
   await page.getByRole("button", { name: "Mô phỏng thành công" }).tap();
   const receipt = page.getByRole("heading", { name: "Xác nhận thanh toán" });
   await expect(receipt).toHaveCount(1);

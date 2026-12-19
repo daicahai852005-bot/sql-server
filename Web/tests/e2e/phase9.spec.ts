@@ -114,7 +114,7 @@ test("manager edits a recipe, staff prepares a paid QR order, and cashier cannot
     const unpaid = await transition(preparation);
     expect(unpaid.status()).toBe(409);
     expect((await unpaid.json()).error.code).toBe("PAYMENT_REQUIRED");
-    await customer.getByRole("button", { name: "QR mô phỏng", exact: true }).click();
+    await customer.getByRole("button", { name: "QR", exact: true }).click();
     expect((await customer.request.post(`/api/orders/${orderId}/payment`, { headers: { Origin: baseURL! },
       data: { method: "DEMO_QR", outcome: "success", key: randomUUID() },
     })).status()).toBe(200);

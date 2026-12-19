@@ -45,7 +45,7 @@ Quyền đọc trực tiếp các bảng nghiệp vụ của Phase 3 được gi
 
 ## Quyền thanh toán Phase 8
 
-Khách phải có cookie đúng phiên QR còn hoạt động để chọn tiền mặt, chạy QR mô phỏng hoặc đọc chứng từ của đơn. Server kiểm Origin ở mỗi yêu cầu ghi. RPC khách chỉ cấp thực thi cho service role của ứng dụng và đối chiếu phiên trong PostgreSQL. Nhân viên dùng phiên Supabase Auth của chính mình. API và PostgreSQL đều kiểm hồ sơ hoạt động.
+Khách phải có cookie đúng phiên QR còn hoạt động để chọn tiền mặt, chạy QR trong chế độ thử hoặc đọc chứng từ của đơn. Server kiểm Origin ở mỗi yêu cầu ghi. RPC khách chỉ cấp thực thi cho service role của ứng dụng và đối chiếu phiên trong PostgreSQL. Nhân viên dùng phiên Supabase Auth của chính mình. API và PostgreSQL đều kiểm hồ sơ hoạt động.
 
 ADMIN, MANAGER và CASHIER có thể xác nhận thu và hoàn một phần trước pha chế. Chỉ ADMIN và MANAGER kết hợp hoàn hết số dư với hủy đơn. STAFF giữ quyền vận hành đơn và thấy trạng thái thanh toán, còn chứng từ trong API chi tiết chỉ dành cho ADMIN, MANAGER, CASHIER. WAREHOUSE và ACCOUNTANT giữ phạm vi phân hệ và không dùng API ghi tiền. Quyền RLS đọc chứng từ của ACCOUNTANT giữ nguyên. Các cột khóa gửi lại, thao tác nội bộ và lý do hoàn trên bảng thanh toán không được cấp đọc trực tiếp. Hàm phát hành hóa đơn thuộc schema riêng và được gọi từ giao dịch hoàn thành đã kiểm quyền.
 

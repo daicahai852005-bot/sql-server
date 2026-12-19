@@ -51,7 +51,7 @@ try {
   assert.ok(orders.some((order) => order.id === id && order.table === table.code));
   const order = await staff("orders/" + id);
   assert.match(order.lines[0].note, /trình duyệt điện thoại/);
-  await page.getByRole("button", { name: "QR mô phỏng", exact: true }).tap();
+  await page.getByRole("button", { name: "QR", exact: true }).tap();
   await page.getByRole("button", { name: "Mô phỏng thất bại" }).tap();
   await expect(page.getByText(/Lần thử mô phỏng thất bại/)).toBeVisible();
   assert.equal((await staff("orders/" + id)).status, "PENDING");
@@ -59,7 +59,7 @@ try {
   await expect(page).toHaveURL(/\/order\?id=/);
   await expect(page.getByRole("heading", { name: "Tiến độ đơn hàng" })).toBeVisible();
   await expect(page.locator('[aria-current="step"]')).toHaveText("Đang pha chế");
-  await expect(page.getByRole("button", { name: "QR mô phỏng", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "QR", exact: true })).toHaveCount(0);
   assert.equal((await staff("orders/" + id)).status, "PREPARING");
   await page.getByRole("link", { name: "Chứng từ thanh toán" }).tap();
   await expect(page.getByRole("heading", { name: "Chứng từ thanh toán" })).toBeVisible();

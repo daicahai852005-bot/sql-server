@@ -36,7 +36,7 @@ Quick Tunnel cấp địa chỉ tạm thời và có thể đổi tên miền kh
 
 ## Nhận chuyển khoản qua payOS
 
-Tính năng mặc định dùng QR mô phỏng. Để bật nhận tiền thật, tạo kênh Website trên payOS và nhập ba khóa `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` vào `Web/.env.local` trên máy Windows. Áp dụng [install-payos.sql](Web/sqlserver/install-payos.sql) bằng lệnh sau từ thư mục dự án.
+Mặc định, nút QR chỉ dùng để thử nghiệm và không thu tiền thật. Để bật nhận tiền thật, tạo kênh Website trên payOS và nhập ba khóa `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` vào `Web/.env.local` trên máy Windows. Áp dụng [install-payos.sql](Web/sqlserver/install-payos.sql) bằng lệnh sau từ thư mục dự án.
 
 ```powershell
 sqlcmd -S "lpc:localhost" -d BienCaPhe -E -C -b -i .\Web\sqlserver\install-payos.sql
@@ -71,7 +71,7 @@ Khi thêm tài khoản, chọn vai trò theo công việc trong **Hệ thống �
 - Tạo các bảng nghiệp vụ trong SQL Server cùng tài khoản và phiên nhân viên cục bộ. Dữ liệu khởi tạo dùng seed của dự án. Mật khẩu nhân viên được băm và các mã phiên được kiểm tra quyền ở API.
 - Khách dùng giao diện web hiện có để xem thực đơn, tạo báo giá, đặt món và theo dõi đơn. SQL Server lưu đơn, dòng món, giá, định lượng và lượng giữ cho từng đơn qua một giao dịch.
 - WinForms quản lý bàn, mã QR, xử lý đơn, ghi nhận tiền mặt, hoàn tiền và hóa đơn nội bộ. Có thao tác lưu danh mục, đồ uống, kích cỡ, topping, định lượng, nhà cung cấp, nguyên liệu, kiểm kê, ghi sổ phiếu nhập, chi phí và phiếu chi. Thanh bên theo nhóm của giao diện quản lý cũ. Báo cáo **Doanh thu**, **Giá vốn** và **Lợi nhuận** có bộ lọc thời gian, phạm vi thực tế hoặc mô phỏng và xuất CSV. Màn **Tồn kho** đối chiếu số liệu tồn và giữ hàng.
-- Bản sao dùng giao dịch QR mô phỏng của web. Web quản trị viên cũ, tài khoản Supabase, ảnh tải lên Storage và dữ liệu thật trên cloud nằm ngoài cấu hình bản sao SQL Server. Dữ liệu mẫu và người dùng kiểm tra nằm trong database cục bộ.
+- Ở chế độ thử nghiệm, bản sao dùng giao dịch QR của web. Web quản trị viên cũ, tài khoản Supabase, ảnh tải lên Storage và dữ liệu thật trên cloud nằm ngoài cấu hình bản sao SQL Server. Dữ liệu mẫu và người dùng kiểm tra nằm trong database cục bộ.
 - Đơn hết thời hạn giữ được xử lý khi tải bảng đơn, đổi phiên, đặt món hoặc đọc trạng thái. WinForms chủ động làm mới tab đơn. Công việc hết hạn định kỳ khi hệ thống hoàn toàn vắng yêu cầu chưa được chuyển sang SQL Server Agent.
 
 ## Cài trên máy khác

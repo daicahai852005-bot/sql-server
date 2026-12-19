@@ -146,7 +146,7 @@ namespace HienCoffee.Staff
             foreach (var item in confirmed)
             {
                 string direction = item.Kind == "REFUND" ? "Hoàn tiền" : "Đã thu";
-                string method = item.Method == "CASH" ? "Tiền mặt" : "QR mô phỏng";
+                string method = item.Method == "CASH" ? "Tiền mặt" : "QR";
                 string voucher = string.IsNullOrEmpty(item.Voucher) ? "" : "  ·  " + item.Voucher;
                 AddLine(payment, direction + "  ·  " + method + "  ·  " + SqlDisplay.Amount(item.Amount) + voucher);
             }

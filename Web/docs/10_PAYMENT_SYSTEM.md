@@ -6,12 +6,12 @@ Hóa đơn nội bộ tạo khi COMPLETED, chốt mã/giá/qty/total; hiển th�
 
 ## Luồng Phase 8
 
-- Trên trang theo dõi, **QR mô phỏng** hiện mã QR chỉ chứa văn bản demo, kèm hai nút để thử kết quả thành công và thất bại. Một lần thử đã xử lý trả kết quả cũ khi gửi lại cùng khóa. Sau lần thất bại đã xác nhận, lần thử mới dùng khóa khác. Kết quả được lưu ngay trong một giao dịch, nên luồng này không giữ bản ghi chờ giữa hai yêu cầu. Trạng thái `PENDING` vẫn được hiển thị cho giao dịch cũ đang chờ đối soát.
+- Trên trang theo dõi, **QR** hiện mã QR chỉ chứa văn bản demo, kèm hai nút để thử kết quả thành công và thất bại. Một lần thử đã xử lý trả kết quả cũ khi gửi lại cùng khóa. Sau lần thất bại đã xác nhận, lần thử mới dùng khóa khác. Kết quả được lưu ngay trong một giao dịch, nên luồng này không giữ bản ghi chờ giữa hai yêu cầu. Trạng thái `PENDING` vẫn được hiển thị cho giao dịch cũ đang chờ đối soát.
 - Khách chọn **Trả tiền mặt** để báo cho thu ngân. Lựa chọn không thu tiền và đồng hồ giữ tồn tiếp tục chạy. ADMIN, MANAGER hoặc CASHIER xác nhận sau khi nhận đủ tiền. Tiến độ đơn và trạng thái tiền được theo dõi riêng. Khi gặp lỗi mạng, chức năng thử lại gửi đúng nội dung và khóa của yêu cầu đang chờ kết quả.
 - Đơn chưa pha chế có một khoản thu đủ tổng, chưa xuất nguyên liệu, có thể hoàn một phần. ADMIN, MANAGER hoặc CASHIER phải xác nhận khoản hoàn và nhập lý do. Nếu là tiền mặt, nhân viên xác nhận sau khi đã trả tiền cho khách. Mỗi khoản hoàn gắn với khoản thu gốc. Hoàn hết số dư đi kèm hủy đơn do ADMIN hoặc MANAGER phê duyệt. Số dư thay đổi yêu cầu xem lại trước khi xác nhận. Trường hợp lịch sử có nhiều khoản thu, đang đối soát hoặc đã xuất kho vẫn giữ dữ liệu và cần quy trình đối soát phù hợp.
 - **Xác nhận thanh toán** và **Xác nhận hoàn tiền** hiển thị giao dịch, phương thức và mã phiếu. **Hóa đơn nội bộ** có mã riêng và chỉ đọc khi đã phát hành cho đơn hoàn thành hợp lệ. Dòng món, phụ thu, số lượng và tổng dùng snapshot đã lưu.
 
-Interface `PaymentProvider` tại `src/lib/ordering/payment-server.ts` tách yêu cầu của khách khỏi thao tác ghi tiền. Phase 10.1 có thể thêm nhà cung cấp payOS tại đây. Cổng thật phải đối chiếu đơn, số tiền và chữ ký ở callback máy chủ, xử lý khóa lặp với cùng khóa hàng đơn và đối soát giao dịch với phiếu. Phương thức `DEMO_TRANSFER` cũ vẫn đọc được. Giao diện Phase 8 cung cấp QR mô phỏng và tiền mặt.
+Interface `PaymentProvider` tại `src/lib/ordering/payment-server.ts` tách yêu cầu của khách khỏi thao tác ghi tiền. Phase 10.1 có thể thêm nhà cung cấp payOS tại đây. Cổng thật phải đối chiếu đơn, số tiền và chữ ký ở callback máy chủ, xử lý khóa lặp với cùng khóa hàng đơn và đối soát giao dịch với phiếu. Phương thức `DEMO_TRANSFER` cũ vẫn đọc được. Giao diện Phase 8 cung cấp QR trong chế độ thử và tiền mặt.
 
 ## Đối soát Phase 10
 

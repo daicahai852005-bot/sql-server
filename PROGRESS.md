@@ -76,7 +76,7 @@
 
 - 03/12/2026. Sửa vùng chữ bị cắt trên thẻ Nguyên liệu, Tồn kho, bộ lọc Chi phí và trạng thái trống của bảng đơn. Cột tên nguyên liệu và chứng từ được tính chiều rộng theo mã đang hiển thị.
 - Thanh điều hướng WinForms bỏ Bán tại quầy và Danh sách nhân viên. Bảng đơn còn ba cột chiếm hết vùng nội dung, theo thứ tự Chờ tiếp nhận màu đỏ, Đang pha chế màu vàng và Đã phục vụ màu xanh. Các đơn cũ ở trạng thái Đã tiếp nhận hoặc Chờ phục vụ được đưa vào cột phù hợp để tiếp tục xử lý. Lịch sử vẫn gồm đơn hoàn thành và đơn hủy.
-- Từ Giỏ hàng, nút Xác nhận đơn hàng kiểm tra giá và tồn kho qua máy chủ rồi mở trang Thanh toán. Khách xác nhận lại khi báo giá thay đổi. Trang Theo dõi đơn có tiến độ và liên kết xem chứng từ. Sau khi xác nhận tiền mặt hoặc QR mô phỏng thành công, SQL Server ghi phiếu thu, xuất nguyên liệu và chuyển thẳng đơn sang Đang pha chế trong cùng giao dịch. Doanh thu và hóa đơn được ghi khi hoàn thành đơn.
+- Từ Giỏ hàng, nút Xác nhận đơn hàng kiểm tra giá và tồn kho qua máy chủ rồi mở trang Thanh toán. Khách xác nhận lại khi báo giá thay đổi. Trang Theo dõi đơn có tiến độ và liên kết xem chứng từ. Sau khi xác nhận tiền mặt hoặc QR trong chế độ thử thành công, SQL Server ghi phiếu thu, xuất nguyên liệu và chuyển thẳng đơn sang Đang pha chế trong cùng giao dịch. Doanh thu và hóa đơn được ghi khi hoàn thành đơn.
 - Đã xóa 30 tài khoản đăng nhập khác trên database đang dùng, thu hồi 28 phiên và xóa 20 hồ sơ không có tham chiếu. Giữ 10 hồ sơ đã gắn với lịch sử ở trạng thái khóa. Xác nhận chỉ còn một tài khoản đăng nhập đang hoạt động, với vai trò ADMIN. Sau khi dọn vẫn có đủ 5 đơn và 3 hóa đơn hiện có.
 - Build Debug WinForms, ESLint, TypeScript và production build Next.js thành công. Đã mở 22 mục WinForms và đo chiều cao các khung, chữ ở Nguyên liệu, Tồn kho và Chi phí. Đã thử trên database SQL Server tách biệt bằng kịch bản API tiền mặt và Chrome mô phỏng iPhone 13. Xác minh gửi lại chỉ có một khoản thu, thanh toán thất bại không chuyển trạng thái, thanh toán thành công chuyển thẳng sang pha chế, xuất kho đúng một lần, và hóa đơn chỉ xuất hiện khi hoàn thành.
 
@@ -95,7 +95,7 @@
 ## QR gọi món qua HTTPS ngoài mạng LAN
 
 - 04/12/2026. Dùng giao diện Next.js của bản sao SQL Server trên tunnel HTTPS. Địa chỉ Vercel dự kiến ghi trong tài liệu dự án cũ trả 404 ở `/menu`. WinForms gọi cổng 3100 cục bộ. Gateway chỉ chuyển tiếp tài nguyên và các API dành cho khách.
-- Build production Next.js và kiểm tra gateway thành công. Trên database thử tách biệt, kiểm tra qua URL HTTPS với Chrome mô phỏng iPhone 13. Giỏ hàng mở thẳng Thanh toán, QR mô phỏng thất bại giữ nguyên đơn, thành công mở trang Theo dõi và chuyển sang Đang pha chế. Kịch bản API qua HTTPS đã kiểm tra tiền mặt, chặn ghi lặp, xuất kho và hóa đơn khi hoàn thành.
+- Build production Next.js và kiểm tra gateway thành công. Trên database thử tách biệt, kiểm tra qua URL HTTPS với Chrome mô phỏng iPhone 13. Giỏ hàng mở thẳng Thanh toán, QR trong chế độ thử thất bại giữ nguyên đơn, thành công mở trang Theo dõi và chuyển sang Đang pha chế. Kịch bản API qua HTTPS đã kiểm tra tiền mặt, chặn ghi lặp, xuất kho và hóa đơn khi hoàn thành.
 - Web hiện tại đã được khởi động ở chế độ production và nối với `HienCoffeeSqlServer`. Đã mở phiên QR cho bàn thử `QRTEST-94617D` và xác nhận đường dẫn HTTPS mở đúng bàn. Bước xác minh trên dữ liệu hiện tại chỉ đọc phiên, không phát sinh đơn thử. Quick Tunnel đang dùng địa chỉ tạm, có hướng dẫn cấu hình hostname cố định trong README.
 
 ## Dọn các lượt kiểm thử khỏi dữ liệu vận hành
@@ -114,7 +114,7 @@
 
 - 04/12/2026. Rà bản Git d272aa0. Build Debug WinForms, ESLint, TypeScript, production build Next.js và kiểm tra gateway đều đạt. SQL Server cài được trên database mới. Bốn bộ verify-lan, verify-management, verify-accounts và verify-mobile đạt trên database kiểm thử, với hai script dùng cổng cố định được đổi cổng trong bản tạm. Bộ PostgreSQL giữ lại đạt 24 kiểm tra nền và 43 ca kiểm thử.
 - Đã duyệt 22 mục WinForms ở 1440 × 900 và 860 × 510. Ở 860 × 510, bảng Quản lý bàn, Nguyên liệu, Biến động kho, Tồn kho và một số bảng chứng từ cần cuộn ngang. Mục Cài đặt hiện là màn giữ chỗ. Các trang khách được đo trên Chrome ở 320 × 568, 390 × 844 và 1440 × 900, không phát hiện tràn ngang hoặc ảnh lỗi trong các màn đã mở. Quy trình mua hàng được chạy thêm trong Chrome giả lập iPhone 13. Chưa kiểm lại trên thiết bị vật lý hoặc các mức DPI Windows khác.
-- Lỗi chức năng đã xác nhận. Một đơn Đang pha chế cũ biến mất khỏi API danh sách và bảng xử lý khi có hơn 100 đơn mới hơn. Tài khoản MANAGER ghi được nguyên liệu và chi phí qua API dù WinForms và đặc tả giới hạn quyền. Đổi đá cơ sở từ 150 g sang 300 g nhưng đơn chọn Đá thường vẫn dùng 150 g. Phiếu nhập 3 g với đơn giá 1,5 ₫/g ghi tổng 5 ₫ nhưng lưu giá bình quân 1,5 ₫/g thay vì 1,66666667 ₫/g. Đơn tổng 0 ₫ tạo được, nhưng xác nhận QR mô phỏng lỗi 503 và đơn vẫn chờ.
+- Lỗi chức năng đã xác nhận. Một đơn Đang pha chế cũ biến mất khỏi API danh sách và bảng xử lý khi có hơn 100 đơn mới hơn. Tài khoản MANAGER ghi được nguyên liệu và chi phí qua API dù WinForms và đặc tả giới hạn quyền. Đổi đá cơ sở từ 150 g sang 300 g nhưng đơn chọn Đá thường vẫn dùng 150 g. Phiếu nhập 3 g với đơn giá 1,5 ₫/g ghi tổng 5 ₫ nhưng lưu giá bình quân 1,5 ₫/g thay vì 1,66666667 ₫/g. Đơn tổng 0 ₫ tạo được, nhưng xác nhận QR trong chế độ thử lỗi 503 và đơn vẫn chờ.
 - Địa chỉ khách công khai trả 200 khi mở thực đơn và 404 khi mở /admin. Lượt rà này chỉ ghi kết quả, các lỗi tái hiện được trên dữ liệu kiểm thử và chưa chỉnh mã.
 
 ## Sửa các lỗi xác nhận trong lượt rà soát
@@ -127,7 +127,7 @@
 
 ## Tên hiển thị Hển Cà Phê
 
-- 04/12/2026. Đổi thương hiệu hiển thị trong WinForms và web, gồm đăng nhập, tên cửa sổ, trang khách, tiêu đề trình duyệt, thẻ QR, tên tệp tải xuống và nội dung QR mô phỏng.
+- 04/12/2026. Đổi thương hiệu hiển thị trong WinForms và web, gồm đăng nhập, tên cửa sổ, trang khách, tiêu đề trình duyệt, thẻ QR, tên tệp tải xuống và nội dung QR trong chế độ thử.
 - Build Debug WinForms, production build Next.js kèm kiểm tra TypeScript, ESLint và kiểm tra gateway đạt. Xác nhận tên mới ở màn đăng nhập, cửa sổ quản lý, thẻ QR WinForms và năm trang khách ở kích thước iPhone 13. Playwright Phase 4.1 và Phase 5 đạt 12/12.
 - Địa chỉ QR công khai hiện trả HTTP 200 với tiêu đề của bản đang chạy trước lần đổi tên. Lượt này cập nhật mã nguồn và bản build WinForms.
 
@@ -160,7 +160,7 @@
 - 04/12/2026. Thêm kênh checkout payOS và webhook vào Web. SQL Server đối chiếu mã liên kết, tổng tiền và trạng thái với API payOS trước khi ghi phiếu thu. Khóa giao dịch ngăn mở thêm khoản thu cho cùng đơn. Khoản trả thiếu cần đối soát và giao dịch tới sau khi hủy không tự xuất kho.
 - Áp dụng migration bảng liên kết payOS trên database Windows. Vercel trả 400 cho webhook thiếu chữ ký, còn payOS xác nhận webhook production đã đăng ký thành công. Bật tạo liên kết thanh toán sau khi người dùng đồng ý nhận tiền thật.
 - Next.js build, TypeScript, ESLint và test gateway đạt. Test tích hợp trên database SQL Server tạm với payOS giả lập xác nhận tạo và mở lại cùng link, chặn tiền mặt, chữ ký sai, trả thiếu, webhook lặp, một phiếu thu, xuất kho và chuyển Đang pha chế. Doanh thu vẫn bằng 0 khi chưa hoàn thành đơn.
-- Kiểm tra giao diện production ở kích thước điện thoại với đơn trong trình duyệt xác nhận có payOS và tiền mặt, QR mô phỏng đã ẩn. Lượt cấu hình không tạo link hoặc thu tiền thật. SQL Server vận hành có 0 liên kết và 0 khoản thu payOS sau kiểm tra.
+- Kiểm tra giao diện production ở kích thước điện thoại với đơn trong trình duyệt xác nhận có payOS và tiền mặt, QR trong chế độ thử đã ẩn. Lượt cấu hình không tạo link hoặc thu tiền thật. SQL Server vận hành có 0 liên kết và 0 khoản thu payOS sau kiểm tra.
 
 ## Quay về trang theo dõi từ payOS
 
@@ -236,3 +236,10 @@
 - Liên kết payOS mới dùng nội dung BIEN kèm mã số giao dịch. Giữ nguyên liên kết cũ. Trang /payment nội bộ và công khai có tiêu đề Biển Cà Phê. Tên kênh trên trang do payOS lưu trữ cần chủ kênh kiểm tra trong my.payos.vn, chưa xác minh được tại đó.
 - Biên dịch Debug và Release thành công. Trong thử nghiệm WinForms tách biệt, PREPARING và READY chuyển thành công đóng chi tiết, hủy và lỗi giữ chi tiết, bắt đầu pha chế vẫn tải lại, 28 đơn có lọc chuyển đến đúng thẻ ở trang 2. Kiểm thử payOS giả lập xác nhận nội dung, số tiền, URL quay lại và dùng lại liên kết. Không thu tiền thật khi thử.
 - Next.js build --webpack, TypeScript, ESLint và 9 kiểm thử cổng công khai cùng trợ lý đạt. Áp dụng bản dựng trên máy chủ nội bộ khi không có đơn chờ thanh toán còn hạn, giữ bản cũ. Sau cập nhật, /api/menu và /payment đều trả 200 nội bộ và qua Vercel.
+
+
+## 19/12/2026 – Nhãn phương thức QR
+
+- Rút gọn nhãn thành QR trong chi tiết thu và hoàn tiền, các đơn mẫu và web. Cập nhật các bộ chọn kiểm thử và tài liệu. Mã phương thức, phân loại tiền thật và tiền thử, cảnh báo QR không thanh toán được và dữ liệu SQL giữ nguyên.
+- Build WinForms Release và Debug đạt. Debug dùng thư mục riêng vì ứng dụng đang mở. Kiểm tra trên bản dựng xác nhận cả hai đơn QR mẫu vẫn thuộc chế độ thử, đơn thu tiền mặt không bị đánh dấu thử.
+- Next.js build, TypeScript, ESLint, 9 kiểm thử cổng công khai và trợ lý đạt. Không chạy lại toàn bộ Playwright. Sau khi thay bản dựng web, API thực đơn nội bộ và trang thanh toán qua Vercel trả HTTP 200.

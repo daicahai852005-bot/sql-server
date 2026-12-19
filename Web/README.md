@@ -17,7 +17,7 @@ POS tích hợp gọi món QR tại bàn và quản lý hóa đơn, nguyên li�
 
 Chạy `npm run build` trước Playwright. `npm run test:e2e` chạy trên bản production cục bộ với Supabase Auth và các điểm kết nối HTTP giả lập. Các truy vấn menu và bàn trong bộ này chạy SQL trên PGlite đã áp dụng migration. `npm run test:db` kiểm tra ràng buộc và quyền PostgreSQL, `npm run test:auth` chạy riêng hồi quy xác thực, và `npm run test:ui` chạy riêng bộ giao diện Phase 4. Dùng `npx playwright install chromium` để cài trình duyệt hoặc đặt `PLAYWRIGHT_CHANNEL=chrome` để dùng Chrome đã cài.
 
-Dashboard hiển thị số đơn, đơn gần đây và trạng thái vận hành trong phạm vi quyền. Phase 6 có giỏ hàng và theo dõi đơn QR. Phase 7 kết nối đơn khách với bảng đơn nhân viên. Phase 8 bổ sung QR mô phỏng, xác nhận tiền mặt, hoàn tiền trước pha chế và đọc hóa đơn nội bộ của đơn đủ điều kiện.
+Dashboard hiển thị số đơn, đơn gần đây và trạng thái vận hành trong phạm vi quyền. Phase 6 có giỏ hàng và theo dõi đơn QR. Phase 7 kết nối đơn khách với bảng đơn nhân viên. Phase 8 bổ sung QR trong chế độ thử, xác nhận tiền mặt, hoàn tiền trước pha chế và đọc hóa đơn nội bộ của đơn đủ điều kiện.
 ## Git
 Nếu ZIP không chứa .git, chạy git init, git add ., git commit -m "chore: initialize coffee management system". Tạo repository riêng trên GitHub nếu cần cộng tác. Không commit node_modules, .next, .env.local.
 ## Xác thực nhân viên
@@ -42,4 +42,4 @@ Sau khi quét QR hợp lệ, khách thêm món vào giỏ, kiểm tra giá và t
 
 ## Thanh toán và hóa đơn nội bộ
 
-Khách dùng trang theo dõi đơn để thử QR mô phỏng hoặc báo trả tiền mặt. Thu ngân xác nhận sau khi nhận tiền. Chứng từ thanh toán hiển thị riêng với hóa đơn nội bộ. Xem [luồng Phase 8](docs/10_PAYMENT_SYSTEM.md#luồng-phase-8) và [hướng dẫn nghiệm thu](docs/15_DEPLOYMENT_GUIDE.md#phase-8--nghiệm-thu-thanh-toán-và-hóa-đơn-nội-bộ).
+Khách dùng trang theo dõi đơn để thử QR hoặc báo trả tiền mặt. Thu ngân xác nhận sau khi nhận tiền. Chứng từ thanh toán hiển thị riêng với hóa đơn nội bộ. Xem [luồng Phase 8](docs/10_PAYMENT_SYSTEM.md#luồng-phase-8) và [hướng dẫn nghiệm thu](docs/15_DEPLOYMENT_GUIDE.md#phase-8--nghiệm-thu-thanh-toán-và-hóa-đơn-nội-bộ).

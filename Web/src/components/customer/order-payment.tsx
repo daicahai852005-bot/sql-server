@@ -53,13 +53,13 @@ export function OrderPayment({ order, refresh, payOs }: { order: CustomerOrder; 
           onClick={() => online.submit({ action: "open" })} disabled={disabled}><QrCode aria-hidden="true" /> Thanh toán qua QR code</Button>}
         {!payOs && !order.payment.payOsPending && (
         <Button type="button" variant={showDemo ? "secondary" : "outline"} className="min-h-11" aria-expanded={showDemo}
-          onClick={() => setShowDemo(!showDemo)} disabled={disabled}><QrCode aria-hidden="true" /> QR mô phỏng</Button>)}
+          onClick={() => setShowDemo(!showDemo)} disabled={disabled}><QrCode aria-hidden="true" /> QR</Button>)}
         {!order.payment.payOsPending && <Button type="button" variant="outline" className="min-h-11" disabled={disabled || order.payment.cashRequested}
           onClick={() => mutation.submit({ method: "CASH" })}><Banknote aria-hidden="true" /> Chọn trả tiền mặt</Button>}
       </div>
       {order.payment.cashRequested && <p role="status" className="text-sm text-coffee">Bạn đã chọn tiền mặt. Vui lòng trả cho thu ngân trước khi hết hạn giữ món.</p>}
       {!payOs && !order.payment.payOsPending && showDemo && <div className="grid justify-items-center gap-3 rounded-lg border border-dashed border-terracotta/50 bg-accent p-4 text-center">
-        <p className="font-semibold text-espresso">QR mô phỏng · Không thanh toán được</p>
+        <p className="font-semibold text-espresso">QR · Không thanh toán được</p>
         {qrImage && <Image alt="QR chứa thông báo mô phỏng" src={qrImage} width={132} height={132} unoptimized className="rounded-md" />}
         <p className="text-sm text-muted-foreground">Mã chỉ chứa văn bản demo. Chọn kết quả để thử quy trình.</p>
         <div className="flex flex-wrap justify-center gap-2">

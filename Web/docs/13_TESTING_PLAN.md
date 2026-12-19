@@ -37,7 +37,7 @@ Chạy `npm run test:db:concurrency` với `PHASE6_TEST_PG_BIN` trỏ tới thư
 - `npm run test:db` kiểm tra quyền, phiên QR, QR thất bại và gửi lại, tiền mặt, phiếu thu chi, hoàn một phần, hủy kèm hoàn và rollback khi không thể ghi audit. Kiểm tra hóa đơn nội bộ với đơn hoàn thành và xuất đủ theo snapshot trên DB cô lập.
 - `npm run test:db:concurrency` dùng hai kết nối PostgreSQL độc lập để kiểm tra gửi lặp và cả hai thứ tự tranh khóa giữa thanh toán và hết hạn. Áp dụng cách cấu hình `PHASE6_TEST_PG_BIN` ở trên.
 - Sau production build, chạy `npm run test:e2e -- phase6.spec.ts phase7.spec.ts phase8.spec.ts`. Kiểm tra khách và nhân viên cập nhật trạng thái, gửi lại sau khi mất phản hồi, quyền thu ngân và từ chối phiên khác. Auth và thông báo Realtime dùng fixture, nghiệp vụ chạy SQL trên PGlite.
-- Chạy bộ LAN qua IPv4 ngoài loopback với Chromium và WebKit để kiểm tra cookie, tương tác và QR mô phỏng. Nghiệm thu iPhone vật lý, tài khoản thật và Supabase Realtime Cloud theo hướng dẫn triển khai khi được phép.
+- Chạy bộ LAN qua IPv4 ngoài loopback với Chromium và WebKit để kiểm tra cookie, tương tác và QR trong chế độ thử. Nghiệm thu iPhone vật lý, tài khoản thật và Supabase Realtime Cloud theo hướng dẫn triển khai khi được phép.
 - Playwright chạy trên bản production với SQL thật trong PGlite, Auth/HTTP và WebSocket Realtime giả lập. Kiểm tra hai trình duyệt khách và nhân viên, lặp sự kiện, tải lại sau reconnect, thay JWT và đóng socket khi đăng xuất. Chụp bảng đơn desktop, chi tiết tablet và theo dõi mobile.
 - Chạy đủ bộ production để đối chiếu lại Auth. Chạy Chromium và WebKit trên IP LAN. Kiểm chứng Realtime trên Supabase thật chỉ làm sau khi có quyền triển khai Phase 7.
 

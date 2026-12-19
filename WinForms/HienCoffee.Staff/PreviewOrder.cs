@@ -7,6 +7,7 @@ namespace HienCoffee.Staff
 {
     internal sealed class PreviewOrder
     {
+        private const string SampleQr = "QR";
         public static readonly CultureInfo Vietnamese = CultureInfo.GetCultureInfo("vi-VN");
 
         public static IReadOnlyList<PreviewOrder> CreateSamples() => new[]
@@ -16,7 +17,7 @@ namespace HienCoffee.Staff
             new PreviewOrder("H-DEMO02", "B04", SampleTime(39), "Đã thanh toán", "Tiền mặt",
                 new[] { new PreviewOrderLine("Cà phê sữa", "Vừa · Đá mặc định", null, 2, 35000) },
                 new PreviewOrderEvent("Đã tiếp nhận", SampleTime(40), "Nhân viên mẫu")),
-            new PreviewOrder("H-DEMO03", "B02", SampleTime(32), "Đã thanh toán", "QR mô phỏng",
+            new PreviewOrder("H-DEMO03", "B02", SampleTime(32), "Đã thanh toán", SampleQr,
                 new[] { new PreviewOrderLine("Bạc xỉu", "Vừa · Ít đá", null, 1, 40000) },
                 new PreviewOrderEvent("Đã tiếp nhận", SampleTime(33), "Nhân viên mẫu"),
                 new PreviewOrderEvent("Đang pha chế", SampleTime(35), "Nhân viên mẫu")),
@@ -27,7 +28,7 @@ namespace HienCoffee.Staff
                 new PreviewOrderEvent("Chờ phục vụ", SampleTime(21), "Nhân viên mẫu"),
                 new PreviewOrderEvent("Đã phục vụ", SampleTime(22), "Nhân viên mẫu"),
                 new PreviewOrderEvent("Hoàn thành", SampleTime(23), "Nhân viên mẫu")),
-            new PreviewOrder("H-DEMO05", "B04", SampleTime(5), "Đã hoàn tiền", "QR mô phỏng",
+            new PreviewOrder("H-DEMO05", "B04", SampleTime(5), "Đã hoàn tiền", SampleQr,
                 new[] { new PreviewOrderLine("Trà đào cam sả", "Vừa · Ít đá", null, 1, 50000) },
                 new PreviewOrderEvent("Đã hủy", SampleTime(8), "Khách đổi ý"))
         };
@@ -59,7 +60,7 @@ namespace HienCoffee.Staff
         public int Collected { get; private set; }
         public int Refunded { get; private set; }
         public string PaymentMethod { get; private set; }
-        public bool Simulated => PaymentMethod == "QR mô phỏng";
+        public bool Simulated => PaymentMethod == SampleQr;
         public string Payment
         {
             get
