@@ -176,14 +176,26 @@ namespace HienCoffee.Staff
             }
         }
 
+        private static bool IsLowStock(string[] row) =>
+            row[8] == "Hoạt động" && DecimalValue(row[5]) <= DecimalValue(row[7]);
+
+        private static StaffRecord IngredientRecord(string[] row)
+        {
+            bool lowStock = IsLowStock(row);
+            return new StaffRecord(new[]
+            {
+                row[1] + (row[8] == "Ngừng" ? " · Ngừng dùng" : ""),
+                Quantity(row[3], row[2]), Quantity(row[4], row[2]),
+                Quantity(row[5], row[2]) + (lowStock ? "\nTồn thấp" : ""),
+                Quantity(row[7], row[2]), StockCost(row[6], row[2])
+            }, row) { HasWarning = lowStock };
+        }
+
         private void AddInventoryWorkspaces(TreeNode group)
         {
             var ingredients = AddRecordWorkspace(group, "Nguyên liệu", "inventory", "Tồn khả dụng là tồn thực tế trừ phần đang giữ cho đơn.",
                 "Chưa có nguyên liệu", 0, new[] { "Nguyên liệu", "Tồn thực tế", "Đang giữ", "Khả dụng", "Ngưỡng", "Giá bình quân" },
-                ProjectRows(row => new[] { row[1] + (row[8] == "Ngừng" ? " · Ngừng dùng" : ""),
-                    Quantity(row[3], row[2]), Quantity(row[4], row[2]), Quantity(row[5], row[2]) +
-                    (row[8] == "Hoạt động" && DecimalValue(row[5]) <= DecimalValue(row[7]) ? "\nTồn thấp" : ""), Quantity(row[7], row[2]),
-                    StockCost(row[6], row[2]) }),
+                data => data.Values.Select(IngredientRecord),
                 RowAction("Sửa", row => ManageRecord("inventory", row), row => CanEditStock),
                 RowAction("Kiểm kê", row => ManageRecord("stock-count", row), row => CanEditStock),
                 RowAction("Lịch sử", row => ShowIngredientMovements(row.Source[1] + " · " + row.Source[0])));
@@ -191,7 +203,7 @@ namespace HienCoffee.Staff
             AddMetricStrip(ingredients, data => new[]
             {
                 data.Values.Count(row => row[8] == "Hoạt động") + " đang dùng",
-                data.Values.Count(row => row[8] == "Hoạt động" && DecimalValue(row[5]) <= DecimalValue(row[7])) + " chạm ngưỡng cảnh báo"
+                data.Values.Count(IsLowStock) + " chạm ngưỡng cảnh báo"
             });
 
             var suppliers = AddRecordWorkspace(group, "Nhà cung cấp", "suppliers", "Danh bạ dùng khi lập phiếu nhập.",

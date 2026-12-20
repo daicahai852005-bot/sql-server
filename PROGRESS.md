@@ -249,3 +249,9 @@
 
 - Chi tiết đơn có một khoản thu payOS đã xác nhận còn dư hiển thị hướng dẫn đối soát thay cho các nút hoàn tiền mà API từ chối. Không thay đổi API, phân quyền, trạng thái đơn hay bút toán.
 - Biên dịch Release và Debug thành công. Debug được dựng riêng vì ứng dụng đang chạy. Kiểm thử WinForms với dữ liệu giả đạt 9 tình huống hiển thị theo phương thức, trạng thái và vai trò cùng 6 tình huống chuyển đơn, hủy xác nhận, lỗi và phân trang. Không thực hiện giao dịch tài chính hoặc hủy đơn thật.
+
+
+## 20/12/2026 – Cảnh báo tồn thấp trong bảng Nguyên liệu
+
+- Dòng nguyên liệu đang hoạt động có tồn khả dụng bằng hoặc thấp hơn ngưỡng dùng nền đỏ nhạt, chữ đỏ đậm và nền đỏ đậm hơn khi được chọn. Bộ đếm, nhãn Tồn thấp và màu dùng chung điều kiện. Khi bảng tải lại và tồn khả dụng trên ngưỡng, dòng trở về màu mặc định.
+- Build WinForms Debug (thư mục riêng do ứng dụng đang chạy) và Release đều đạt. Kiểm tra màu từng ô hiển thị bằng dữ liệu tạm ở dưới ngưỡng, bằng ngưỡng sau giữ hàng, trên ngưỡng, ngừng dùng, ngưỡng 0 và định lượng thập phân. Kiểm tra màu khi chọn, tải lại sau nhập hàng và dòng thường đều đạt. Không sửa dữ liệu SQL Server.

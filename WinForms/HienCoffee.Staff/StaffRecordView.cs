@@ -19,6 +19,7 @@ namespace HienCoffee.Staff
         public string[] Values { get; }
         public string[] Source { get; }
         public object Data { get; }
+        public bool HasWarning { get; set; }
     }
 
     internal sealed class StaffTableAction
@@ -359,6 +360,14 @@ namespace HienCoffee.Staff
                 var row = (DataGridViewRow)grid.RowTemplate.Clone();
                 row.CreateCells(grid, item.Values);
                 row.Tag = item;
+                if (item.HasWarning)
+                {
+                    var style = row.DefaultCellStyle;
+                    style.BackColor = Color.FromArgb(255, 232, 232);
+                    style.ForeColor = Color.FromArgb(161, 25, 32);
+                    style.SelectionBackColor = Color.FromArgb(255, 203, 203);
+                    style.SelectionForeColor = Color.FromArgb(128, 16, 24);
+                }
                 for (int column = 0; column < columns.Length; column++)
                     row.Cells[column].ToolTipText = item.Values[column];
                 for (int index = 0; index < actions.Length; index++)
