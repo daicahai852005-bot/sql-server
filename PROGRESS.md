@@ -267,3 +267,9 @@
 
 - WinForms hiển thị “Hệ thống” ở Biến động kho khi loại là OUT và API trả về “—” ở cột Người ghi. Giữ nguyên tên nhân viên, các loại biến động khác và dữ liệu gốc.
 - Build Debug và Release thành công trong thư mục tạm vì bản Debug đang chạy. Đạt 6/6 kiểm tra hàm hiển thị với OUT, IN và ADJUSTMENT, mỗi loại có tên và thiếu tên. Không thử trên phiên đang mở.
+
+## 21/12/2026 — Biến động kho và người ghi phiếu nhập
+
+- Bỏ cột nút ở riêng trang Biến động kho. Chuyển Chi tiết phiếu và Điều chỉnh liên kết sang liên kết trong ô Chứng từ và lý do, giữ điều kiện quyền kho. Ô xuất pha chế không gắn nút. Đo độ rộng theo mã chứng từ.
+- Giữ tên nhân viên nếu có. Dòng IN và OUT không có người ghi hiển thị “Hệ thống”, bao gồm phiếu nhập tạo sẵn PN-MAU-THUC-DON-10. Điều chỉnh thiếu tên hiển thị “Chưa rõ”. Không sửa dữ liệu gốc.
+- Build Debug và Release thành công trong thư mục tạm do bản Debug đang chạy. 19/19 kiểm tra cục bộ đạt với dữ liệu giả, gồm định dạng tên, tám cột dữ liệu, liên kết và sự kiện bấm, phân trang, đổi kích thước và nút ở bảng thường. Không gọi API hay ghi SQL Server. Chưa thử mở phiếu thật.

@@ -75,8 +75,11 @@ namespace HienCoffee.Staff
             return raw == "ADJUSTMENT" ? "Điều chỉnh" : raw;
         }
 
-        private static string MovementRecorder(string type, string recorder) =>
-            type == "OUT" && recorder == "—" ? "Hệ thống" : recorder;
+        private static string MovementRecorder(string type, string recorder)
+        {
+            if (!string.IsNullOrWhiteSpace(recorder) && recorder.Trim() != "—") return recorder;
+            return type == "IN" || type == "OUT" ? "Hệ thống" : "Chưa rõ";
+        }
 
         private static string ShowUnit(string unit) => unit == "piece" ? "cái" : unit;
 
@@ -226,8 +229,9 @@ namespace HienCoffee.Staff
                 "Chưa có biến động trên trang này", 30,
                 new[] { "Thời điểm", "Nguyên liệu", "Loại", "Số lượng", "Đơn giá chốt", "Giá trị", "Chứng từ và lý do", "Người ghi" },
                 ProjectRows(row => new[] { SqlDisplay.Date(row[6]), row[1], MovementType(row[2]), Quantity(row[3], row[7]),
-                    StockCost(row[4], null), SqlDisplay.Amount(row[5]), row[0] + (row[8] == "—" ? "" : "\n" + row[8]), MovementRecorder(row[2], row[9]) }),
-                RowAction("Chi tiết phiếu", row => ShowPurchase(row.Source[10]), row => row.Source[10] != "—"),
+                    StockCost(row[4], null), SqlDisplay.Amount(row[5]), row[0] + (row[8] == "—" ? "" : "\n" + row[8]), MovementRecorder(row[2], row[9]) }));
+            recordViews[movementsPage].UseCellLinks("Chứng từ và lý do",
+                RowAction("Chi tiết phiếu", row => ShowPurchase(row.Source[10]), row => row.Source[2] == "IN" && !string.IsNullOrWhiteSpace(row.Source[10]) && row.Source[10] != "—"),
                 RowAction("Điều chỉnh liên kết", row => CorrectMovement(row), row => CanEditStock && row.Source[2] == "ADJUSTMENT"));
             movementFilter = recordViews[movementsPage].AddChoice("Lọc nguyên liệu", "Tất cả", row => row.Source[1] + " · " + row.Source[12]);
         }

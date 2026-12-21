@@ -69,6 +69,8 @@ namespace HienCoffee.Staff
         private readonly FlowLayoutPanel footer;
         private readonly int pageSize;
         private readonly StaffTableAction[] actions;
+        private string linkHeader;
+        private StaffTableAction[] cellLinks;
         private readonly List<Predicate<StaffRecord>> predicates = new List<Predicate<StaffRecord>>();
         private readonly Dictionary<ComboBox, Func<StaffRecord, string>> options = new Dictionary<ComboBox, Func<StaffRecord, string>>();
         private StaffRecord[] records = new StaffRecord[0];
@@ -139,6 +141,12 @@ namespace HienCoffee.Staff
         {
             compact = true;
             FitCard();
+        }
+
+        public void UseCellLinks(string header, params StaffTableAction[] links)
+        {
+            linkHeader = header;
+            cellLinks = links;
         }
 
         public void UseStockLayout()
@@ -316,7 +324,7 @@ namespace HienCoffee.Staff
             {
                 var column = grid.Columns[index];
                 string header = columns[index];
-                if (header != "Nguyên liệu" && header != "Chứng từ" && header != "Liên kết nghiệp vụ") continue;
+                if (header != linkHeader && header != "Nguyên liệu" && header != "Chứng từ" && header != "Liên kết nghiệp vụ") continue;
                 var words = records.SelectMany(row => (row.Values[index] ?? "").Split(
                     new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries));
                 int textWidth = words.Append(header).Distinct().Max(word => TextRenderer.MeasureText(word, grid.Font).Width);
@@ -367,6 +375,7 @@ namespace HienCoffee.Staff
             int last = pageSize > 0 ? Math.Max(1, (results.Length + pageSize - 1) / pageSize) : 1;
             page = Math.Min(Math.Max(page, 1), last);
             var visible = pageSize <= 0 ? results : results.Skip((page - 1) * pageSize).Take(pageSize).ToArray();
+            int linkIndex = linkHeader == null ? -1 : Array.IndexOf(columns, linkHeader);
             var rows = new DataGridViewRow[visible.Length];
             for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++)
             {
@@ -384,6 +393,20 @@ namespace HienCoffee.Staff
                 }
                 for (int column = 0; column < columns.Length; column++)
                     row.Cells[column].ToolTipText = item.Values[column];
+                if (linkIndex >= 0)
+                {
+                    var link = cellLinks.FirstOrDefault(action => action.Visible(item));
+                    if (link != null)
+                    {
+                        row.Cells[linkIndex] = new DataGridViewLinkCell
+                        {
+                            Value = item.Values[linkIndex], Tag = link,
+                            ToolTipText = link.Caption(item) + Environment.NewLine + item.Values[linkIndex],
+                            LinkColor = StaffStyle.Accent, ActiveLinkColor = StaffStyle.Espresso,
+                            TrackVisitedState = false
+                        };
+                    }
+                }
                 for (int index = 0; index < actions.Length; index++)
                 {
                     if (actions[index].Visible(item))
@@ -435,8 +458,14 @@ namespace HienCoffee.Staff
 
         private void OpenAction(object sender, DataGridViewCellEventArgs args)
         {
+            if (args.RowIndex < 0 || args.ColumnIndex < 0 || !(grid.Rows[args.RowIndex].Tag is StaffRecord row)) return;
             int index = args.ColumnIndex - columns.Length;
-            if (args.RowIndex < 0 || index < 0 || !(grid.Rows[args.RowIndex].Tag is StaffRecord row)) return;
+            if (index < 0)
+            {
+                if (grid.Rows[args.RowIndex].Cells[args.ColumnIndex].Tag is StaffTableAction link && link.Visible(row))
+                    link.Invoke(row);
+                return;
+            }
             if (compactActions != null && args.ColumnIndex == compactActions.Index)
             {
                 var available = actions.Where(action => action.Visible(row)).ToArray();
