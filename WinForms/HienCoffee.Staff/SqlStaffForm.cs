@@ -177,7 +177,12 @@ namespace HienCoffee.Staff
 
         private void BuildLayout()
         {
-            var shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
+            // Keep the workspace at a usable size while Windows minimizes the form.
+            var shell = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1,
+                MinimumSize = MinimumSize - (Size - ClientSize)
+            };
             shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 220F));
             shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));

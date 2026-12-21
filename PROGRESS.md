@@ -255,3 +255,10 @@
 
 - Dòng nguyên liệu đang hoạt động có tồn khả dụng bằng hoặc thấp hơn ngưỡng dùng nền đỏ nhạt, chữ đỏ đậm và nền đỏ đậm hơn khi được chọn. Bộ đếm, nhãn Tồn thấp và màu dùng chung điều kiện. Khi bảng tải lại và tồn khả dụng trên ngưỡng, dòng trở về màu mặc định.
 - Build WinForms Debug (thư mục riêng do ứng dụng đang chạy) và Release đều đạt. Kiểm tra màu từng ô hiển thị bằng dữ liệu tạm ở dưới ngưỡng, bằng ngưỡng sau giữ hàng, trên ngưỡng, ngừng dùng, ngưỡng 0 và định lượng thập phân. Kiểm tra màu khi chọn, tải lại sau nhập hàng và dòng thường đều đạt. Không sửa dữ liệu SQL Server.
+
+
+## 21/12/2026 – Bảng bị trắng sau khi đổi trang hoặc khôi phục cửa sổ
+
+- Tái hiện trên WinForms với 21 dòng nguyên liệu. Sau khi khôi phục, bảng còn dữ liệu nhưng chiều cao chỉ còn 1 pixel. Tách việc sắp xếp cột khỏi lúc co giãn và yêu cầu vẽ lại khi bảng hiện ra. Dùng DockStyle.Fill cùng chiều cao tối đa theo nội dung, giữ kích thước tối thiểu của khung quản lý khi thu nhỏ.
+- Build Debug và Release đạt. Kiểm thử tạm dùng vòng lặp Application.Run, dữ liệu giả qua HTTP cục bộ và đếm sự kiện CellPainting của tiêu đề lẫn ô dữ liệu. Đạt 28/28 lượt, gồm thu nhỏ và khôi phục Nguyên liệu, Tồn kho, Nhà cung cấp, Danh mục rồi đổi kích thước và quay lại Nguyên liệu 12 lần xen kẽ các trang khác. Không gửi lệnh ghi.
+- Một lượt thử cũ dùng Application.DoEvents và ép kích thước khung về 0 bị hết thời gian. Kết quả 28 lượt trên dùng cửa sổ WinForms thu nhỏ và mở lại theo cách thông thường. Không thử với phiên đăng nhập thật.

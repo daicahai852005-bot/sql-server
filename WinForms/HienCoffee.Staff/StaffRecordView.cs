@@ -64,6 +64,7 @@ namespace HienCoffee.Staff
         private readonly ContextMenuStrip actionMenu = new ContextMenuStrip();
         private DataGridViewButtonColumn compactActions;
         private bool layingOutColumns;
+        private bool layoutQueued;
         private readonly StaffCard card;
         private readonly FlowLayoutPanel footer;
         private readonly int pageSize;
@@ -119,7 +120,8 @@ namespace HienCoffee.Staff
             grid.ColumnHeadersHeight = 39;
             grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
             grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            grid.ClientSizeChanged += (sender, args) => LayoutColumns();
+            grid.ClientSizeChanged += QueueGridLayout;
+            grid.VisibleChanged += QueueGridLayout;
             Disposed += (sender, args) => actionMenu.Dispose();
             grid.ColumnHeadersDefaultCellStyle.BackColor = Color.White;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = StaffStyle.Espresso;
@@ -128,7 +130,6 @@ namespace HienCoffee.Staff
             grid.CellContentClick += OpenAction;
             grid.CellPainting += PaintStatus;
             grid.CellPainting += PaintAction;
-            SizeChanged += (sender, args) => FitCard();
             previous.Click += (sender, args) => { page--; Render(); };
             next.Click += (sender, args) => { page++; Render(); };
             filters.SizeChanged += (sender, args) => FitSearch();
@@ -137,7 +138,6 @@ namespace HienCoffee.Staff
         public void FitContent()
         {
             compact = true;
-            card.Dock = DockStyle.Top;
             FitCard();
         }
 
@@ -265,6 +265,20 @@ namespace HienCoffee.Staff
                 compactActions.DisplayIndex = 0;
                 compactActions.Frozen = true;
             }
+        }
+
+        private void QueueGridLayout(object sender, EventArgs e)
+        {
+            // Changing columns during a parent resize can re-enter the grid's scrollbar layout.
+            if (layoutQueued || !IsHandleCreated || IsDisposed || !grid.Visible) return;
+            layoutQueued = true;
+            BeginInvoke((Action)(() =>
+            {
+                layoutQueued = false;
+                if (IsDisposed || !grid.Visible || grid.Height <= 1 || grid.Width <= 1) return;
+                LayoutColumns();
+                grid.Invalidate();
+            }));
         }
 
         private void LayoutColumns()
@@ -414,7 +428,9 @@ namespace HienCoffee.Staff
             if (!compact || card == null) return;
             int footerHeight = (int)(layout.RowStyles[2].Height + layout.RowStyles[3].Height);
             int contentHeight = bodyHeight + (int)layout.RowStyles[0].Height + footerHeight + card.Padding.Vertical;
-            card.Height = Math.Max(0, Math.Min(ClientSize.Height, contentHeight));
+            // Let DockStyle.Fill resize the whole control tree in one layout pass.
+            // Setting Height during a grid resize can leave its children at the minimized size.
+            card.MaximumSize = new Size(0, contentHeight);
         }
 
         private void OpenAction(object sender, DataGridViewCellEventArgs args)
