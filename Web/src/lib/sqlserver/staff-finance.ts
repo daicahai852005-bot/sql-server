@@ -27,7 +27,7 @@ const ledger = `
     LEFT JOIN dbo.invoices f ON f.order_id=o.id
     LEFT JOIN dbo.expenses e ON e.id=a.expense_id
     LEFT JOIN dbo.cash_vouchers ref ON ref.payment_id=d.payment_id
-    WHERE a.kind IN (N'REVENUE',N'REVENUE_ADJUSTMENT',N'COGS',N'WASTE',N'OPERATING_EXPENSE')
+    WHERE a.kind IN (N'REVENUE',N'REVENUE_ADJUSTMENT',N'COGS',N'WASTE',N'WASTE_REVERSAL',N'OPERATING_EXPENSE')
       AND ${notArchived("orders", "o.id")} AND ${notArchived("expenses", "a.expense_id")}
     UNION ALL
     SELECT CASE WHEN v.category IN (N'CUSTOMER_COLLECTION',N'CUSTOMER_REFUND',N'SUPPLIER_PAYMENT',N'OPERATING_PAYMENT') THEN v.category
@@ -50,7 +50,7 @@ const ledger = `
 function summary(entries: Entry[]): AccountingSummary {
   const sum = (kind: Entry["kind"], direction?: string) => entries.reduce((total, row) =>
     total + (row.kind === kind && (!direction || row.direction === direction) ? BigInt(row.amount) : BigInt(0)), BigInt(0));
-  const revenue = sum("REVENUE"), adjustments = sum("REVENUE_ADJUSTMENT"), cogs = sum("COGS"), waste = sum("WASTE");
+  const revenue = sum("REVENUE"), adjustments = sum("REVENUE_ADJUSTMENT"), cogs = sum("COGS"), waste = sum("WASTE") + sum("WASTE_REVERSAL");
   const expenses = sum("OPERATING_EXPENSE"), netRevenue = revenue - adjustments, grossProfit = netRevenue - cogs;
   const collected = sum("CUSTOMER_COLLECTION"), refunded = sum("CUSTOMER_REFUND"), netCollections = collected - refunded;
   const supplierPayments = sum("SUPPLIER_PAYMENT"), operatingPayments = sum("OPERATING_PAYMENT");
@@ -80,7 +80,7 @@ export async function staffFinance(section: string, query: URLSearchParams, role
       case "cash-receipts": return row.direction === "IN";
       case "cash-payments": return row.direction === "OUT";
       case "revenue": return row.kind === "REVENUE" || row.kind === "REVENUE_ADJUSTMENT";
-      case "cost-of-goods": return row.kind === "COGS" || row.kind === "WASTE";
+      case "cost-of-goods": return row.kind === "COGS" || row.kind === "WASTE" || row.kind === "WASTE_REVERSAL";
       case "profit": return row.kind !== "INVOICE";
     }
   });

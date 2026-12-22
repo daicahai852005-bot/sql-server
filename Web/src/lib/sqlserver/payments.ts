@@ -106,6 +106,36 @@ export async function staffSqlCash(staff: StaffIdentity, id: string, key: string
   });
 }
 
+// The caller holds the order lock in the same transaction as the refund.
+// Reverse the original quantities and costs even if the recipe or purchase price changed.
+const restorePreparationStock = `
+  DECLARE @now datetimeoffset(6)=SYSDATETIMEOFFSET();
+  DECLARE @issued TABLE (
+    ingredient_id uniqueidentifier PRIMARY KEY, qty decimal(18,6) NOT NULL, cost decimal(24,8) NOT NULL
+  );
+  INSERT @issued SELECT ingredient_id,-qty_signed,unit_cost_snapshot
+    FROM dbo.stock_movements WHERE order_id=@id AND type=N'OUT';
+  IF NOT EXISTS (SELECT 1 FROM @issued)
+    OR EXISTS (SELECT 1 FROM dbo.stock_movements WHERE order_id=@id AND type=N'RETURN')
+    OR EXISTS (SELECT 1 FROM @issued m FULL JOIN
+      (SELECT ingredient_id,qty,status FROM dbo.reservations WHERE order_id=@id) r
+      ON r.ingredient_id=m.ingredient_id
+      WHERE m.ingredient_id IS NULL OR r.ingredient_id IS NULL OR r.status<>N'CONSUMED'
+        OR m.qty<=0 OR m.qty<>r.qty OR m.cost<0)
+    THROW 50003,'STOCK_RESERVATION_MISMATCH',1;
+
+  INSERT dbo.stock_movements(ingredient_id,type,qty_signed,unit_cost_snapshot,order_id,event_key,actor_id,posted_at,reason)
+    SELECT ingredient_id,N'RETURN',qty,cost,@id,
+      N'sql-return:'+CONVERT(varchar(36),@id)+N':'+CONVERT(varchar(36),ingredient_id),@actor,@now,N'Hoàn kho do hủy đơn'
+    FROM @issued;
+  UPDATE i SET avg_cost=CASE WHEN i.on_hand=0 OR i.avg_cost=m.cost THEN m.cost ELSE
+      CONVERT(decimal(24,8),CONVERT(decimal(30,8),i.on_hand*i.avg_cost+m.qty*m.cost)
+        /CONVERT(decimal(18,6),i.on_hand+m.qty)) END,
+    on_hand=i.on_hand+m.qty,updated_at=@now
+    FROM dbo.ingredients i JOIN @issued m ON i.id=m.ingredient_id;
+  UPDATE dbo.reservations SET status=N'RELEASED',updated_at=@now WHERE order_id=@id AND status=N'CONSUMED';
+`;
+
 export async function refundSqlOrder(staff: StaffIdentity, id: string, key: string, amount: string, reason: string, cancel: boolean) {
   if (!orderSupervisors.includes(staff.role)) throw new SqlRule("FORBIDDEN");
   return transaction(async (db) => {
@@ -141,15 +171,17 @@ export async function refundSqlOrder(staff: StaffIdentity, id: string, key: stri
         { id, refund, payment: entry.id, reason });
     }
     if (cancel) {
+      const restore = order.status === "PREPARING";
+      if (restore) await rows(db, restorePreparationStock, { id, actor: staff.id });
       await rows(db, `
         UPDATE i SET reserved=i.reserved-r.qty FROM dbo.ingredients i JOIN dbo.reservations r ON i.id=r.ingredient_id
           WHERE r.order_id=@id AND r.status='HELD';
         UPDATE dbo.reservations SET status='RELEASED' WHERE order_id=@id AND status='HELD';
         DECLARE @loss bigint=(SELECT SUM(value) FROM dbo.stock_movements WHERE order_id=@id AND type=N'OUT');
-        IF @loss>0 INSERT dbo.accounting_events(event_key,kind,amount,order_id) VALUES (N'sql-waste:'+@id,N'WASTE',@loss,@id);
+        IF @restore=0 AND @loss>0 INSERT dbo.accounting_events(event_key,kind,amount,order_id) VALUES (N'sql-waste:'+@id,N'WASTE',@loss,@id);
         UPDATE dbo.orders SET status=N'CANCELLED',updated_at=SYSDATETIMEOFFSET() WHERE id=@id;
         INSERT dbo.audit_logs(actor_id,action,entity,entity_id,metadata) VALUES (@actor,N'ORDER_TRANSITION',N'orders',@id,@meta);`,
-        { id, actor: staff.id, meta: JSON.stringify({ from: order.status, to: "CANCELLED", reason }) });
+        { id, actor: staff.id, restore, meta: JSON.stringify({ from: order.status, to: "CANCELLED", reason, stockReturned: restore }) });
     }
     return entry;
   });

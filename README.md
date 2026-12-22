@@ -98,3 +98,10 @@ Với máy còn dùng `HienCoffeeSqlServer`, sao lưu database và dừng ứng 
 Các script `node sqlserver/verify-lan.mjs`, `node sqlserver/verify-management.mjs` và `node sqlserver/verify-mobile.mjs` chạy trong thư mục `Web` sau khi web đã bật. Chúng tạo thêm chứng từ kiểm tra. Dùng cơ sở dữ liệu kiểm thử riêng và cấu hình HIEN_SQL_CONNECTION cho cả web lẫn script kiểm thử. Đặt `HIEN_TEST_LAN_URL` theo URL được in khi khởi động nếu máy có IP khác.
 
 Chạy `node sqlserver/verify-accounts.mjs` trong `Web` để kiểm tra luồng quản lý tài khoản với API cục bộ. Kịch bản tạo tài khoản xác minh riêng và dọn chúng sau khi chạy.
+
+## Khi hủy đơn và đối chiếu tồn kho
+
+- Đơn chờ tiếp nhận chỉ giữ nguyên liệu. Hủy đơn giải phóng lượng giữ.
+- Khi xác nhận thu tiền, hệ thống chuyển đơn sang Đang pha chế và xuất nguyên liệu. Hủy ở bước này được hiểu là chưa dùng nguyên liệu. Hệ thống tạo dòng Hoàn kho theo lượng và đơn giá gốc, tính lại giá bình quân và giữ dòng xuất để đối chiếu.
+- Với đơn đã phục vụ hoặc ở trạng thái cũ READY, hủy sau khi pha vẫn ghi hao tổn. Hoàn tiền sau khi đơn đã hoàn thành chỉ điều chỉnh tài chính. Giao dịch payOS vẫn cần đối soát ngoài ứng dụng.
+- Báo cáo Tồn kho tính xuất ròng bằng lượng xuất pha chế trừ lượng hoàn kho. Khi kiểm tra một đơn đã hủy, đối chiếu các dòng xuất và hoàn cùng mã đơn.

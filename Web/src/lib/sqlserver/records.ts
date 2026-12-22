@@ -88,7 +88,7 @@ const pages: Record<string, ReadPage> = {
   },
   "inventory-report-ui": {
     roles: inventoryReportReaders,
-    columns: ["Mã","Nguyên liệu","Đơn vị","Nhập","Xuất","Điều chỉnh","Tồn theo sổ","Tồn thực tế","Đang giữ","Theo đơn","Khả dụng","Giá trị tồn","Đối chiếu"],
+    columns: ["Mã","Nguyên liệu","Đơn vị","Nhập","Xuất ròng","Điều chỉnh","Tồn theo sổ","Tồn thực tế","Đang giữ","Theo đơn","Khả dụng","Giá trị tồn","Đối chiếu"],
     sql: `SELECT TOP(400) i.code,i.name,i.unit,CONVERT(varchar(26),m.received),CONVERT(varchar(26),m.issued),
       CONVERT(varchar(26),m.adjusted),CONVERT(varchar(26),m.ledger),CONVERT(varchar(26),i.on_hand),
       CONVERT(varchar(26),i.reserved),CONVERT(varchar(26),r.qty),CONVERT(varchar(26),i.on_hand-i.reserved),
@@ -96,7 +96,7 @@ const pages: Record<string, ReadPage> = {
       CASE WHEN i.on_hand=m.ledger AND i.reserved=r.qty THEN N'Khớp' ELSE N'Chênh lệch' END
       FROM ${operationalRows("ingredients")} i
       CROSS APPLY (SELECT COALESCE(SUM(CASE WHEN type=N'IN' THEN qty_signed END),0) received,
-        COALESCE(SUM(CASE WHEN type=N'OUT' THEN -qty_signed END),0) issued,
+        COALESCE(SUM(CASE WHEN type IN (N'OUT',N'RETURN') THEN -qty_signed END),0) issued,
         COALESCE(SUM(CASE WHEN type=N'ADJUSTMENT' THEN qty_signed END),0) adjusted,
         COALESCE(SUM(qty_signed),0) ledger FROM dbo.stock_movements WHERE ingredient_id=i.id) m
       CROSS APPLY (SELECT COALESCE(SUM(qty),0) qty FROM dbo.reservations WHERE ingredient_id=i.id AND status=N'HELD') r
@@ -177,7 +177,7 @@ const pages: Record<string, ReadPage> = {
       SELECT day,mode,SUM(CASE WHEN kind='REVENUE' THEN amount ELSE 0 END) revenue,
         SUM(CASE WHEN kind='REVENUE_ADJUSTMENT' THEN amount ELSE 0 END) rebate,
         SUM(CASE WHEN kind='COGS' THEN amount ELSE 0 END) cogs,
-        SUM(CASE WHEN kind IN ('WASTE','WASTAGE') THEN amount ELSE 0 END) waste,
+        SUM(CASE WHEN kind IN ('WASTE','WASTAGE','WASTE_REVERSAL') THEN amount ELSE 0 END) waste,
         SUM(CASE WHEN kind='OPERATING_EXPENSE' THEN amount ELSE 0 END) expense
       FROM entries GROUP BY day,mode
     )

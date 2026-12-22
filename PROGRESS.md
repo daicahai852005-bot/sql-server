@@ -280,3 +280,11 @@
 - API kiểm tra phiên bàn, mã liên kết, mã yêu cầu, số tiền và trạng thái do payOS trả về. Chỉ giải phóng liên kết đã hủy hoặc hết hạn khi chưa có giao dịch, chưa thu tiền và không cần đối soát. Ghi nhật ký PAYOS_LINK_RELEASED cùng giao dịch SQL. Mở lại QR dùng mã yêu cầu mới. Không dùng tham số trên URL làm bằng chứng thanh toán hoặc hủy.
 - Đạt typecheck, lint, build Next.js webpack và 3/3 bài kiểm tra public-gateway. Thử trên SQL Server tạm với lược đồ tiếng Việt, payOS giả lập và Edge 390 × 844. Xác minh khóa tiền mặt với URL hủy giả, tự mở sau hủy, tạo QR mới, mở lại khi QR hết hạn, gửi yêu cầu tiền mặt, chặn QR sau chọn tiền mặt, kiểm tra phiên và chữ ký, chuyển thiếu, webhook lặp chỉ ghi một khoản thu và xuất kho. Không phát sinh giao dịch thật.
 - Cập nhật dịch vụ nội bộ 3100/3110 sau khi kiểm tra không có đơn đang xử lý. Đã kiểm tra GET /payment và tệp JavaScript trả HTTP 200, cùng bản mới trên gateway và hen-ca-phe-order.vercel.app.
+
+## 22/12/2026 — Hoàn nguyên liệu khi hủy lúc đang pha chế
+
+- Theo xác nhận của chủ dự án, bản SQL Server coi PREPARING là còn có thể hoàn kho. Quy tắc này thay thế giả định đã tiêu hao của tài liệu gốc ở riêng trạng thái đó. READY và SERVED vẫn ghi WASTE. Đơn chưa thu chỉ nhả giữ.
+- Hoàn kho và hoàn tiền trong cùng giao dịch, khóa đơn, đối chiếu từng dòng OUT với CONSUMED, lưu RETURN có khóa duy nhất, cập nhật lượng tồn và giá bình quân. WinForms hiển thị Hoàn kho, Tồn kho dùng xuất ròng. Báo cáo giá vốn và lợi nhuận tính cả WASTE_REVERSAL.
+- Chỉ điều chỉnh một đơn cũ được xác nhận chưa dùng nguyên liệu. Giữ đủ bảy dòng xuất, ghi bảy dòng hoàn và một bút toán bù 11.840 ₫. Sau khi ghi, 7/7 nguyên liệu khớp sổ, hao tổn ròng 0 ₫ và số phiếu hoàn tiền không tăng.
+- Đạt build web Next.js, typecheck, lint, 3/3 kiểm tra gateway. SQL Server tạm với API thật và đơn thử tiền mặt đạt hủy chưa thu, hủy đang pha, gọi đồng thời, gọi lại khác khóa, giữ hao tổn sau phục vụ, đối chiếu giá vốn và lợi nhuận, rollback khi lệch giữ tồn, và tính giá bình quân sau đổi giá. Đã cập nhật API cổng 3100 và gateway 3110.
+- WinForms Debug và Release build ra thư mục tạm, kiểm tra hàm hiển thị loại biến động và người ghi ở cả hai bản. Không dừng WinForms đang mở, cần chạy lại trong Visual Studio để nhận giao diện mới.

@@ -72,13 +72,14 @@ namespace HienCoffee.Staff
         {
             if (raw == "IN") return "Nhập kho";
             if (raw == "OUT") return "Xuất pha chế";
+            if (raw == "RETURN") return "Hoàn kho";
             return raw == "ADJUSTMENT" ? "Điều chỉnh" : raw;
         }
 
         private static string MovementRecorder(string type, string recorder)
         {
             if (!string.IsNullOrWhiteSpace(recorder) && recorder.Trim() != "—") return recorder;
-            return type == "IN" || type == "OUT" ? "Hệ thống" : "Chưa rõ";
+            return type == "IN" || type == "OUT" || type == "RETURN" ? "Hệ thống" : "Chưa rõ";
         }
 
         private static string ShowUnit(string unit) => unit == "piece" ? "cái" : unit;
@@ -225,7 +226,7 @@ namespace HienCoffee.Staff
                 RowAction("Chi tiết", row => ShowPurchase(row.Source[0])));
             if (CanEditStock) SetHeaderAction(drafts, "Lập phiếu nháp", () => ManagePurchase(null));
 
-            movementsPage = AddRecordWorkspace(group, "Biến động kho", "movements", "Tra cứu nhập, xuất pha chế và điều chỉnh đã ghi sổ.",
+            movementsPage = AddRecordWorkspace(group, "Biến động kho", "movements", "Tra cứu nhập, xuất pha chế, hoàn kho và điều chỉnh đã ghi sổ.",
                 "Chưa có biến động trên trang này", 30,
                 new[] { "Thời điểm", "Nguyên liệu", "Loại", "Số lượng", "Đơn giá chốt", "Giá trị", "Chứng từ và lý do", "Người ghi" },
                 ProjectRows(row => new[] { SqlDisplay.Date(row[6]), row[1], MovementType(row[2]), Quantity(row[3], row[7]),
@@ -261,8 +262,8 @@ namespace HienCoffee.Staff
         private void AddStockReport(TreeNode group)
         {
             var report = AddRecordWorkspace(group, "Tồn kho", "inventory-report-ui",
-                "Đối chiếu tồn thực tế với sổ nhập, xuất, điều chỉnh và lượng đang giữ.", "Chưa có số liệu tồn kho", 0,
-                new[] { "Nguyên liệu", "Nhập", "Xuất", "Điều chỉnh", "Tồn theo sổ", "Tồn thực tế", "Đang giữ", "Theo đơn",
+                "Xuất ròng là lượng xuất pha chế trừ lượng hoàn kho khi hủy đơn.", "Chưa có số liệu tồn kho", 0,
+                new[] { "Nguyên liệu", "Nhập", "Xuất ròng", "Điều chỉnh", "Tồn theo sổ", "Tồn thực tế", "Đang giữ", "Theo đơn",
                     "Khả dụng", "Giá trị tồn", "Đối chiếu" },
                 ProjectRows(row => new[] { row[1] }
                     .Concat(row.Skip(3).Take(8).Select(value => Quantity(value, row[2])))

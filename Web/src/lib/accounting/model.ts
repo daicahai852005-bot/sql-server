@@ -49,6 +49,7 @@ export const accountingKinds = {
   REVENUE_ADJUSTMENT: "Giảm trừ doanh thu",
   COGS: "Giá vốn bán hàng",
   WASTE: "Hao tổn sau pha chế",
+  WASTE_REVERSAL: "Hoàn hao tổn khi hủy đơn",
   OPERATING_EXPENSE: "Chi phí vận hành",
   CUSTOMER_COLLECTION: "Thu từ khách",
   CUSTOMER_REFUND: "Hoàn tiền khách",
