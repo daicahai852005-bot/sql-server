@@ -77,13 +77,20 @@ namespace HienCoffee.Staff
         {
             var payload = await ReadPayload(HttpMethod.Get, path, null, cancellation).ConfigureAwait(false);
             if (payload == previous) return null;
-            return new SqlPage<T>(payload, new JavaScriptSerializer().Deserialize<SuccessResponse<T>>(payload).Data);
+            return new SqlPage<T>(payload, ReadData<T>(payload));
         }
 
         private async Task<T> Send<T>(HttpMethod method, string path, object body, CancellationToken cancellation = default)
         {
             var payload = await ReadPayload(method, path, body, cancellation).ConfigureAwait(false);
-            return new JavaScriptSerializer().Deserialize<SuccessResponse<T>>(payload).Data;
+            return ReadData<T>(payload);
+        }
+
+        private static T ReadData<T>(string payload)
+        {
+            // Full stock histories can exceed JavaScriptSerializer's default 2 MB limit.
+            var json = new JavaScriptSerializer { MaxJsonLength = payload.Length };
+            return json.Deserialize<SuccessResponse<T>>(payload).Data;
         }
 
         private async Task<string> ReadPayload(HttpMethod method, string path, object body, CancellationToken cancellation)

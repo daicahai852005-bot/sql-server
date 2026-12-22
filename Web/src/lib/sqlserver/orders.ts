@@ -19,8 +19,30 @@ export function decimalMicros(micros: bigint) {
   return (micros / BigInt(1000000)).toString() + "." + (micros % BigInt(1000000)).toString().padStart(6, "0");
 }
 
+// A checkout reads recipes (including ingredients) before reserving stock.
+// Queue before taking a connection: otherwise concurrent lock waits can occupy
+// all native ODBC workers while the lock holder still needs one to commit.
+const holds = globalThis as typeof globalThis & { bienReservationTail?: Promise<void> };
+
+function reservationTransaction<T>(run: (db: SqlConnection) => Promise<T>): Promise<T> {
+  const previous = holds.bienReservationTail ?? Promise.resolve();
+  const next = previous.then(() => transaction(async (db) => {
+    // Also coordinate independent API processes using the same database.
+    // SQL Server releases this lock on commit or rollback, including errors.
+    await rows(db, `
+      DECLARE @result int;
+      EXEC @result = sys.sp_getapplock @Resource=N'BienCoffee:reservations',
+        @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=5000;
+      IF @result < 0 THROW 50005,'RESERVATION_LOCK_FAILED',1;`);
+    return run(db);
+  }));
+  // Only the caller receives its result. A rejected cart must not stall the queue.
+  holds.bienReservationTail = next.then(() => undefined, () => undefined);
+  return next;
+}
+
 export async function releaseSqlHolds() {
-  await transaction(async (db) => {
+  await reservationTransaction(async (db) => {
     await rows(db, `
       DECLARE @expired TABLE(id uniqueidentifier PRIMARY KEY);
       UPDATE o SET status='CANCELLED',updated_at=SYSDATETIMEOFFSET()
@@ -95,7 +117,7 @@ async function freezeCart(db: SqlConnection, items: OrderItemInput[]) {
 
 export async function sqlCheckout(hash: string, input: CheckoutRequest): Promise<CheckoutResult> {
   await releaseSqlHolds();
-  return transaction(async (db) => {
+  return reservationTransaction<CheckoutResult>(async (db) => {
     const session = await sessionByHash(hash, db, true);
     if (!session || session.id.toLowerCase() !== input.sessionId.toLowerCase()
       || !session.active || session.closed || !session.valid) throw new SqlRule("INVALID_SESSION");
