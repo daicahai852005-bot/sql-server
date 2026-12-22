@@ -21,10 +21,10 @@ export function OrderPayment({ order, refresh, payOs }: { order: CustomerOrder; 
       ? "Lần thử mô phỏng thất bại. Bạn có thể thử lại hoặc chọn tiền mặt." : "");
     refresh();
   });
-  const online = usePaymentSubmission<{ action: "open" | "check" }, { checkoutUrl?: string; paid?: boolean }>(
+  const online = usePaymentSubmission<{ action: "open" }, { checkoutUrl?: string; paid?: boolean }>(
     `/api/orders/${order.id}/payos`, (result) => {
       if (result?.checkoutUrl) { window.location.assign(result.checkoutUrl); return; }
-      if (result) setNotice(result.paid ? "Đã xác nhận thanh toán." : "payOS chưa xác nhận đủ số tiền.");
+      if (result?.paid) setNotice("Đã xác nhận thanh toán.");
       refresh();
     });
   const available = ["PENDING", "ACCEPTED"].includes(order.status) && ["UNPAID", "FAILED"].includes(order.paymentStatus);
@@ -54,9 +54,13 @@ export function OrderPayment({ order, refresh, payOs }: { order: CustomerOrder; 
         {!payOs && !order.payment.payOsPending && (
         <Button type="button" variant={showDemo ? "secondary" : "outline"} className="min-h-11" aria-expanded={showDemo}
           onClick={() => setShowDemo(!showDemo)} disabled={disabled}><QrCode aria-hidden="true" /> QR</Button>)}
-        {!order.payment.payOsPending && <Button type="button" variant="outline" className="min-h-11" disabled={disabled || order.payment.cashRequested}
-          onClick={() => mutation.submit({ method: "CASH" })}><Banknote aria-hidden="true" /> Chọn trả tiền mặt</Button>}
+        <Button type="button" variant="outline" className="min-h-11"
+          disabled={disabled || order.payment.cashRequested || order.payment.payOsPending || order.payment.payOsReview}
+          onClick={() => mutation.submit({ method: "CASH" })}><Banknote aria-hidden="true" /> Chọn trả tiền mặt</Button>
       </div>
+      {order.payment.payOsPending && !order.payment.payOsReview && <p role="status" className="text-sm text-coffee">
+        Đang chờ xác nhận trạng thái QR. Nếu đã hủy QR, bạn có thể bấm “Làm mới trạng thái” để kiểm tra lại.
+      </p>}
       {order.payment.cashRequested && <p role="status" className="text-sm text-coffee">Bạn đã chọn tiền mặt. Vui lòng trả cho thu ngân trước khi hết hạn giữ món.</p>}
       {!payOs && !order.payment.payOsPending && showDemo && <div className="grid justify-items-center gap-3 rounded-lg border border-dashed border-terracotta/50 bg-accent p-4 text-center">
         <p className="font-semibold text-espresso">QR · Không thanh toán được</p>
@@ -68,9 +72,6 @@ export function OrderPayment({ order, refresh, payOs }: { order: CustomerOrder; 
         </div>
       </div>}
     </>}
-    {order.paymentStatus !== "PAID" && (payOs || order.payment.payOsPending) && (available || order.payment.payOsPending) &&
-      <Button type="button" variant="outline" className="min-h-11" disabled={disabled}
-        onClick={() => online.submit({ action: "check" })}>Kiểm tra với payOS</Button>}
     {online.busy && <p role="status" className="text-sm text-coffee">Đang kết nối payOS…</p>}
     {online.error && <p role="alert" className="text-sm text-destructive">{online.error}</p>}
     {online.uncertain && <Button variant="outline" disabled={online.busy} onClick={() => void online.retry()}>Thử lại payOS</Button>}

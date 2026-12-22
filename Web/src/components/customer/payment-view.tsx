@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
+import { fetchOrderJson } from "@/lib/ordering/http";
 import { PaymentReceipts } from "@/components/order-documents";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,6 +19,51 @@ export function PaymentView({ orderId, receiptsOnly, payOs }: { orderId?: string
   const router = useRouter();
   const { id, scope, status, tableCode, order, current, refresh } = useCustomerOrder(orderId, 3000);
   const confirmed = order?.paymentStatus === "PAID";
+  const [retry, setRetry] = useState(0);
+  const pendingId = !receiptsOnly && !confirmed && order?.payment?.payOsPending && !order.payment.payOsReview
+    ? order.id : undefined;
+  const reloadOrder = useEffectEvent(refresh);
+
+  // Reconcile on return, independently of the normal order polling. URL parameters are not proof of cancellation.
+  useEffect(() => {
+    if (!pendingId) return;
+    const controller = new AbortController();
+    let timer: number | undefined;
+    let busy = false;
+    async function check(attempt = 0) {
+      if (busy || controller.signal.aborted) return;
+      busy = true;
+      window.clearTimeout(timer);
+      try {
+        const { body } = await fetchOrderJson<{ paid: boolean }>(`/api/orders/${pendingId}/payos`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "check" }), signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        reloadOrder();
+        if (body.data?.paid) return;
+      } catch {
+        // Keep cash disabled until the server confirms the link is inactive.
+      } finally {
+        busy = false;
+      }
+      if (!controller.signal.aborted && attempt < 2) {
+        timer = window.setTimeout(() => void check(attempt + 1), 2000 * (attempt + 1));
+      }
+    }
+    const resume = () => void check();
+    resume();
+    window.addEventListener("pageshow", resume);
+    window.addEventListener("focus", resume);
+    window.addEventListener("online", resume);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", resume);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("online", resume);
+    };
+  }, [pendingId, retry]);
   const confirmedOrder = confirmed && order.status !== "CANCELLED" ? order.id : undefined;
 
   useEffect(() => {
@@ -50,7 +96,7 @@ export function PaymentView({ orderId, receiptsOnly, payOs }: { orderId?: string
           {current?.problem && <p role="alert" className="text-sm text-destructive">{current.problem}</p>}
           {receiptsOnly || order.status === "CANCELLED" || confirmed
             ? <Button asChild variant="outline" className="h-11"><Link href={`/order?id=${order.id}`}>Theo dõi đơn</Link></Button>
-            : <Button variant="outline" className="h-11" onClick={refresh}>Làm mới trạng thái</Button>}
+            : <Button variant="outline" className="h-11" onClick={() => { refresh(); setRetry((value) => value + 1); }}>Làm mới trạng thái</Button>}
         </Card>
       : <Card className="max-w-xl gap-3 p-5 shadow-panel">
           <p role={id || orderId === null ? "alert" : "status"}>{current?.problem ?? (id || orderId === null ? "Không tìm thấy đơn trong phiên bàn." : "Bạn chưa có đơn để thanh toán.")}</p>

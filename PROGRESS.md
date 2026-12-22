@@ -273,3 +273,10 @@
 - Bỏ cột nút ở riêng trang Biến động kho. Chuyển Chi tiết phiếu và Điều chỉnh liên kết sang liên kết trong ô Chứng từ và lý do, giữ điều kiện quyền kho. Ô xuất pha chế không gắn nút. Đo độ rộng theo mã chứng từ.
 - Giữ tên nhân viên nếu có. Dòng IN và OUT không có người ghi hiển thị “Hệ thống”, bao gồm phiếu nhập tạo sẵn PN-MAU-THUC-DON-10. Điều chỉnh thiếu tên hiển thị “Chưa rõ”. Không sửa dữ liệu gốc.
 - Build Debug và Release thành công trong thư mục tạm do bản Debug đang chạy. 19/19 kiểm tra cục bộ đạt với dữ liệu giả, gồm định dạng tên, tám cột dữ liệu, liên kết và sự kiện bấm, phân trang, đổi kích thước và nút ở bảng thường. Không gọi API hay ghi SQL Server. Chưa thử mở phiếu thật.
+
+## 22/12/2026 — Chọn lại tiền mặt sau khi hủy QR
+
+- Trang thanh toán tự kiểm tra QR khi quay về, khi lấy lại kết nối và khi bấm Làm mới trạng thái. Bỏ nút Kiểm tra với payOS. Giữ nút tiền mặt hiển thị và khóa trong khi QR còn chờ hoặc cần đối soát.
+- API kiểm tra phiên bàn, mã liên kết, mã yêu cầu, số tiền và trạng thái do payOS trả về. Chỉ giải phóng liên kết đã hủy hoặc hết hạn khi chưa có giao dịch, chưa thu tiền và không cần đối soát. Ghi nhật ký PAYOS_LINK_RELEASED cùng giao dịch SQL. Mở lại QR dùng mã yêu cầu mới. Không dùng tham số trên URL làm bằng chứng thanh toán hoặc hủy.
+- Đạt typecheck, lint, build Next.js webpack và 3/3 bài kiểm tra public-gateway. Thử trên SQL Server tạm với lược đồ tiếng Việt, payOS giả lập và Edge 390 × 844. Xác minh khóa tiền mặt với URL hủy giả, tự mở sau hủy, tạo QR mới, mở lại khi QR hết hạn, gửi yêu cầu tiền mặt, chặn QR sau chọn tiền mặt, kiểm tra phiên và chữ ký, chuyển thiếu, webhook lặp chỉ ghi một khoản thu và xuất kho. Không phát sinh giao dịch thật.
+- Cập nhật dịch vụ nội bộ 3100/3110 sau khi kiểm tra không có đơn đang xử lý. Đã kiểm tra GET /payment và tệp JavaScript trả HTTP 200, cùng bản mới trên gateway và hen-ca-phe-order.vercel.app.

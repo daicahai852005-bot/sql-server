@@ -37,20 +37,41 @@ function matchesCheckout(checkout: Checkout, link: Link) {
 
 async function applyPayment(checkout: Checkout, link: Link) {
   if (!matchesCheckout(checkout, link)) throw new SqlRule("PAYOS_LINK_MISMATCH");
-  if (link.amountPaid <= 0) return false;
+  // Only a provider-confirmed, terminal link without any transfer can release the cash lock.
+  const cancelled = (link.status === "CANCELLED" || link.status === "EXPIRED") &&
+    link.amountPaid === 0 && Array.isArray(link.transactions) && link.transactions.length === 0;
+  if (!cancelled && link.amountPaid <= 0) return false;
   const paid = link.status === "PAID" && String(link.amountPaid) === checkout.amount && link.amountRemaining === 0;
   const payments = Array.isArray(link.transactions) ? link.transactions : [];
   const reference = payments.length === 1 ? payments[0].reference : "";
   return transaction(async (db) => {
     const order = await lockedOrder(db, checkout.id);
-    const [saved] = await rows<{ paid: string | null; amount: string; linkId: string | null }>(db,
-      "SELECT paid_payment_id paid,CONVERT(varchar(24),amount) amount,link_id linkId FROM dbo.payos_checkouts WHERE order_id=@id",
-      { id: order.id });
+    const [saved] = await rows<{ paid: string | null; amount: string; linkId: string | null; review: boolean }>(db, [
+      "SELECT paid_payment_id paid,CONVERT(varchar(24),amount) amount,link_id linkId, review_required review",
+      "FROM dbo.payos_checkouts WHERE order_id=@id AND order_code=@code",
+    ].join(" "), { id: order.id, code: checkout.orderCode });
+    // A concurrent check may already have retired this attempt and opened another one.
+    if (!saved && cancelled) return false;
     if (!saved || saved.amount !== order.total || (saved.linkId && saved.linkId !== link.id))
       throw new SqlRule("PAYOS_LINK_MISMATCH");
     if (saved.paid) return true;
 
-    const record = paid && bankReference.test(reference) && BigInt((await paymentTotals(db, order.id)).charged) === BigInt(0);
+    const uncharged = BigInt((await paymentTotals(db, order.id)).charged) === BigInt(0);
+    if (cancelled) {
+      if (saved.review || !uncharged) return false;
+      // Archive the unpaid attempt. A retry needs a fresh, unique payOS order code.
+      await rows(db, [
+        "DELETE FROM dbo.payos_checkouts WHERE order_id=@id AND order_code=@code",
+        "AND paid_payment_id IS NULL AND review_required=0;",
+        "IF @@ROWCOUNT=1 INSERT dbo.audit_logs(action,entity,entity_id,metadata)",
+        "VALUES (N'PAYOS_LINK_RELEASED',N'orders',@id,@metadata);",
+      ].join(" "), { id: order.id, code: checkout.orderCode, metadata: JSON.stringify({
+        orderCode: checkout.orderCode, linkId: link.id, amount: checkout.amount, status: link.status,
+      }) });
+      return false;
+    }
+
+    const record = paid && bankReference.test(reference) && uncharged;
     if (!record) {
       await rows(db, "UPDATE dbo.payos_checkouts SET link_id=@link,review_required=1 WHERE order_id=@id",
         { id: order.id, link: link.id });
@@ -117,8 +138,8 @@ export async function openPayOsCheckout(hash: string, id: string) {
   }
   const [stored] = await rows<{ linkId: string }>(await pool(), [
     "UPDATE dbo.payos_checkouts SET link_id=@link OUTPUT inserted.link_id linkId",
-    "WHERE order_id=@id AND (link_id IS NULL OR link_id=@link);",
-  ].join(" "), { id, link: linkId });
+    "WHERE order_id=@id AND order_code=@code AND (link_id IS NULL OR link_id=@link);",
+  ].join(" "), { id, code: checkout.orderCode, link: linkId });
   if (!stored) throw new SqlRule("PAYOS_LINK_MISMATCH");
   return { checkoutUrl: "https://pay.payos.vn/web/" + stored.linkId };
 }

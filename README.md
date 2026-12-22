@@ -42,7 +42,7 @@ Mặc định, nút QR chỉ dùng để thử nghiệm và không thu tiền th
 sqlcmd -S "lpc:localhost" -d BienCaPhe -E -C -b -i .\Web\sqlserver\install-payos.sql
 ```
 
-Đăng ký webhook `https://hen-ca-phe-order.vercel.app/api/payments/payos/webhook` trong kênh payOS. Đặt `PAYOS_ENABLED=1` sau khi webhook được xác minh, rồi khởi động lại API với địa chỉ Vercel. Khách chọn trang thanh toán payOS hoặc trả tiền mặt. Khi đã mở liên kết payOS của một đơn, API chặn thu thêm bằng phương thức khác. Nếu quay lại mà đơn còn chờ, khách có thể dùng **Kiểm tra với payOS**.
+Đăng ký webhook `https://hen-ca-phe-order.vercel.app/api/payments/payos/webhook` trong kênh payOS. Đặt `PAYOS_ENABLED=1` sau khi webhook được xác minh, rồi khởi động lại API với địa chỉ Vercel. Khách chọn trang thanh toán payOS hoặc trả tiền mặt. Khi đã mở liên kết payOS của một đơn, API chặn thu thêm bằng phương thức khác. Khi khách quay lại, trang thanh toán tự kiểm tra với máy chủ. Nếu payOS xác nhận liên kết đã hủy hoặc hết hạn và chưa có giao dịch, khách có thể chọn tiền mặt hoặc mở QR mới trong hạn giữ món. Nút **Làm mới trạng thái** cũng kiểm tra lại QR đang chờ.
 
 Sau khi payOS xác nhận đủ tiền, SQL Server ghi phiếu thu và chuyển đơn còn giữ nguyên liệu sang **Đang pha chế**. Doanh thu và hóa đơn phát sinh khi hoàn thành đơn. Khoản trả thiếu hoặc tới sau khi đơn đã hủy cần đối soát. Phiên bản này ghi nhận thu qua payOS, còn thao tác hoàn tiền payOS cần xử lý bên ngoài WinForms.
 
